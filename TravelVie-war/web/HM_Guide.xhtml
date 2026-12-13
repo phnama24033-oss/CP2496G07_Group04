@@ -1,0 +1,37 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<ui:define name="title">Trang hướng dẫn viên</ui:define>
+	<ui:define name="content">
+		<div class="home-hero">
+			<h2>Xin chào, <h:outputText value="#{roleBean.fullName}"/></h2>
+			<p>Xem chuyến được phân công, điểm danh khách, check-in và xử lý SOS.</p>
+			<span class="home-role">Hướng dẫn viên</span>
+		</div>
+		<div class="home-grid">
+			<div class="home-card">
+				<h3>Chuyến được phân công</h3>
+				<p>Lịch trình và đoàn khách của bạn.</p>
+				<span class="soon">Đang phát triển</span>
+			</div>
+			<div class="home-card">
+				<h3>Điểm danh &amp; check-in</h3>
+				<p>Điểm danh khách tại từng điểm dừng.</p>
+				<span class="soon">Đang phát triển</span>
+			</div>
+			<div class="home-card">
+				<h3>SOS &amp; thông báo</h3>
+				<p>Nhận cảnh báo và gửi thông báo cho đoàn.</p>
+				<span class="soon">Đang phát triển</span>
+			</div>
+			<div class="home-card">
+				<h3>Sự cố</h3>
+				<p>Báo cáo sự cố trong chuyến.</p>
+				<span class="soon">Đang phát triển</span>
+			</div>
+		</div>
+	</ui:define>
+</ui:composition>

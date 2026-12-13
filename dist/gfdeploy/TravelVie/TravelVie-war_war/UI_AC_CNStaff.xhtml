@@ -1,0 +1,55 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<h:panelGroup rendered="#{staffController.showEdit}" layout="block"
+			styleClass="home-card">
+		<h3>Tạo tài khoản nhân viên</h3>
+		<div>
+			<p:selectOneMenu value="#{staffController.updateStaff.roleName}">
+				<f:selectItem itemLabel="Điều hành" itemValue="OPERATOR"/>				
+				<f:selectItem itemLabel="Hướng dẫn viên" itemValue="GUIDE"/>
+				<f:selectItem itemLabel="Kế toán" itemValue="ACCOUNTANT"/>
+			</p:selectOneMenu>
+		</div>
+		<div>
+			<p:inputText value="#{staffController.updateStaff.fullName}"
+					required="true" placeholder="Họ và tên"
+					requiredMessage="Hãy nhập họ tên."/>
+		</div>
+		<div>
+			<p:inputText value="#{staffController.updateStaff.email}"
+					placeholder="Email (hoặc số điện thoại)"/>
+			<p:inputText value="#{staffController.updateStaff.phone}"
+					placeholder="Số điện thoại (10 số)"/>
+		</div>
+		<div>
+			<p:datePicker value="#{staffController.updateStaff.birthDate}"
+					pattern="dd/MM/yyyy" placeholder="Ngày sinh"/>
+			<p:selectOneMenu value="#{staffController.updateStaff.gender}">
+				<f:selectItem itemLabel="Giới tính" itemValue="" noSelectionOption="true"/>
+				<f:selectItem itemLabel="Nam" itemValue="Nam"/>
+				<f:selectItem itemLabel="Nữ" itemValue="Nữ"/>
+				<f:selectItem itemLabel="Khác" itemValue="Khác"/>
+			</p:selectOneMenu>
+		</div>
+		<div>
+			<p:inputText value="#{staffController.updateStaff.address}"
+					placeholder="Địa chỉ"/>
+		</div>
+		<div>
+			<p:password value="#{staffController.password}" feedback="false"
+					placeholder="Mật khẩu" autocomplete="new-password"/>
+			<p:password value="#{staffController.confirmPassword}"
+					feedback="false" placeholder="Nhập lại mật khẩu"
+					autocomplete="new-password"/>
+		</div>
+		<p:commandButton value="Lưu"
+				action="#{staffController.actionSaveStaff}"
+				process="@form" update="staffTable editPanel alerts"/>
+		<p:commandButton value="Hủy" action="#{staffController.actionCancel}"
+				process="@this" update="editPanel" immediate="true"/>
+	</h:panelGroup>
+</ui:composition>

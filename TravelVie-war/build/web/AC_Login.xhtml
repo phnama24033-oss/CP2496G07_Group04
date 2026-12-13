@@ -1,0 +1,86 @@
+<ui:composition template="/WEB-INF/templates/auth_layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+
+	<ui:define name="title">Đăng nhập | An Travel and Events</ui:define>
+
+	<ui:define name="heading">Chào mừng trở lại</ui:define>
+	<ui:define name="subtitle">Đăng nhập để quản lý tour, đặt chỗ và các sự kiện của bạn.</ui:define>
+
+	<ui:define name="form">
+		<!-- Lỗi từ đăng nhập Google (do GoogleLoginServlet để lại) -->
+		<h:panelGroup layout="block" styleClass="auth-alert"
+				rendered="#{not empty accountController.externalError}">
+			<h:outputText value="#{accountController.externalError}"/>
+		</h:panelGroup>
+
+		<h:form id="loginForm" styleClass="auth-form">
+			<p:messages id="alerts" closable="true"/>
+
+			<div class="field">
+				<h:outputLabel for="account" value="Email hoặc số điện thoại"/>
+				<div class="input-wrap">
+					<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+					<p:inputText id="account" value="#{accountController.account}"
+							placeholder="ten@email.com / 09xxxxxxxx"
+							required="true" autocomplete="username"
+							requiredMessage="Hãy nhập email hoặc số điện thoại."/>
+				</div>
+			</div>
+
+			<div class="field">
+				<h:outputLabel for="password" value="Mật khẩu"/>
+				<div class="input-wrap">
+					<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7a4 4 0 018 0v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+					<p:password id="password" value="#{accountController.password}"
+							placeholder="Nhập mật khẩu" feedback="false" toggleMask="true"
+							required="true" autocomplete="current-password"
+							requiredMessage="Hãy nhập mật khẩu."/>
+				</div>
+			</div>
+
+			<p:commandButton value="Đăng nhập" ajax="false"
+					styleClass="btn-primary"
+					action="#{accountController.actionLogin}"/>
+		</h:form>
+
+		<!-- Đăng nhập bằng Google (chỉ hiện khi đã cấu hình Client ID) -->
+		<h:panelGroup layout="block" styleClass="social-login"
+				rendered="#{accountController.googleEnabled}">
+			<div class="social-divider"><span>hoặc</span></div>
+			<div id="googleBtn"
+					data-client-id="#{accountController.googleClientId}"
+					data-login-uri="#{accountController.googleLoginUri}"></div>
+			<p class="social-note">Dành cho khách hàng. Nhân viên vui lòng đăng nhập bằng email và mật khẩu.</p>
+			<script>
+				//<![CDATA[
+				function initGoogleButton() {
+					var box = document.getElementById('googleBtn');
+					if (!box || !window.google || !google.accounts) { return; }
+					google.accounts.id.initialize({
+						client_id: box.getAttribute('data-client-id'),
+						ux_mode: 'redirect',
+						login_uri: box.getAttribute('data-login-uri')
+					});
+					google.accounts.id.renderButton(box, {
+						type: 'standard', theme: 'outline', size: 'large',
+						shape: 'pill', text: 'signin_with', locale: 'vi',
+						logo_alignment: 'left',
+						width: Math.min(box.clientWidth || 368, 400)
+					});
+				}
+				//]]>
+			</script>
+			<script src="https://accounts.google.com/gsi/client" async="async"
+					defer="defer" onload="initGoogleButton()">/* Google Identity Services */</script>
+		</h:panelGroup>
+	</ui:define>
+
+	<ui:define name="switch">
+		Chưa có tài khoản?
+		<h:link value="Đăng ký ngay" outcome="AC_Register"/>
+	</ui:define>
+</ui:composition>

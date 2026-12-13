@@ -1,0 +1,70 @@
+//--------------------------- MAIN ---------------------------//
+//  Filename	:	NoticeServiceImpl.java
+//  Purpose		:	Cai dat NoticeService
+//  Create date	:	08/12/2026
+//  Author		:	Project Team
+//  Version		:	1.0
+//  Copyright	:	An Travel and Events
+
+//--------------------------- EDIT ---------------------------//
+//  Editor		:
+//  Edit date	:
+//  Content		:
+//  ChangedSign	:
+package com.antravel.support.service;
+
+import com.antravel.common.AbstractService;
+import com.antravel.entity.Notification;
+import jakarta.ejb.Stateless;
+import java.util.List;
+
+/**
+ * Cài đặt NoticeService. Người phụ trách module support viết code trong file
+ * này.
+ * @author Project Team
+ */
+@Stateless
+public class NoticeServiceImpl extends AbstractService
+		implements NoticeService {
+
+	// Methods ---------------------------------------------------
+
+	@Override
+	public void notifyUser(Integer userId, String noticeType, String title,
+			String content) {
+		// Implementation go here
+		throw notImplemented();
+	}
+
+	@Override
+	public void notifyDeparture(Integer departureId, Integer senderId,
+			String noticeType, String title, String content) {
+		// Implementation go here
+		throw notImplemented();
+	}
+
+	@Override
+	public List<Notification> findNotifications(Integer userId, int limit) {
+		// Implementation go here
+		throw notImplemented();
+	}
+
+	@Override
+	public long countUnread(Integer userId) {
+		// Implementation go here
+		throw notImplemented();
+	}
+
+	@Override
+	public void markRead(Integer userId, Integer notificationId) {
+		// Implementation go here
+		throw notImplemented();
+	}
+
+	@Override
+	public void saveSubscription(Integer userId, String endpoint,
+			String publicKey, String authKey) {
+		// Implementation go here
+		throw notImplemented();
+	}
+}

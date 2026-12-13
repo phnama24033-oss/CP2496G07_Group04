@@ -1,0 +1,42 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<ui:define name="title">Trang khách hàng</ui:define>
+	<ui:define name="content">
+		<div class="home-hero">
+			<h2>Xin chào, <h:outputText value="#{roleBean.fullName}"/></h2>
+			<p>Tìm tour, đặt chỗ, theo dõi chuyến đi và đánh giá.</p>
+			<span class="home-role">Khách hàng</span>
+		</div>
+		<div class="home-grid">
+			<div class="home-card">
+				<h3>Khám phá tour</h3>
+				<p>Xem các tour đang mở bán.</p>
+				<span class="soon">Đang phát triển</span>
+			</div>
+			<div class="home-card">
+				<h3>Đặt tour của tôi</h3>
+				<p>Theo dõi trạng thái đặt chỗ.</p>
+				<span class="soon">Đang phát triển</span>
+			</div>
+			<div class="home-card">
+				<h3>Chuyến đi</h3>
+				<p>Lịch trình, thông báo, nút SOS khi đang đi tour.</p>
+				<span class="soon">Đang phát triển</span>
+			</div>
+			<div class="home-card">
+				<h3>Đánh giá &amp; bình luận</h3>
+				<p>Chia sẻ trải nghiệm sau chuyến đi.</p>
+				<span class="soon">Đang phát triển</span>
+			</div>
+			<div class="home-card">
+				<h3>Hỗ trợ</h3>
+				<p>Trò chuyện với nhân viên.</p>
+				<span class="soon">Đang phát triển</span>
+			</div>
+		</div>
+	</ui:define>
+</ui:composition>
