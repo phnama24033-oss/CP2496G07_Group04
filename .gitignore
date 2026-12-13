@@ -1,0 +1,14 @@
+# NetBeans private settings
+**/nbproject/private/
+
+# Build and deployment files
+**/build/
+**/dist/
+**/gfdeploy/
+
+# Temporary files
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
