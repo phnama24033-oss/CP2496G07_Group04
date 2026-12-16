@@ -1,0 +1,86 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<ui:define name="title">Quản lý sự kiện</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/event.css"/>
+	</ui:define>
+	<ui:define name="content">
+		<h2>Quản lý sự kiện</h2>
+		<h:form id="eventForm">
+			<p:messages id="alerts" closable="true"/>
+			<p:selectOneMenu value="#{eventController.filterStatus}">
+				<f:selectItem itemLabel="Tất cả trạng thái" itemValue=""/>
+				<f:selectItem itemLabel="Đang soạn" itemValue="DRAFT"/>
+				<f:selectItem itemLabel="Chờ duyệt" itemValue="PENDING"/>
+				<f:selectItem itemLabel="Đã duyệt" itemValue="APPROVED"/>
+				<f:selectItem itemLabel="Bị từ chối" itemValue="REJECTED"/>
+				<f:selectItem itemLabel="Đang chuẩn bị" itemValue="PREPARING"/>
+				<f:selectItem itemLabel="Đang tổ chức" itemValue="RUNNING"/>
+				<f:selectItem itemLabel="Hoàn thành" itemValue="COMPLETED"/>
+				<f:selectItem itemLabel="Đã hủy" itemValue="CANCELLED"/>
+				<p:ajax listener="#{eventController.actionChangeFilter}"
+						update="eventTable"/>
+			</p:selectOneMenu>
+			<p:commandButton value="Tạo sự kiện" icon="pi pi-plus"
+					rendered="#{not eventController.reviewer}"
+					action="#{eventController.preAddEvent}"
+					process="@this" update="eventEditPanel"/>
+			<p:dataTable id="eventTable" var="item"
+					value="#{eventController.eventList}"
+					emptyMessage="Chưa có sự kiện nào.">
+				<p:column headerText="Sự kiện">
+					<h:outputText value="#{item.eventName}"/>
+				</p:column>
+				<p:column headerText="Loại">
+					<h:outputText value="#{item.eventType}"/>
+				</p:column>
+				<p:column headerText="Thời gian">
+					<h:outputText value="#{item.startAt}">
+						<f:convertDateTime type="localDateTime"
+								pattern="dd/MM/yyyy HH:mm"/>
+					</h:outputText>
+				</p:column>
+				<p:column headerText="Số khách">
+					<h:outputText value="#{item.guestCount}"/>
+				</p:column>
+				<p:column headerText="Địa điểm">
+					<h:outputText value="#{eventController.placeName(item.placeId)}"/>
+				</p:column>
+				<p:column headerText="Trạng thái">
+					<span class="ev-tag #{item.status}">
+						<h:outputText value="#{eventController.statusLabel(item.status)}"/>
+					</span>
+				</p:column>
+				<p:column>
+					<h:link value="Chi tiết" outcome="/EV_XemEvent">
+						<f:param name="eventId" value="#{item.eventId}"/>
+					</h:link>
+					<p:commandButton value="Sửa"
+							rendered="#{eventController.canEditEvent(item)}"
+							action="#{eventController.preEditEvent(item)}"
+							process="@this" update="eventEditPanel"/>
+					<p:commandButton value="Xóa"
+							rendered="#{eventController.canDeleteEvent(item)}"
+							action="#{eventController.actionDeleteEvent(item)}"
+							process="@this" update="@form">
+						<p:confirm header="Xác nhận"
+								message="Xóa sự kiện này cùng báo giá đã nhập?"/>
+					</p:commandButton>
+				</p:column>
+			</p:dataTable>
+			<h:panelGroup id="eventEditPanel" layout="block">
+				<ui:include src="/UI_EV_CNEvent.xhtml"/>
+			</h:panelGroup>
+			<p:confirmDialog global="true">
+				<p:commandButton value="Đồng ý" type="button"
+						styleClass="ui-confirmdialog-yes"/>
+				<p:commandButton value="Hủy" type="button"
+						styleClass="ui-confirmdialog-no"/>
+			</p:confirmDialog>
+		</h:form>
+	</ui:define>
+</ui:composition>

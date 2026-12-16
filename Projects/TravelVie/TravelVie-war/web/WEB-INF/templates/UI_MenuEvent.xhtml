@@ -4,6 +4,7 @@
 	xmlns:p="http://primefaces.org/ui">
 	<p:submenu label="Sự kiện"
 			rendered="#{roleBean.hasRole('ADMIN,OPERATOR,GUIDE')}">
-		<!-- Thêm p:menuitem của module vào đây -->
+		<p:menuitem value="Quản lý sự kiện" outcome="/EV_DSEvent"
+				rendered="#{roleBean.hasRole('ADMIN,OPERATOR')}"/>
 	</p:submenu>
 </ui:composition>

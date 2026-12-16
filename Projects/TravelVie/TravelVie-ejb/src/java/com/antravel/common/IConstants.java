@@ -128,6 +128,10 @@ public interface IConstants {
 	public static final String NOTICE_CHAT = "CHAT";
 	public static final String NOTICE_GENERAL = "GENERAL";
 
+	// SupportMessage.messageType
+	public static final String MESSAGE_TEXT = "TEXT";
+	public static final String MESSAGE_IMAGE = "IMAGE";
+	public static final String MESSAGE_LOCATION = "LOCATION";
 	// SupportRequest.requestType
 	public static final String REQUEST_TYPE_CHAT = "CHAT";
 	public static final String REQUEST_TYPE_SOS = "SOS";

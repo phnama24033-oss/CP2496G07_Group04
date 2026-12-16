@@ -45,6 +45,9 @@
 			<p:commandButton value="Đăng nhập" ajax="false"
 					styleClass="btn-primary"
 					action="#{accountController.actionLogin}"/>
+			<p class="social-note">
+				<h:link value="Quên mật khẩu?" outcome="AC_ForgotPassword"/>				
+			</p>
 		</h:form>
 
 		<!-- Đăng nhập bằng Google (chỉ hiện khi đã cấu hình Client ID) -->

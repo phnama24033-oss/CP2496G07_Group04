@@ -1,0 +1,23 @@
+/* Quản lý sự kiện — An Travel and Events */
+.ev-head { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: center; }
+.ev-head h2 { margin: 0; }
+.ev-meta { color: #667a82; margin: .4rem 0 1rem; }
+.ev-tag { display: inline-block; padding: .1rem .7rem; border-radius: 999px;
+	font-size: .85rem; background: #e6eef0; color: #0b6672; }
+.ev-tag.DRAFT { background: #eceff1; color: #546e7a; }
+.ev-tag.PENDING { background: #fff3cd; color: #8a6d00; }
+.ev-tag.APPROVED, .ev-tag.PREPARING { background: #d9f0e3; color: #1b6b3a; }
+.ev-tag.RUNNING { background: #d6e8fb; color: #14558f; }
+.ev-tag.COMPLETED { background: #c8e6c9; color: #1b5e20; }
+.ev-tag.REJECTED, .ev-tag.CANCELLED { background: #fde0dd; color: #a12622; }
+.ev-sum { display: grid; gap: .75rem; margin: .75rem 0 1rem;
+	grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.ev-sum div { border: 1px solid #dde5e8; border-radius: 10px; padding: .6rem .8rem; }
+.ev-sum small { display: block; color: #667a82; }
+.ev-sum strong { font-size: 1.1rem; color: #0b6672; }
+.ev-sum .over strong { color: #a12622; }
+.ev-low { color: #1b6b3a; font-size: .8rem; margin-left: .35rem; }
+.ev-bad { color: #a12622; font-size: .85rem; }
+.ev-form > div { margin-bottom: .6rem; }
+.ev-form label { display: block; font-size: .85rem; color: #667a82; margin-bottom: .15rem; }
+.ev-steps { margin: 1rem 0; padding-left: 1.2rem; color: #455a64; }

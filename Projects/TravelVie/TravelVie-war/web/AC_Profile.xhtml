@@ -1,0 +1,46 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<ui:define name="title">Thông tin cá nhân</ui:define>
+	<ui:define name="content">
+		<h2>Thông tin cá nhân</h2>
+		<h:form id="profileForm">
+			<p:messages id="alerts" closable="true"/>
+			<div class="home-card">
+				<p>Vai trò: <strong><h:outputText value="#{profileController.roleLabel}"/></strong></p>
+				<p>Email: <h:outputText value="#{profileController.profile.email}"/></p>
+				<p>Số điện thoại: <h:outputText value="#{profileController.profile.phone}"/></p>
+				<div>
+					<p:inputText value="#{profileController.profile.fullName}"
+							required="true" placeholder="Họ và tên"
+							requiredMessage="Hãy nhập họ tên."/>
+				</div>
+				<div>
+					<p:datePicker value="#{profileController.profile.birthDate}"
+							pattern="dd/MM/yyyy" placeholder="Ngày sinh"/>
+					<p:selectOneMenu value="#{profileController.profile.gender}">
+						<f:selectItem itemLabel="Giới tính" itemValue="" noSelectionOption="true"/>
+						<f:selectItem itemLabel="Nam" itemValue="Nam"/>
+						<f:selectItem itemLabel="Nữ" itemValue="Nữ"/>
+						<f:selectItem itemLabel="Khác" itemValue="Khác"/>
+					</p:selectOneMenu>
+				</div>
+				<div>
+					<p:inputText value="#{profileController.profile.address}"
+							placeholder="Địa chỉ"/>
+				</div>
+				<div>
+					<p:inputText value="#{profileController.profile.avatarUrl}"
+							placeholder="Đường dẫn ảnh đại diện (không bắt buộc)"/>
+				</div>
+				<p:commandButton value="Lưu thay đổi"
+						action="#{profileController.actionSaveProfile}"
+						process="@form" update="profileForm layoutForm"/>
+				<h:link value="Đổi mật khẩu" outcome="/AC_CNPassword" style="margin-left:1rem"/>
+			</div>
+		</h:form>
+	</ui:define>
+</ui:composition>

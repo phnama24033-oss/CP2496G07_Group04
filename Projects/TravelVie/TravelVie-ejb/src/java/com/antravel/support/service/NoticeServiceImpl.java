@@ -8,8 +8,8 @@
 
 //--------------------------- EDIT ---------------------------//
 //  Editor		:
-//  Edit date	:
-//  Content		:
+//  Edit date	:	14/12/2026
+//  Content		:	Cài đặt notifyUser
 //  ChangedSign	:
 package com.antravel.support.service;
 
@@ -32,8 +32,13 @@ public class NoticeServiceImpl extends AbstractService
 	@Override
 	public void notifyUser(Integer userId, String noticeType, String title,
 			String content) {
-		// Implementation go here
-		throw notImplemented();
+		// Lưu thông báo trong trang; phần Web Push làm ở chức năng Thông báo đẩy
+		Notification notice = new Notification();
+		notice.setUserId(userId);
+		notice.setNoticeType(noticeType);
+		notice.setTitle(title);
+		notice.setContent(content);
+		em.persist(notice);
 	}
 
 	@Override

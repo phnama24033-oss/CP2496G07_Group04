@@ -7,10 +7,10 @@
 //  Copyright	:	An Travel and Events
 
 //--------------------------- EDIT ---------------------------//
-//  Editor		:
-//  Edit date	:
-//  Content		:
-//  ChangedSign	:
+//  Editor		:	Nhóm event
+//  Edit date	:	14/12/2026
+//  Content		:	Bổ sung mô tả điều kiện cho các hàm
+//  ChangedSign	:	@event
 package com.antravel.event.service;
 
 import com.antravel.entity.EventIncident;
@@ -28,7 +28,7 @@ import java.util.List;
 public interface IncidentService {
 
 	/**
-	 * Ghi nhận sự cố
+	 * Ghi nhận sự cố khi sự kiện đang chuẩn bị hoặc đang tổ chức
 	 * @author Project Team
 	 * @param incident Sự cố
 	 * @return EventIncident tương ứng

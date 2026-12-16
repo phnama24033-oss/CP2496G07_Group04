@@ -58,14 +58,6 @@ public interface AccountService {
 			String password);
 
 	/**
-	 * Xác thực số điện thoại bằng mã gửi về
-	 * @author Project Team
-	 * @param userId Mã người dùng
-	 * @param code Mã xác nhận
-	 */
-	void verifyPhone(Integer userId, String code);
-
-	/**
 	 * Đổi mật khẩu
 	 * @author Project Team
 	 * @param userId Mã người dùng
@@ -74,20 +66,67 @@ public interface AccountService {
 	 */
 	void changePassword(Integer userId, String oldPassword, String newPassword);
 
-	/**
-	 * Gửi mã đặt lại mật khẩu
-	 * @author Project Team
-	 * @param account Email hoặc số điện thoại
-	 */
-	void requestReset(String account);
+	/** Phương thức khôi phục: mã OTP gửi tới email. */
+	String RESET_VIA_EMAIL = "EMAIL";
+
+	/** Phương thức khôi phục: quản trị viên xác minh rồi cấp mã. */
+	String RESET_VIA_ADMIN = "ADMIN";
 
 	/**
-	 * Đặt lại mật khẩu bằng mã nhận được
+	 * Bước 2 quên mật khẩu: xác định phương thức theo thứ người dùng nhập.
+	 * Nhập email thì gửi OTP 6 số tới email (hiệu lực 5 phút). Nhập số điện
+	 * thoại thì tạo yêu cầu chờ quản trị viên xác minh và cấp mã. Luôn trả về
+	 * giống nhau dù tài khoản có tồn tại hay không.
 	 * @author Project Team
-	 * @param token Mã đặt lại mật khẩu
+	 * @param account Email hoặc số điện thoại
+	 * @return RESET_VIA_EMAIL hoặc RESET_VIA_ADMIN
+	 */
+	String requestReset(String account);
+
+	/**
+	 * Bước 3 quên mật khẩu: kiểm tra mã OTP. Mỗi mã dùng một lần, sai quá
+	 * nhiều lần thì khóa tạm.
+	 * @author Project Team
+	 * @param account Email hoặc số điện thoại đã nhập ở bước 2
+	 * @param code Mã OTP 6 số
+	 * @return Phiếu cho phép đặt lại mật khẩu (dùng cho resetPassword)
+	 */
+	String verifyResetCode(String account, String code);
+
+	/**
+	 * Bước 4 quên mật khẩu: đặt mật khẩu mới bằng phiếu nhận được ở bước 3
+	 * @author Project Team
+	 * @param ticket Phiếu từ verifyResetCode
 	 * @param newPassword Mật khẩu mới
 	 */
-	void resetPassword(String token, String newPassword);
+	void resetPassword(String ticket, String newPassword);
+
+	/**
+	 * Quản trị viên xem các yêu cầu đặt lại mật khẩu của tài khoản số điện
+	 * thoại đang chờ xử lý
+	 * @author Project Team
+	 * @param adminId Mã quản trị viên
+	 * @return Danh sách ResetRequest
+	 */
+	List<ResetRequest> findResetRequests(Integer adminId);
+
+	/**
+	 * Quản trị viên cấp mã OTP sau khi xác minh người yêu cầu. Mã trả về
+	 * chỉ có lần này, quản trị viên đọc cho khách qua điện thoại.
+	 * @author Project Team
+	 * @param adminId Mã quản trị viên
+	 * @param requestId Mã yêu cầu (ResetRequest.tokenId)
+	 * @return Mã OTP 6 số
+	 */
+	String grantReset(Integer adminId, Integer requestId);
+
+	/**
+	 * Quản trị viên từ chối yêu cầu đặt lại mật khẩu
+	 * @author Project Team
+	 * @param adminId Mã quản trị viên
+	 * @param requestId Mã yêu cầu (ResetRequest.tokenId)
+	 */
+	void rejectReset(Integer adminId, Integer requestId);
 
 	/**
 	 * Lấy thông tin một tài khoản
@@ -132,4 +171,14 @@ public interface AccountService {
 	 * @return Danh sách UserAccount
 	 */
 	List<UserAccount> findUsers(String roleName);
+
+	/**
+	 * Quản trị viên sửa thông tin và đổi vai trò nhân viên. Không sửa
+	 * được tài khoản quản trị viên hoặc khách hàng.
+	 * @author Project Team
+	 * @param adminId Mã quản trị viên
+	 * @param staff Thông tin mới (có userId và roleName)
+	 * @return UserAccount tương ứng
+	 */
+	UserAccount updateStaff(Integer adminId, UserAccount staff);
 }

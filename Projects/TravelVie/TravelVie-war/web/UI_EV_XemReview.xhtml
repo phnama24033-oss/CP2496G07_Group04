@@ -1,0 +1,100 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<p>Trạng thái:
+		<span class="ev-tag #{eventController.event.status}">
+			#{eventController.statusLabel(eventController.event.status)}
+		</span>
+	</p>
+	<h:panelGroup rendered="#{eventController.event.reviewNote != null}"
+			layout="block">
+		<p>Ghi chú của người duyệt / hệ thống:
+			<strong>#{eventController.event.reviewNote}</strong></p>
+	</h:panelGroup>
+
+	<!-- Bước 1: điều hành gửi kế hoạch và ngân sách chờ duyệt -->
+	<h:panelGroup rendered="#{eventController.planning and eventController.owner}"
+			layout="block">
+		<p>Khi đã chọn địa điểm và lập dự toán, gửi kế hoạch cùng ngân sách để
+			chờ duyệt. Kế hoạch bị từ chối thì chỉnh lại báo giá hoặc đối tác
+			rồi gửi lại.</p>
+		<p:commandButton value="Gửi kế hoạch / ngân sách chờ duyệt"
+				icon="pi pi-send"
+				action="#{eventController.actionSubmitPlan}"
+				process="@this" update="@form">
+			<p:confirm header="Xác nhận"
+					message="Gửi kế hoạch và dự toán hiện tại để chờ duyệt?"/>
+		</p:commandButton>
+	</h:panelGroup>
+
+	<!-- Bước 2: người duyệt xem và quyết định -->
+	<h:panelGroup rendered="#{eventController.pending}" layout="block">
+		<h4>Nội dung chờ duyệt</h4>
+		<p>Địa điểm:
+			<strong>#{eventController.placeName(eventController.event.placeId)}</strong>
+			· Dự toán:
+			<strong>
+				<h:outputText value="#{eventController.estimate}">
+					<f:convertNumber pattern="#,##0"/>
+				</h:outputText>
+			</strong>
+			· Ngân sách:
+			<strong>
+				<h:outputText value="#{eventController.event.budgetLimit}">
+					<f:convertNumber pattern="#,##0"/>
+				</h:outputText>
+			</strong>
+		</p>
+		<p:dataTable var="line" value="#{eventCostController.selectedLineList}">
+			<p:column headerText="Hạng mục">
+				<h:outputText value="#{line.itemName}"/>
+			</p:column>
+			<p:column headerText="Đối tác">
+				<h:outputText value="#{eventCostController.partnerName(line.partnerId)}"/>
+			</p:column>
+			<p:column headerText="Số tiền">
+				<h:outputText value="#{line.amount}">
+					<f:convertNumber pattern="#,##0"/>
+				</h:outputText>
+			</p:column>
+		</p:dataTable>
+		<h:panelGroup rendered="#{not eventController.reviewer}" layout="block">
+			<p>Đang chờ quản trị viên duyệt (quản trị viên duyệt ở khung đầu trang).</p>
+		</h:panelGroup>
+	</h:panelGroup>
+
+	<!-- Bước 3: kế hoạch đã duyệt, xác nhận với đối tác rồi chuẩn bị -->
+	<h:panelGroup rendered="#{eventController.approved and eventController.owner}"
+			layout="block" styleClass="ev-form">
+		<ol class="ev-steps">
+			<li>Sang tab "Báo giá &amp; dự toán", bấm "Đối tác xác nhận" cho từng
+				dịch vụ (hoặc "Đối tác từ chối" để chọn đối tác khác).</li>
+			<li>Khi mọi dịch vụ đã được xác nhận, chuyển sang giai đoạn chuẩn bị.</li>
+		</ol>
+		<p:commandButton value="Chuyển sang chuẩn bị" icon="pi pi-arrow-right"
+				action="#{eventController.actionStartPreparing}"
+				process="@this" update="@form"/>
+		<h4>Địa điểm hoặc dịch vụ không còn khả dụng?</h4>
+		<p:inputText id="reopenReason" maxlength="400"
+				value="#{eventController.reopenReason}"
+				placeholder="Lý do (ví dụ: địa điểm không còn trống)"/>
+		<p:commandButton value="Đưa về soạn lại"
+				action="#{eventController.actionReopenPlan}"
+				process="@this reopenReason" update="@form">
+			<p:confirm header="Xác nhận"
+					message="Kế hoạch sẽ về trạng thái đang soạn và phải duyệt lại. Tiếp tục?"/>
+		</p:commandButton>
+	</h:panelGroup>
+
+	<!-- Bước 4: bắt đầu tổ chức -->
+	<h:panelGroup rendered="#{eventController.preparing and eventController.owner}"
+			layout="block">
+		<p>Đã lập timeline và phân công đủ thì bắt đầu tổ chức sự kiện.</p>
+		<p:commandButton value="Bắt đầu tổ chức" icon="pi pi-play"
+				action="#{eventController.actionStartRunning}"
+				process="@this" update="@form"/>
+	</h:panelGroup>
+</ui:composition>

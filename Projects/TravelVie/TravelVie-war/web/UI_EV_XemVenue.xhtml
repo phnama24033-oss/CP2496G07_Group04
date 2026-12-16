@@ -1,0 +1,37 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<p>Địa điểm hiện tại:
+		<strong>
+			<h:outputText value="#{eventController.event.placeId == null
+					? 'Chưa chọn' : eventController.placeName(eventController.event.placeId)}"/>
+		</strong>
+	</p>
+	<h:panelGroup rendered="#{eventController.planning and eventController.owner}"
+			layout="block" styleClass="ev-form">
+		<p>Chọn địa điểm từ danh mục, kiểm tra lịch trống rồi xác nhận chọn.
+			Nếu địa điểm không còn trống, hãy chọn địa điểm khác.</p>
+		<p:selectOneMenu id="venueSelect" filter="true"
+				value="#{eventController.selectedPlaceId}">
+			<f:selectItem itemLabel="-- Chọn địa điểm --" itemValue="#{null}"
+					noSelectionOption="true"/>
+			<f:selectItems value="#{eventController.venueList}" var="venue"
+					itemValue="#{venue.placeId}"
+					itemLabel="#{venue.placeName} - #{venue.province} (sức chứa #{venue.capacity})"/>
+		</p:selectOneMenu>
+		<p:commandButton value="Kiểm tra lịch trống"
+				action="#{eventController.actionCheckVenue}"
+				process="@this venueSelect" update="alerts"/>
+		<p:commandButton value="Chọn địa điểm này"
+				action="#{eventController.actionChooseVenue}"
+				process="@this venueSelect" update="@form"/>
+	</h:panelGroup>
+	<h:panelGroup rendered="#{not eventController.planning}" layout="block">
+		<p>Kế hoạch đã gửi duyệt nên không đổi địa điểm trực tiếp. Nếu địa
+			điểm không còn trống, đưa kế hoạch về soạn lại ở tab
+			"Duyệt &amp; trạng thái".</p>
+	</h:panelGroup>
+</ui:composition>

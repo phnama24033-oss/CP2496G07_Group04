@@ -1,0 +1,117 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<h:panelGroup rendered="#{eventController.planning or eventController.pending}"
+			layout="block">
+		<p>Timeline và phân công được lập sau khi kế hoạch được duyệt.</p>
+	</h:panelGroup>
+	<h:panelGroup
+			rendered="#{not (eventController.planning or eventController.pending)}"
+			layout="block">
+		<p>Hoàn thành #{eventTaskController.doneCount} / #{eventTaskController.taskList.size()} công việc</p>
+		<p:progressBar value="#{eventTaskController.donePercent}"
+				displayOnly="true"/>
+		<p:commandButton value="Thêm mốc timeline" icon="pi pi-plus"
+				rendered="#{eventTaskController.canEdit}"
+				action="#{eventTaskController.preAddTask}"
+				process="@this" update="taskEditPanel"/>
+		<p:dataTable id="taskTable" var="task"
+				value="#{eventTaskController.taskList}"
+				emptyMessage="Chưa có công việc nào trong timeline.">
+			<p:column headerText="Công việc">
+				<h:outputText value="#{task.title}"/>
+			</p:column>
+			<p:column headerText="Bắt đầu">
+				<h:outputText value="#{task.startAt}">
+					<f:convertDateTime type="localDateTime"
+							pattern="dd/MM HH:mm"/>
+				</h:outputText>
+			</p:column>
+			<p:column headerText="Kết thúc">
+				<h:outputText value="#{task.endAt}">
+					<f:convertDateTime type="localDateTime"
+							pattern="dd/MM HH:mm"/>
+				</h:outputText>
+			</p:column>
+			<p:column headerText="Phụ trách">
+				<p:selectOneMenu value="#{task.assigneeId}"
+						rendered="#{eventTaskController.canEdit and task.status ne 'DONE'}">
+					<f:selectItem itemLabel="-- Chưa phân công --"
+							itemValue="#{null}" noSelectionOption="true"/>
+					<f:selectItems value="#{eventTaskController.assigneeList}"
+							var="staff" itemValue="#{staff.userId}"
+							itemLabel="#{staff.fullName}"/>
+					<p:ajax event="change"
+							listener="#{eventTaskController.actionAssign(task)}"
+							update="@form"/>
+				</p:selectOneMenu>
+				<h:outputText value="#{eventTaskController.assigneeName(task.assigneeId)}"
+						rendered="#{not (eventTaskController.canEdit and task.status ne 'DONE')}"/>
+			</p:column>
+			<p:column headerText="Tiến độ">
+				<h:outputText value="#{eventTaskController.taskStatusLabel(task.status)}"/>
+			</p:column>
+			<p:column>
+				<p:commandButton value="Bắt đầu"
+						rendered="#{eventTaskController.canProgress and task.status eq 'TODO'}"
+						action="#{eventTaskController.actionProgress(task, 'DOING')}"
+						process="@this" update="@form"/>
+				<p:commandButton value="Hoàn thành"
+						rendered="#{eventTaskController.canProgress and task.status eq 'DOING'}"
+						action="#{eventTaskController.actionProgress(task, 'DONE')}"
+						process="@this" update="@form"/>
+				<p:commandButton value="Sửa"
+						rendered="#{eventTaskController.canEdit and task.status ne 'DONE'}"
+						action="#{eventTaskController.preEditTask(task)}"
+						process="@this" update="taskEditPanel"/>
+				<p:commandButton value="Xóa"
+						rendered="#{eventTaskController.canEdit and task.status eq 'TODO'}"
+						action="#{eventTaskController.actionDeleteTask(task)}"
+						process="@this" update="@form">
+					<p:confirm header="Xác nhận" message="Xóa công việc này?"/>
+				</p:commandButton>
+			</p:column>
+		</p:dataTable>
+		<h:panelGroup id="taskEditPanel" layout="block">
+			<h:panelGroup rendered="#{eventTaskController.showEdit}"
+					layout="block" styleClass="home-card ev-form">
+				<h3>Công việc trong timeline</h3>
+				<div>
+					<label>Tên công việc</label>
+					<p:inputText value="#{eventTaskController.updateTask.title}"
+							required="true" requiredMessage="Hãy nhập tên công việc."
+							maxlength="200"/>
+				</div>
+				<div>
+					<label>Bắt đầu</label>
+					<p:datePicker value="#{eventTaskController.updateTask.startAt}"
+							pattern="dd/MM/yyyy HH:mm" showTime="true" required="true"
+							requiredMessage="Hãy nhập thời gian bắt đầu."/>
+					<label>Kết thúc</label>
+					<p:datePicker value="#{eventTaskController.updateTask.endAt}"
+							pattern="dd/MM/yyyy HH:mm" showTime="true" required="true"
+							requiredMessage="Hãy nhập thời gian kết thúc."/>
+				</div>
+				<div>
+					<label>Nhân viên phụ trách</label>
+					<p:selectOneMenu value="#{eventTaskController.updateTask.assigneeId}">
+						<f:selectItem itemLabel="-- Chưa phân công --"
+								itemValue="#{null}" noSelectionOption="true"/>
+						<f:selectItems value="#{eventTaskController.assigneeList}"
+								var="staff" itemValue="#{staff.userId}"
+								itemLabel="#{staff.fullName}"/>
+					</p:selectOneMenu>
+				</div>
+				<p:commandButton value="Lưu"
+						action="#{eventTaskController.actionSaveTask}"
+						process="@this taskEditPanel" update="@form"/>
+				<p:commandButton value="Hủy"
+						action="#{eventTaskController.actionCancelEdit}"
+						process="@this" update="taskEditPanel" immediate="true"/>
+			</h:panelGroup>
+		</h:panelGroup>
+	</h:panelGroup>
+</ui:composition>

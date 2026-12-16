@@ -8,8 +8,8 @@
 
 //--------------------------- EDIT ---------------------------//
 //  Editor		:
-//  Edit date	:
-//  Content		:
+//  Edit date	:	14/12/2026
+//  Content		:	Thêm quyền chat, quản lý sự kiện
 //  ChangedSign	:
 package com.antravel.common;
 
@@ -51,13 +51,26 @@ public final class RoleAccess {
 		// Tài khoản: ai đăng nhập cũng được đổi mật khẩu ---------
 		rule("/AC_CNPassword", ALL_ROLES.toArray(new String[0]));
 
-		// Quản lý tài khoản nhân viên: chỉ ADMIN -----------------
+		// Thông tin cá nhân: ai đăng nhập cũng được xem và sửa của mình
+		rule("/AC_Profile", ALL_ROLES.toArray(new String[0]));
+
+		// Quản lý nhân viên và nhật ký hệ thống: chỉ ADMIN ---------
 		rule("/AC_DSStaff", ADMIN);
 		rule("/UI_AC_CNStaff", ADMIN);
+		rule("/AC_DSResetRequest", ADMIN);
+		rule("/AC_DSAudit", ADMIN);
+		rule("/UI_AC_XemAudit", ADMIN);
 
 		// Danh mục -------------------------------------------------
 		rule("/DM_", ADMIN, OPERATOR, CREATOR);
 		rule("/UI_DM_", ADMIN, OPERATOR, CREATOR);
+
+		// Chat hỗ trợ ----------------------------------------------
+		rule("/ws/chat", CUSTOMER, OPERATOR);
+		rule("/chat-image", CUSTOMER, OPERATOR);
+		// Quản lý sự kiện --------------------------------------------
+		rule("/EV_", ADMIN, OPERATOR);
+		rule("/UI_EV_", ADMIN, OPERATOR);
 
 		// Module khác: thêm rule("/TiềnTố", VAI_TRÒ...) tại đây ----
 	}

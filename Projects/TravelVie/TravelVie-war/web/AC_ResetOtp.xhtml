@@ -1,0 +1,46 @@
+<ui:composition template="/WEB-INF/templates/auth_layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+
+	<ui:define name="title">Nhập mã OTP | An Travel and Events</ui:define>
+	<ui:define name="heading">Nhập mã OTP</ui:define>
+	<ui:define name="subtitle">Nhập mã gồm 6 chữ số. Mã có hiệu lực trong 5 phút và chỉ dùng được một lần.</ui:define>
+
+	<ui:define name="form">
+		<h:form id="otpForm" styleClass="auth-form">
+			<p:messages id="alerts" closable="true"/>
+			<div class="field">
+				<h:outputLabel for="account" value="Email hoặc số điện thoại"/>
+				<div class="input-wrap">
+					<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+					<p:inputText id="account" value="#{recoveryController.account}"
+							placeholder="ten@email.com / 09xxxxxxxx" required="true"
+							requiredMessage="Hãy nhập email hoặc số điện thoại."/>
+				</div>
+			</div>
+			<div class="field">
+				<h:outputLabel for="code" value="Mã OTP"/>
+				<div class="input-wrap">
+					<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+					<p:inputText id="code" value="#{recoveryController.code}"
+							placeholder="6 chữ số" maxlength="6"
+							autocomplete="one-time-code" required="true"
+							requiredMessage="Hãy nhập mã OTP."/>
+				</div>
+			</div>
+			<p:commandButton value="Xác nhận" ajax="false" styleClass="btn-primary"
+					action="#{recoveryController.actionVerifyCode}"/>
+			<p:commandButton value="Gửi lại mã" styleClass="btn-primary"
+					style="margin-top:10px" process="account"
+					action="#{recoveryController.actionResendCode}"
+					update="alerts"/>
+		</h:form>
+	</ui:define>
+
+	<ui:define name="switch">
+		<h:link value="Quay lại" outcome="AC_ForgotPassword"/>
+	</ui:define>
+</ui:composition>

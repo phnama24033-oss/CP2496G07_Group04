@@ -61,4 +61,11 @@ public interface AuditService {
 	 * @return AuditLog tương ứng
 	 */
 	AuditLog findLog(Long logId);
+
+	/**
+	 * Danh sách tên module đã có nhật ký, dùng cho ô lọc
+	 * @author Project Team
+	 * @return Danh sách tên module
+	 */
+	List<String> findModuleNames();
 }
