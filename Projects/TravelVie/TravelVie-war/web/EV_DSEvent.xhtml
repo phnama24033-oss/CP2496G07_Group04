@@ -7,28 +7,66 @@
 	<ui:define name="title">Quản lý sự kiện</ui:define>
 	<ui:define name="head">
 		<h:outputStylesheet name="css/event.css"/>
+		<h:outputScript name="js/event.js" target="head"/>
 	</ui:define>
 	<ui:define name="content">
-		<h2>Quản lý sự kiện</h2>
+		<div class="ev-page">
 		<h:form id="eventForm">
-			<p:messages id="alerts" closable="true"/>
-			<p:selectOneMenu value="#{eventController.filterStatus}">
-				<f:selectItem itemLabel="Tất cả trạng thái" itemValue=""/>
+			<div class="ev-hero">
+				<div>
+					<h2>Quản lý sự kiện</h2>
+					<p>Lập kế hoạch, so sánh báo giá, duyệt ngân sách và theo dõi
+						tiến độ từng sự kiện, có AI hỗ trợ.</p>
+				</div>
+				<div class="ev-hero-actions">
+					<p:commandButton value="Tạo sự kiện" icon="pi pi-plus"
+							rendered="#{not eventController.reviewer}"
+							action="#{eventController.preAddEvent}"
+							process="@this" update="@form"/>
+				</div>
+			</div>
+			<p:messages id="alerts" closable="true"
+					rendered="#{not eventController.showEdit}"/>
+			<div class="ev-stats">
+				<div class="ev-stat">
+					<i class="pi pi-calendar"></i>
+					<div><small>Tất cả sự kiện</small>
+						<strong class="ev-count" data-key="st-all"
+								data-value="#{eventController.countByStatus('')}">#{eventController.countByStatus('')}</strong></div>
+				</div>
+				<div class="ev-stat warn">
+					<i class="pi pi-hourglass"></i>
+					<div><small>Chờ duyệt</small>
+						<strong class="ev-count" data-key="st-pending"
+								data-value="#{eventController.countByStatus('PENDING')}">#{eventController.countByStatus('PENDING')}</strong></div>
+				</div>
+				<div class="ev-stat blue">
+					<i class="pi pi-play"></i>
+					<div><small>Đang triển khai</small>
+						<strong class="ev-count" data-key="st-active"
+								data-value="#{eventController.countByStatus('APPROVED,PREPARING,RUNNING')}">#{eventController.countByStatus('APPROVED,PREPARING,RUNNING')}</strong></div>
+				</div>
+				<div class="ev-stat ok">
+					<i class="pi pi-check-circle"></i>
+					<div><small>Hoàn thành</small>
+						<strong class="ev-count" data-key="st-done"
+								data-value="#{eventController.countByStatus('COMPLETED')}">#{eventController.countByStatus('COMPLETED')}</strong></div>
+				</div>
+			</div>
+			<p:selectOneButton value="#{eventController.filterStatus}"
+					styleClass="ev-filter">
+				<f:selectItem itemLabel="Tất cả" itemValue=""/>
 				<f:selectItem itemLabel="Đang soạn" itemValue="DRAFT"/>
 				<f:selectItem itemLabel="Chờ duyệt" itemValue="PENDING"/>
 				<f:selectItem itemLabel="Đã duyệt" itemValue="APPROVED"/>
 				<f:selectItem itemLabel="Bị từ chối" itemValue="REJECTED"/>
-				<f:selectItem itemLabel="Đang chuẩn bị" itemValue="PREPARING"/>
+				<f:selectItem itemLabel="Chuẩn bị" itemValue="PREPARING"/>
 				<f:selectItem itemLabel="Đang tổ chức" itemValue="RUNNING"/>
 				<f:selectItem itemLabel="Hoàn thành" itemValue="COMPLETED"/>
 				<f:selectItem itemLabel="Đã hủy" itemValue="CANCELLED"/>
 				<p:ajax listener="#{eventController.actionChangeFilter}"
 						update="eventTable"/>
-			</p:selectOneMenu>
-			<p:commandButton value="Tạo sự kiện" icon="pi pi-plus"
-					rendered="#{not eventController.reviewer}"
-					action="#{eventController.preAddEvent}"
-					process="@this" update="eventEditPanel"/>
+			</p:selectOneButton>
 			<p:dataTable id="eventTable" var="item"
 					value="#{eventController.eventList}"
 					emptyMessage="Chưa có sự kiện nào.">
@@ -48,7 +86,10 @@
 					<h:outputText value="#{item.guestCount}"/>
 				</p:column>
 				<p:column headerText="Địa điểm">
-					<h:outputText value="#{eventController.placeName(item.placeId)}"/>
+					<h:outputText value="#{eventController.placeName(item.placeId)}"
+							rendered="#{item.placeId != null}"/>
+					<h:outputText value="Chưa chọn" styleClass="ev-muted"
+							rendered="#{item.placeId == null}"/>
 				</p:column>
 				<p:column headerText="Trạng thái">
 					<span class="ev-tag #{item.status}">
@@ -56,13 +97,15 @@
 					</span>
 				</p:column>
 				<p:column>
-					<h:link value="Chi tiết" outcome="/EV_XemEvent">
+					<div class="ev-actions">
+					<h:link value="Chi tiết" outcome="/EV_XemEvent"
+							styleClass="ev-link">
 						<f:param name="eventId" value="#{item.eventId}"/>
 					</h:link>
 					<p:commandButton value="Sửa"
 							rendered="#{eventController.canEditEvent(item)}"
 							action="#{eventController.preEditEvent(item)}"
-							process="@this" update="eventEditPanel"/>
+							process="@this" update="@form"/>
 					<p:commandButton value="Xóa"
 							rendered="#{eventController.canDeleteEvent(item)}"
 							action="#{eventController.actionDeleteEvent(item)}"
@@ -70,11 +113,10 @@
 						<p:confirm header="Xác nhận"
 								message="Xóa sự kiện này cùng báo giá đã nhập?"/>
 					</p:commandButton>
+					</div>
 				</p:column>
 			</p:dataTable>
-			<h:panelGroup id="eventEditPanel" layout="block">
-				<ui:include src="/UI_EV_CNEvent.xhtml"/>
-			</h:panelGroup>
+			<ui:include src="/UI_EV_CNEvent.xhtml"/>
 			<p:confirmDialog global="true">
 				<p:commandButton value="Đồng ý" type="button"
 						styleClass="ui-confirmdialog-yes"/>
@@ -82,5 +124,6 @@
 						styleClass="ui-confirmdialog-no"/>
 			</p:confirmDialog>
 		</h:form>
+		</div>
 	</ui:define>
 </ui:composition>

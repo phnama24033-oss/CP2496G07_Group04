@@ -19,24 +19,34 @@
 		<div>
 			<small>Dự toán (các dòng đã chọn)</small>
 			<strong>
-				<h:outputText value="#{eventController.estimate}">
-					<f:convertNumber pattern="#,##0"/>
-				</h:outputText>
+				<span class="ev-count" data-key="cost-est" data-value="#{eventController.estimate}">#{eventController.estimate}</span>
 			</strong>
 		</div>
 		<div>
 			<small>Thực tế (đối tác đã xác nhận)</small>
 			<strong>
-				<h:outputText value="#{eventController.actualCost}">
-					<f:convertNumber pattern="#,##0"/>
-				</h:outputText>
+				<span class="ev-count" data-key="cost-act" data-value="#{eventController.actualCost}">#{eventController.actualCost}</span>
 			</strong>
 		</div>
 	</div>
 	<p:commandButton value="Thêm báo giá" icon="pi pi-plus"
 			rendered="#{eventCostController.canPlan or eventCostController.canAddExtra}"
 			action="#{eventCostController.preAddQuote}"
-			process="@this" update="costEditPanel"/>
+			process="@this" update="@form"/>
+	<p:commandButton value="AI: Lập dự toán" icon="pi pi-bolt"
+			styleClass="ai-btn ai-quick"
+			rendered="#{aiController.canUse}"
+			action="#{aiController.actionGenerate('BUDGET')}"
+			process="@form" update="@form"
+			onstart="EvAi.start('Lập dự toán')"
+			oncomplete="EvAi.stop()" onerror="EvAi.stop()"/>
+	<p:commandButton value="AI: Phân tích báo giá" icon="pi pi-bolt"
+			styleClass="ai-btn ai-quick"
+			rendered="#{aiController.canUse}"
+			action="#{aiController.actionGenerate('QUOTE')}"
+			process="@form" update="@form"
+			onstart="EvAi.start('Phân tích báo giá')"
+			oncomplete="EvAi.stop()" onerror="EvAi.stop()"/>
 	<p:dataTable id="costTable" var="cost"
 			value="#{eventCostController.costList}"
 			emptyMessage="Chưa có báo giá nào. Thêm báo giá của các đối tác để so sánh.">
@@ -80,7 +90,7 @@
 			<p:commandButton value="Sửa"
 					rendered="#{eventCostController.canPlan}"
 					action="#{eventCostController.preEditQuote(cost)}"
-					process="@this" update="costEditPanel"/>
+					process="@this" update="@form"/>
 			<p:commandButton value="Xóa"
 					rendered="#{eventCostController.canPlan}"
 					action="#{eventCostController.actionDeleteQuote(cost)}"
@@ -97,7 +107,7 @@
 					rendered="#{eventCostController.canConfirm
 							and cost.isSelected and cost.confirmedAt == null}"
 					action="#{eventCostController.preReject(cost)}"
-					process="@this" update="costEditPanel"/>
+					process="@this" update="@form"/>
 		</p:column>
 	</p:dataTable>
 	<h:panelGroup id="costEditPanel" layout="block">
@@ -143,7 +153,7 @@
 					process="@this costEditPanel" update="@form"/>
 			<p:commandButton value="Hủy"
 					action="#{eventCostController.actionCancelEdit}"
-					process="@this" update="costEditPanel" immediate="true"/>
+					process="@this" update="@form" immediate="true"/>
 		</h:panelGroup>
 		<h:panelGroup rendered="#{eventCostController.showReject}"
 				layout="block" styleClass="home-card ev-form">
@@ -157,7 +167,7 @@
 					process="@this costEditPanel" update="@form"/>
 			<p:commandButton value="Hủy"
 					action="#{eventCostController.actionCancelReject}"
-					process="@this" update="costEditPanel" immediate="true"/>
+					process="@this" update="@form" immediate="true"/>
 		</h:panelGroup>
 	</h:panelGroup>
 </ui:composition>

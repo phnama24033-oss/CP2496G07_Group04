@@ -7,7 +7,21 @@
 	<p:commandButton value="Ghi nhận sự cố" icon="pi pi-exclamation-triangle"
 			rendered="#{incidentController.canRecord}"
 			action="#{incidentController.preAddIncident}"
-			process="@this" update="incidentEditPanel"/>
+			process="@this" update="@form"/>
+	<p:commandButton value="AI: Phân tích rủi ro" icon="pi pi-bolt"
+			styleClass="ai-btn ai-quick"
+			rendered="#{aiController.canUse}"
+			action="#{aiController.actionGenerate('RISK')}"
+			process="@form" update="@form"
+			onstart="EvAi.start('Phân tích rủi ro')"
+			oncomplete="EvAi.stop()" onerror="EvAi.stop()"/>
+	<p:commandButton value="AI: Phương án tổ chức" icon="pi pi-bolt"
+			styleClass="ai-btn ai-quick"
+			rendered="#{aiController.canUse}"
+			action="#{aiController.actionGenerate('OPTIONS')}"
+			process="@form" update="@form"
+			onstart="EvAi.start('Phương án tổ chức')"
+			oncomplete="EvAi.stop()" onerror="EvAi.stop()"/>
 	<h:panelGroup rendered="#{not incidentController.canRecord
 			and not eventController.completed}" layout="block">
 		<p>Sự cố được ghi nhận khi sự kiện đang chuẩn bị hoặc đang tổ chức.</p>
@@ -39,7 +53,7 @@
 			<p:commandButton value="Ghi cách xử lý"
 					rendered="#{incidentController.canRecord}"
 					action="#{incidentController.preResolve(incident)}"
-					process="@this" update="incidentEditPanel"/>
+					process="@this" update="@form"/>
 		</p:column>
 	</p:dataTable>
 	<h:panelGroup id="incidentEditPanel" layout="block">
@@ -58,7 +72,7 @@
 					process="@this incidentEditPanel" update="@form"/>
 			<p:commandButton value="Hủy"
 					action="#{incidentController.actionCancel}"
-					process="@this" update="incidentEditPanel" immediate="true"/>
+					process="@this" update="@form" immediate="true"/>
 		</h:panelGroup>
 		<h:panelGroup rendered="#{incidentController.showResolve}"
 				layout="block" styleClass="home-card ev-form">
@@ -71,7 +85,7 @@
 					process="@this incidentEditPanel" update="@form"/>
 			<p:commandButton value="Hủy"
 					action="#{incidentController.actionCancel}"
-					process="@this" update="incidentEditPanel" immediate="true"/>
+					process="@this" update="@form" immediate="true"/>
 		</h:panelGroup>
 	</h:panelGroup>
 </ui:composition>

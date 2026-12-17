@@ -52,3 +52,4 @@
 .cw-quick { display: flex; gap: 6px; overflow-x: auto; padding: 6px 10px; border-top: 1px solid #dde5e8; }
 #chatWidget .cw-quick button { flex-shrink: 0; padding: 4px 10px; font-size: 12px; border: 1px solid #0b6672;
 	border-radius: 14px; color: #0b6672; background: #fff; white-space: nowrap; }
+#chatWidget .cw-list li.sos button { border-left: 4px solid #e5484d; background: #fff4f4; }

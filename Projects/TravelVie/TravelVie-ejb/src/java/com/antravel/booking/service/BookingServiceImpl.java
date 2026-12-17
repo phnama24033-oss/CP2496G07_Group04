@@ -8,12 +8,13 @@
 
 //--------------------------- EDIT ---------------------------//
 //  Editor		:
-//  Edit date	:
-//  Content		:
+//  Edit date	:	16/12/2026
+//  Content		:	Cài findCustomerIds, hasConfirmedBooking cho SOS
 //  ChangedSign	:
 package com.antravel.booking.service;
 
 import com.antravel.common.AbstractService;
+import com.antravel.common.IConstants;
 import com.antravel.entity.Booking;
 import com.antravel.entity.DmInsurance;
 import com.antravel.entity.Passenger;
@@ -137,15 +138,24 @@ public class BookingServiceImpl extends AbstractService
 
 	@Override
 	public List<Integer> findCustomerIds(Integer departureId) {
-		// Implementation go here
-		throw notImplemented();
+		return em.createQuery("SELECT DISTINCT b.customerId FROM Booking b"
+				+ " WHERE b.departureId = :id AND b.customerId IS NOT NULL"
+				+ " AND b.status = :status", Integer.class)
+				.setParameter("id", departureId)
+				.setParameter("status", IConstants.BOOKING_CONFIRMED)
+				.getResultList();
 	}
 
 	@Override
 	public boolean hasConfirmedBooking(Integer customerId,
 			Integer departureId) {
-		// Implementation go here
-		throw notImplemented();
+		return em.createQuery("SELECT COUNT(b) FROM Booking b"
+				+ " WHERE b.customerId = :customer AND b.departureId = :id"
+				+ " AND b.status = :status", Long.class)
+				.setParameter("customer", customerId)
+				.setParameter("id", departureId)
+				.setParameter("status", IConstants.BOOKING_CONFIRMED)
+				.getSingleResult() > 0;
 	}
 
 	@Override

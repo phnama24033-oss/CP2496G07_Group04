@@ -24,7 +24,7 @@
 		</p:selectOneMenu>
 		<p:commandButton value="Kiểm tra lịch trống"
 				action="#{eventController.actionCheckVenue}"
-				process="@this venueSelect" update="alerts"/>
+				process="@this venueSelect" update="@form"/>
 		<p:commandButton value="Chọn địa điểm này"
 				action="#{eventController.actionChooseVenue}"
 				process="@this venueSelect" update="@form"/>

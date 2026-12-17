@@ -20,6 +20,7 @@ import com.antravel.entity.SupportMessage;
 import com.antravel.entity.SupportRequest;
 import com.antravel.entity.UserAccount;
 import com.antravel.support.service.ChatPresenceBean;
+import com.antravel.support.service.SosService;
 import com.antravel.support.service.SupportService;
 import com.antravel.support.servlet.ChatImageServlet;
 import jakarta.ejb.EJB;
@@ -66,6 +67,9 @@ public class ChatEndpoint {
 
 	@EJB
 	private AccountService accountService;
+
+	@EJB
+	private SosService sosService;
 
 	@EJB
 	private ChatPresenceBean presence;
@@ -146,7 +150,16 @@ public class ChatEndpoint {
 				}
 				case "history" -> sendHistory(session, id, userId);
 				case "take" -> {
-					supportService.takeRequest(id, userId);
+					SupportRequest target = supportService.findRequests(userId)
+							.stream().filter(r -> r.getRequestId() == id)
+							.findFirst().orElse(null);
+					if (target != null && IConstants.REQUEST_TYPE_SOS
+							.equals(target.getRequestType())) {
+						sosService.acceptAlert(userId,
+								sosService.findAlertByRequest(id).getSosId());
+					} else {
+						supportService.takeRequest(id, userId);
+					}
 					sendHistory(session, id, userId);
 					notifyCustomer(id, "assigned");
 					pushLists();
@@ -181,7 +194,8 @@ public class ChatEndpoint {
 		SupportRequest request;
 		synchronized (ASSIGN_LOCK) {
 			request = supportService.openChat(userId);
-			if (request.getAssigneeId() == null) {
+			if (request.getAssigneeId() == null && IConstants.REQUEST_TYPE_CHAT
+					.equals(request.getRequestType())) {
 				assign(request.getRequestId());
 				request = supportService.openChat(userId);
 			}
@@ -241,7 +255,10 @@ public class ChatEndpoint {
 					continue;
 				}
 				for (SupportRequest r : supportService.findRequests(id)) {
-					if (r.getAssigneeId() == null && assign(r.getRequestId())) {
+					// Phòng SOS do người xử lý tự tiếp nhận, không tự gán
+					if (r.getAssigneeId() == null && IConstants.REQUEST_TYPE_CHAT
+							.equals(r.getRequestType())
+							&& assign(r.getRequestId())) {
 						notifyCustomer(r.getRequestId(), "assigned",
 								r.getCustomerId());
 					}
@@ -274,6 +291,28 @@ public class ChatEndpoint {
 					.anyMatch(r -> r.getRequestId().equals(requestId));
 		}
 		return requestId.equals(s.getUserProperties().get("requestId"));
+	}
+
+	/** Gọi từ trang SOS: đưa khách vào phòng SOS hoặc báo đã đóng, làm mới danh sách */
+	public static void refresh(Integer customerId) {
+		ChatEndpoint endpoint = lastInstance;
+		if (endpoint != null) {
+			endpoint.handleRefresh(customerId);
+		}
+	}
+
+	private void handleRefresh(Integer customerId) {
+		SupportRequest last = supportService.findLastChat(customerId);
+		if (last != null) {
+			if (IConstants.REQUEST_CLOSED.equals(last.getStatus())) {
+				notifyCustomer(last.getRequestId(), "closed");
+			} else {
+				for (Session s : SESSION_MAP.getOrDefault(customerId, Set.of())) {
+					attach(s, last, customerId);
+				}
+			}
+		}
+		pushLists();
 	}
 
 	/** Gọi từ ChatSweeper sau khi hệ thống tự đóng hoặc trả phiên về hàng chờ */
@@ -363,6 +402,7 @@ public class ChatEndpoint {
 				.add("requestId", r.getRequestId())
 				.add("name", String.valueOf(customer.getFullName()))
 				.add("closed", closed)
+				.add("sos", IConstants.REQUEST_TYPE_SOS.equals(r.getRequestType()))
 				.add("mine", !closed && staffId.equals(r.getAssigneeId()))
 				.add("waiting", !closed && r.getAssigneeId() == null);
 	}
@@ -430,6 +470,7 @@ public class ChatEndpoint {
 
 	private boolean isStaff(String role) {
 		return IConstants.ROLE_OPERATOR.equals(role)
-				|| IConstants.ROLE_ADMIN.equals(role);
+				|| IConstants.ROLE_ADMIN.equals(role)
+				|| IConstants.ROLE_GUIDE.equals(role);
 	}
 }

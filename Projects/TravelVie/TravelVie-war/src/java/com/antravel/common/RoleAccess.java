@@ -66,8 +66,13 @@ public final class RoleAccess {
 		rule("/UI_DM_", ADMIN, OPERATOR, CREATOR);
 
 		// Chat hỗ trợ ----------------------------------------------
-		rule("/ws/chat", CUSTOMER, OPERATOR);
-		rule("/chat-image", CUSTOMER, OPERATOR);
+		rule("/ws/chat", CUSTOMER, OPERATOR, GUIDE);
+		rule("/chat-image", CUSTOMER, OPERATOR, GUIDE);
+		// SOS ---------------------------------------------------------
+		rule("/HT_GuiSOS", CUSTOMER);
+		rule("/HT_XuLySOS", ADMIN, OPERATOR, GUIDE);
+		rule("/HT_ThongBaoKhan", GUIDE);
+		rule("/HT_BaoCaoSOS", ADMIN);
 		// Quản lý sự kiện --------------------------------------------
 		rule("/EV_", ADMIN, OPERATOR);
 		rule("/UI_EV_", ADMIN, OPERATOR);

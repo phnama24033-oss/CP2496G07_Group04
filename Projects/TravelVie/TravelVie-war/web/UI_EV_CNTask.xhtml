@@ -17,7 +17,28 @@
 		<p:commandButton value="Thêm mốc timeline" icon="pi pi-plus"
 				rendered="#{eventTaskController.canEdit}"
 				action="#{eventTaskController.preAddTask}"
-				process="@this" update="taskEditPanel"/>
+				process="@this" update="@form"/>
+		<p:commandButton value="AI: Lập timeline" icon="pi pi-bolt"
+				styleClass="ai-btn ai-quick"
+				rendered="#{aiController.canUse}"
+				action="#{aiController.actionGenerate('TIMELINE')}"
+				process="@form" update="@form"
+				onstart="EvAi.start('Lập timeline')"
+				oncomplete="EvAi.stop()" onerror="EvAi.stop()"/>
+		<p:commandButton value="AI: Checklist chuẩn bị" icon="pi pi-bolt"
+				styleClass="ai-btn ai-quick"
+				rendered="#{aiController.canUse}"
+				action="#{aiController.actionGenerate('CHECKLIST')}"
+				process="@form" update="@form"
+				onstart="EvAi.start('Checklist chuẩn bị')"
+				oncomplete="EvAi.stop()" onerror="EvAi.stop()"/>
+		<p:commandButton value="AI: Phân loại công việc" icon="pi pi-bolt"
+				styleClass="ai-btn ai-quick"
+				rendered="#{aiController.canUse}"
+				action="#{aiController.actionGenerate('CLASSIFY')}"
+				process="@form" update="@form"
+				onstart="EvAi.start('Phân loại công việc')"
+				oncomplete="EvAi.stop()" onerror="EvAi.stop()"/>
 		<p:dataTable id="taskTable" var="task"
 				value="#{eventTaskController.taskList}"
 				emptyMessage="Chưa có công việc nào trong timeline.">
@@ -66,7 +87,7 @@
 				<p:commandButton value="Sửa"
 						rendered="#{eventTaskController.canEdit and task.status ne 'DONE'}"
 						action="#{eventTaskController.preEditTask(task)}"
-						process="@this" update="taskEditPanel"/>
+						process="@this" update="@form"/>
 				<p:commandButton value="Xóa"
 						rendered="#{eventTaskController.canEdit and task.status eq 'TODO'}"
 						action="#{eventTaskController.actionDeleteTask(task)}"
@@ -110,7 +131,7 @@
 						process="@this taskEditPanel" update="@form"/>
 				<p:commandButton value="Hủy"
 						action="#{eventTaskController.actionCancelEdit}"
-						process="@this" update="taskEditPanel" immediate="true"/>
+						process="@this" update="@form" immediate="true"/>
 			</h:panelGroup>
 		</h:panelGroup>
 	</h:panelGroup>

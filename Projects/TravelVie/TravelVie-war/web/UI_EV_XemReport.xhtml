@@ -13,29 +13,30 @@
 			<h:outputText value="Báo cáo tổng kết (xem trước)"
 					rendered="#{not eventController.completed}"/>
 		</h4>
+		<p:commandButton value="AI: Soạn tổng kết" icon="pi pi-bolt"
+				styleClass="ai-btn ai-quick"
+				rendered="#{aiController.canUse}"
+				action="#{aiController.actionGenerate('SUMMARY')}"
+				process="@form" update="@form"
+				onstart="EvAi.start('Soạn tổng kết')"
+				oncomplete="EvAi.stop()" onerror="EvAi.stop()"/>
 		<div class="ev-sum">
 			<div>
 				<small>Ngân sách được duyệt</small>
 				<strong>
-					<h:outputText value="#{eventController.event.budgetLimit}">
-						<f:convertNumber pattern="#,##0"/>
-					</h:outputText>
+					<span class="ev-count" data-key="rep-bud" data-value="#{eventController.event.budgetLimit}">#{eventController.event.budgetLimit}</span>
 				</strong>
 			</div>
 			<div>
 				<small>Dự toán</small>
 				<strong>
-					<h:outputText value="#{eventController.estimate}">
-						<f:convertNumber pattern="#,##0"/>
-					</h:outputText>
+					<span class="ev-count" data-key="rep-est" data-value="#{eventController.estimate}">#{eventController.estimate}</span>
 				</strong>
 			</div>
 			<div>
 				<small>Chi phí thực tế</small>
 				<strong>
-					<h:outputText value="#{eventController.actualCost}">
-						<f:convertNumber pattern="#,##0"/>
-					</h:outputText>
+					<span class="ev-count" data-key="rep-act" data-value="#{eventController.actualCost}">#{eventController.actualCost}</span>
 				</strong>
 			</div>
 			<div class="#{eventController.overBudget.signum() gt 0 ? 'over' : ''}">

@@ -4,49 +4,79 @@
 	xmlns:f="jakarta.faces.core"
 	xmlns:ui="jakarta.faces.facelets"
 	xmlns:p="http://primefaces.org/ui">
-	<h:panelGroup rendered="#{eventController.showEdit}" layout="block"
-			styleClass="home-card ev-form">
-		<h3>#{eventController.updateEvent.eventId == null
-				? 'Tạo sự kiện' : 'Sửa thông tin sự kiện'}</h3>
-		<div>
-			<label>Tên sự kiện (không bắt buộc, để trống sẽ tự đặt theo loại và ngày)</label>
-			<p:inputText value="#{eventController.updateEvent.eventName}"
-					maxlength="200"/>
+	<!-- Khung nổi tạo / sửa sự kiện, hiện ngay trên trang đang xem -->
+	<p:dialog id="eventDialog" widgetVar="eventDialog" modal="true"
+			visible="#{eventController.showEdit}" width="620"
+			responsive="true" draggable="false" resizable="false"
+			closeOnEscape="true" styleClass="ev-dialog"
+			header="#{eventController.updateEvent.eventId == null
+					? 'Tạo sự kiện mới' : 'Sửa thông tin sự kiện'}">
+		<p:ajax event="close" listener="#{eventController.actionCancelEdit}"
+				process="@this"/>
+		<div class="ev-dialog-body ev-form">
+			<p:messages id="eventDialogAlerts" closable="true"
+					rendered="#{eventController.showEdit}"/>
+			<p class="ev-dialog-hint">
+				<i class="pi pi-info-circle"></i>
+				Điền loại, thời gian và số khách. Địa điểm, báo giá và dự toán
+				sẽ làm ở các bước sau.
+			</p>
+			<div>
+				<label>Tên sự kiện (không bắt buộc, để trống sẽ tự đặt theo
+					loại và ngày)</label>
+				<p:inputText value="#{eventController.updateEvent.eventName}"
+						maxlength="200" styleClass="ev-full"/>
+			</div>
+			<div>
+				<label>Loại sự kiện</label>
+				<p:selectOneMenu value="#{eventController.updateEvent.eventType}"
+						editable="true" required="true" style="width: 100%"
+						requiredMessage="Hãy chọn hoặc nhập loại sự kiện.">
+					<f:selectItem itemLabel="Hội nghị" itemValue="Hội nghị"/>
+					<f:selectItem itemLabel="Hội thảo" itemValue="Hội thảo"/>
+					<f:selectItem itemLabel="Tiệc / Gala dinner"
+							itemValue="Tiệc / Gala dinner"/>
+					<f:selectItem itemLabel="Team building"
+							itemValue="Team building"/>
+					<f:selectItem itemLabel="Lễ ra mắt" itemValue="Lễ ra mắt"/>
+					<f:selectItem itemLabel="Tri ân khách hàng"
+							itemValue="Tri ân khách hàng"/>
+				</p:selectOneMenu>
+			</div>
+			<div class="ev-grid2">
+				<div>
+					<label>Bắt đầu</label>
+					<p:datePicker value="#{eventController.updateEvent.startAt}"
+							pattern="dd/MM/yyyy HH:mm" showTime="true"
+							required="true" style="width: 100%"
+							inputStyle="width: 100%" appendTo="@(body)"
+							requiredMessage="Hãy nhập thời gian bắt đầu."/>
+				</div>
+				<div>
+					<label>Kết thúc</label>
+					<p:datePicker value="#{eventController.updateEvent.endAt}"
+							pattern="dd/MM/yyyy HH:mm" showTime="true"
+							required="true" style="width: 100%"
+							inputStyle="width: 100%" appendTo="@(body)"
+							requiredMessage="Hãy nhập thời gian kết thúc."/>
+				</div>
+			</div>
+			<div>
+				<label>Số lượng khách</label>
+				<p:spinner value="#{eventController.updateEvent.guestCount}"
+						min="1" required="true" style="width: 100%"
+						requiredMessage="Hãy nhập số lượng khách."/>
+			</div>
+			<div class="ev-dialog-actions">
+				<p:commandButton value="Hủy" icon="pi pi-times"
+						styleClass="ui-button-flat"
+						action="#{eventController.actionCancelEdit}"
+						process="@this" update="@form" immediate="true"
+						oncomplete="PF('eventDialog').hide()"/>
+				<p:commandButton value="Lưu" icon="pi pi-check"
+						action="#{eventController.actionSaveEvent}"
+						process="@form" update="@form"/>
+			</div>
 		</div>
-		<div>
-			<label>Loại sự kiện</label>
-			<p:selectOneMenu value="#{eventController.updateEvent.eventType}"
-					editable="true" required="true"
-					requiredMessage="Hãy chọn hoặc nhập loại sự kiện.">
-				<f:selectItem itemLabel="Hội nghị" itemValue="Hội nghị"/>
-				<f:selectItem itemLabel="Hội thảo" itemValue="Hội thảo"/>
-				<f:selectItem itemLabel="Tiệc / Gala dinner" itemValue="Tiệc / Gala dinner"/>
-				<f:selectItem itemLabel="Team building" itemValue="Team building"/>
-				<f:selectItem itemLabel="Lễ ra mắt" itemValue="Lễ ra mắt"/>
-				<f:selectItem itemLabel="Tri ân khách hàng" itemValue="Tri ân khách hàng"/>
-			</p:selectOneMenu>
-		</div>
-		<div>
-			<label>Bắt đầu</label>
-			<p:datePicker value="#{eventController.updateEvent.startAt}"
-					pattern="dd/MM/yyyy HH:mm" showTime="true"
-					required="true" requiredMessage="Hãy nhập thời gian bắt đầu."/>
-			<label>Kết thúc</label>
-			<p:datePicker value="#{eventController.updateEvent.endAt}"
-					pattern="dd/MM/yyyy HH:mm" showTime="true"
-					required="true" requiredMessage="Hãy nhập thời gian kết thúc."/>
-		</div>
-		<div>
-			<label>Số lượng khách</label>
-			<p:spinner value="#{eventController.updateEvent.guestCount}"
-					min="1" required="true"
-					requiredMessage="Hãy nhập số lượng khách."/>
-		</div>
-		<p:commandButton value="Lưu"
-				action="#{eventController.actionSaveEvent}"
-				process="@this eventEditPanel" update="@form"/>
-		<p:commandButton value="Hủy"
-				action="#{eventController.actionCancelEdit}"
-				process="@this" update="@form" immediate="true"/>
-	</h:panelGroup>
+	</p:dialog>
 </ui:composition>

@@ -229,9 +229,10 @@
 		}
 		shown.forEach(function (i) {
 			var li = document.createElement('li');
+			li.className = i.sos ? 'sos' : '';
 			var button = document.createElement('button');
 			button.type = 'button';
-			button.textContent = i.name;
+			button.textContent = (i.sos ? '\uD83D\uDEA8 SOS - ' : '') + i.name;
 			var note = document.createElement('small');
 			note.textContent = i.closed ? 'Đã kết thúc' : i.waiting ? 'Đang chờ nhận'
 					: unread[i.requestId] ? unread[i.requestId] + ' tin mới'

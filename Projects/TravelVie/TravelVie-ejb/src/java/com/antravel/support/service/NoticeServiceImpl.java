@@ -13,8 +13,10 @@
 //  ChangedSign	:
 package com.antravel.support.service;
 
+import com.antravel.booking.service.BookingService;
 import com.antravel.common.AbstractService;
 import com.antravel.entity.Notification;
+import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import java.util.List;
 
@@ -26,6 +28,9 @@ import java.util.List;
 @Stateless
 public class NoticeServiceImpl extends AbstractService
 		implements NoticeService {
+
+	@EJB
+	private BookingService bookingService;
 
 	// Methods ---------------------------------------------------
 
@@ -44,8 +49,16 @@ public class NoticeServiceImpl extends AbstractService
 	@Override
 	public void notifyDeparture(Integer departureId, Integer senderId,
 			String noticeType, String title, String content) {
-		// Implementation go here
-		throw notImplemented();
+		for (Integer userId : bookingService.findCustomerIds(departureId)) {
+			Notification notice = new Notification();
+			notice.setDepartureId(departureId);
+			notice.setUserId(userId);
+			notice.setSenderId(senderId);
+			notice.setNoticeType(noticeType);
+			notice.setTitle(title);
+			notice.setContent(content);
+			em.persist(notice);
+		}
 	}
 
 	@Override

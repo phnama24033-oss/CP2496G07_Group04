@@ -16,8 +16,11 @@ package com.antravel.support.service;
 import com.antravel.account.service.AccountService;
 import com.antravel.common.AbstractService;
 import com.antravel.common.IConstants;
+import com.antravel.entity.SosAlert;
 import com.antravel.entity.SupportMessage;
 import com.antravel.entity.SupportRequest;
+import com.antravel.entity.TripAssignment;
+import com.antravel.tour.service.RosterService;
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.TypedQuery;
@@ -45,18 +48,22 @@ public class SupportServiceImpl extends AbstractService
 	private NoticeService noticeService;
 
 	@EJB
+	private RosterService rosterService;
+
+	@EJB
 	private ChatPresenceBean presence;
 
 	// Methods ---------------------------------------------------
 
 	@Override
 	public SupportRequest findOpenChat(Integer customerId) {
+		// Phòng SOS (loại "SOS" xếp sau chữ "CHAT") được ưu tiên
 		List<SupportRequest> list = em.createQuery(
 				"SELECT r FROM SupportRequest r WHERE r.customerId = :id"
-				+ " AND r.requestType = :type AND r.status <> :closed"
-				+ " ORDER BY r.requestId DESC", SupportRequest.class)
+				+ " AND r.status <> :closed"
+				+ " ORDER BY r.requestType DESC, r.requestId DESC",
+				SupportRequest.class)
 				.setParameter("id", customerId)
-				.setParameter("type", IConstants.REQUEST_TYPE_CHAT)
 				.setParameter("closed", IConstants.REQUEST_CLOSED)
 				.setMaxResults(1)
 				.getResultList();
@@ -109,10 +116,9 @@ public class SupportServiceImpl extends AbstractService
 		List<SupportMessage> list = new ArrayList<SupportMessage>(
 				em.createQuery("SELECT m FROM SupportMessage m"
 				+ " WHERE m.requestId IN (SELECT r.requestId FROM SupportRequest r"
-				+ " WHERE r.customerId = :customer AND r.requestType = :type)"
+				+ " WHERE r.customerId = :customer)"
 				+ " ORDER BY m.messageId DESC", SupportMessage.class)
 				.setParameter("customer", request.getCustomerId())
-				.setParameter("type", IConstants.REQUEST_TYPE_CHAT)
 				.setMaxResults(limit)
 				.getResultList());
 		Collections.reverse(list);
@@ -123,10 +129,8 @@ public class SupportServiceImpl extends AbstractService
 	public SupportRequest findLastChat(Integer customerId) {
 		List<SupportRequest> list = em.createQuery(
 				"SELECT r FROM SupportRequest r WHERE r.customerId = :id"
-				+ " AND r.requestType = :type ORDER BY r.requestId DESC",
-				SupportRequest.class)
+				+ " ORDER BY r.requestId DESC", SupportRequest.class)
 				.setParameter("id", customerId)
-				.setParameter("type", IConstants.REQUEST_TYPE_CHAT)
 				.setMaxResults(1)
 				.getResultList();
 		return list.isEmpty() ? null : list.get(0);
@@ -149,13 +153,15 @@ public class SupportServiceImpl extends AbstractService
 
 	@Override
 	public List<SupportRequest> findClosedRequests(Integer staffId) {
+		if (isGuide(staffId)) {
+			return findGuideRooms(staffId, true);
+		}
 		boolean admin = isAdmin(staffId);
 		check(admin || isOperator(staffId), "Bạn không có quyền");
 		return em.createQuery("SELECT r FROM SupportRequest r"
-				+ " WHERE r.requestType = :type AND r.status = :closed"
+				+ " WHERE r.status = :closed"
 				+ (admin ? "" : " AND r.assigneeId = " + staffId.intValue())
 				+ " ORDER BY r.requestId DESC", SupportRequest.class)
-				.setParameter("type", IConstants.REQUEST_TYPE_CHAT)
 				.setParameter("closed", IConstants.REQUEST_CLOSED)
 				.setMaxResults(50)
 				.getResultList();
@@ -166,16 +172,64 @@ public class SupportServiceImpl extends AbstractService
 		if (userId.equals(request.getCustomerId()) || isAdmin(userId)) {
 			return true;
 		}
+		if (isGuide(userId)) {
+			return isGuideOf(request, userId);
+		}
 		return isOperator(userId) && em.createQuery("SELECT COUNT(r)"
 				+ " FROM SupportRequest r WHERE r.customerId = :customer"
-				+ " AND r.requestType = :type AND (r.assigneeId = :user"
-				+ " OR (r.assigneeId IS NULL AND r.status <> :closed))",
-				Long.class)
+				+ " AND (r.assigneeId = :user OR (r.assigneeId IS NULL"
+				+ " AND r.status <> :closed))", Long.class)
 				.setParameter("customer", request.getCustomerId())
-				.setParameter("type", IConstants.REQUEST_TYPE_CHAT)
 				.setParameter("user", userId)
 				.setParameter("closed", IConstants.REQUEST_CLOSED)
 				.getSingleResult() > 0;
+	}
+
+	private boolean isGuide(Integer userId) {
+		return IConstants.ROLE_GUIDE.equals(
+				accountService.findUser(userId).getRoleName());
+	}
+
+	/** Hướng dẫn viên chỉ thấy phòng SOS của chuyến mình dẫn */
+	private boolean isGuideOf(SupportRequest request, Integer userId) {
+		if (!IConstants.REQUEST_TYPE_SOS.equals(request.getRequestType())) {
+			return false;
+		}
+		List<SosAlert> alerts = em.createQuery("SELECT a FROM SosAlert a"
+				+ " WHERE a.requestId = :id", SosAlert.class)
+				.setParameter("id", request.getRequestId())
+				.getResultList();
+		if (alerts.isEmpty()) {
+			return false;
+		}
+		for (TripAssignment a : rosterService.findAssignments(
+				alerts.get(0).getDepartureId())) {
+			if (userId.equals(a.getUserId())
+					&& IConstants.DUTY_GUIDE.equals(a.getDuty())) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private List<SupportRequest> findGuideRooms(Integer guideId,
+			boolean closed) {
+		List<SupportRequest> rooms = new ArrayList<SupportRequest>();
+		for (SupportRequest r : em.createQuery("SELECT r FROM SupportRequest r"
+				+ " WHERE r.requestType = :sos AND r.status "
+				+ (closed ? "=" : "<>") + " :closed"
+				+ " AND (r.assigneeId IS NULL OR r.assigneeId = :id)"
+				+ " ORDER BY r.requestId DESC", SupportRequest.class)
+				.setParameter("sos", IConstants.REQUEST_TYPE_SOS)
+				.setParameter("closed", IConstants.REQUEST_CLOSED)
+				.setParameter("id", guideId)
+				.setMaxResults(50)
+				.getResultList()) {
+			if (isGuideOf(r, guideId)) {
+				rooms.add(r);
+			}
+		}
+		return rooms;
 	}
 
 	private boolean isLocation(String value) {
@@ -233,14 +287,16 @@ public class SupportServiceImpl extends AbstractService
 
 	@Override
 	public List<SupportRequest> findRequests(Integer staffId) {
+		if (isGuide(staffId)) {
+			return findGuideRooms(staffId, false);
+		}
 		boolean admin = isAdmin(staffId);
 		check(admin || isOperator(staffId), "Bạn không có quyền");
 		return em.createQuery("SELECT r FROM SupportRequest r"
-				+ " WHERE r.requestType = :type AND r.status <> :closed"
+				+ " WHERE r.status <> :closed"
 				+ (admin ? "" : " AND (r.assigneeId IS NULL"
 				+ " OR r.assigneeId = " + staffId.intValue() + ")")
 				+ " ORDER BY r.requestId", SupportRequest.class)
-				.setParameter("type", IConstants.REQUEST_TYPE_CHAT)
 				.setParameter("closed", IConstants.REQUEST_CLOSED)
 				.getResultList();
 	}
@@ -249,6 +305,9 @@ public class SupportServiceImpl extends AbstractService
 	public void takeRequest(Integer requestId, Integer staffId) {
 		boolean admin = isAdmin(staffId);
 		check(admin || isOperator(staffId), "Bạn không có quyền");
+		check(IConstants.REQUEST_TYPE_CHAT.equals(
+				findRequest(requestId).getRequestType()),
+				"Hãy tiếp nhận SOS ở chức năng SOS");
 		// Cập nhật có điều kiện để hai người không cùng nhận một cuộc chat;
 		// ADMIN được nhận lại cuộc chat đang thuộc người khác
 		int count = em.createQuery("UPDATE SupportRequest r"

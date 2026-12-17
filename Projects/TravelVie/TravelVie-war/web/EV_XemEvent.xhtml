@@ -7,10 +7,13 @@
 	<ui:define name="title">Chi tiết sự kiện</ui:define>
 	<ui:define name="head">
 		<h:outputStylesheet name="css/event.css"/>
+		<h:outputScript name="js/event.js" target="head"/>
 	</ui:define>
 	<ui:define name="content">
+		<div class="ev-page">
 		<h:form id="eventForm">
-			<p:messages id="alerts" closable="true"/>
+			<p:messages id="alerts" closable="true"
+					rendered="#{not eventController.showEdit}"/>
 			<h:panelGroup rendered="#{eventController.event == null}"
 					layout="block">
 				<p>Không mở được sự kiện này.</p>
@@ -18,49 +21,72 @@
 			</h:panelGroup>
 			<h:panelGroup rendered="#{eventController.event != null}"
 					layout="block">
-				<div class="ev-head">
-					<h2>#{eventController.event.eventName}</h2>
-					<span class="ev-tag #{eventController.event.status}">
-						#{eventController.statusLabel(eventController.event.status)}
-					</span>
+				<div class="ev-hero">
+					<div>
+						<div class="ev-head">
+							<h2>#{eventController.event.eventName}</h2>
+							<span class="ev-tag #{eventController.event.status}">
+								#{eventController.statusLabel(eventController.event.status)}
+							</span>
+						</div>
+						<div class="ev-chips">
+							<span class="ev-chip"><i class="pi pi-tag"></i>
+								#{eventController.event.eventType}</span>
+							<span class="ev-chip"><i class="pi pi-calendar"></i>
+								<h:outputText value="#{eventController.event.startAt}">
+									<f:convertDateTime type="localDateTime"
+											pattern="dd/MM/yyyy HH:mm"/>
+								</h:outputText>
+								→
+								<h:outputText value="#{eventController.event.endAt}">
+									<f:convertDateTime type="localDateTime"
+											pattern="dd/MM/yyyy HH:mm"/>
+								</h:outputText></span>
+							<span class="ev-chip"><i class="pi pi-users"></i>
+								#{eventController.event.guestCount} khách</span>
+							<h:panelGroup styleClass="ev-chip"
+									rendered="#{eventController.event.placeId != null}">
+								<i class="pi pi-map-marker"></i>
+								#{eventController.placeName(eventController.event.placeId)}
+							</h:panelGroup>
+						</div>
+					</div>
+					<div class="ev-hero-actions">
+						<p:commandButton value="Sửa thông tin" icon="pi pi-pencil"
+								rendered="#{eventController.canEditEvent(eventController.event)}"
+								action="#{eventController.preEditEvent(eventController.event)}"
+								process="@this" update="@form"/>
+						<p:commandButton value="Xóa sự kiện" icon="pi pi-trash"
+								rendered="#{eventController.canDeleteEvent(eventController.event)}"
+								action="#{eventController.actionDeleteEvent(eventController.event)}"
+								process="@this" update="@form">
+							<p:confirm header="Xác nhận"
+									message="Xóa sự kiện này cùng báo giá đã nhập?"/>
+						</p:commandButton>
+						<p:commandButton value="Hủy sự kiện" icon="pi pi-times"
+								rendered="#{eventController.cancellable
+										and (eventController.owner or eventController.reviewer)}"
+								action="#{eventController.actionCancelEvent}"
+								process="@this" update="@form">
+							<p:confirm header="Xác nhận" message="Hủy sự kiện này?"/>
+						</p:commandButton>
+						<h:link value="← Về danh sách" outcome="/EV_DSEvent"/>
+					</div>
 				</div>
-				<div class="ev-meta">
-					#{eventController.event.eventType} ·
-					<h:outputText value="#{eventController.event.startAt}">
-						<f:convertDateTime type="localDateTime"
-								pattern="dd/MM/yyyy HH:mm"/>
-					</h:outputText>
-					→
-					<h:outputText value="#{eventController.event.endAt}">
-						<f:convertDateTime type="localDateTime"
-								pattern="dd/MM/yyyy HH:mm"/>
-					</h:outputText>
-					· #{eventController.event.guestCount} khách
-					<h:outputText rendered="#{eventController.event.placeId != null}"
-							value=" · #{eventController.placeName(eventController.event.placeId)}"/>
+				<ol class="ev-stepper #{eventController.cancelled ? 'off' : ''}">
+					<ui:repeat var="stepLabel" varStatus="st"
+							value="#{eventController.stepLabelList}">
+						<li class="ev-step #{eventController.stepClass(st.index)}">
+							<span class="ev-dot">#{st.index + 1}</span>
+							<span class="ev-step-label">#{stepLabel}</span>
+						</li>
+					</ui:repeat>
+				</ol>
+				<div class="ev-hint">
+					<i class="pi pi-lightbulb"></i>
+					<span>#{eventController.nextHint}</span>
 				</div>
-				<p:commandButton value="Sửa thông tin" icon="pi pi-pencil"
-						rendered="#{eventController.canEditEvent(eventController.event)}"
-						action="#{eventController.preEditEvent(eventController.event)}"
-						process="@this" update="eventEditPanel"/>
-				<p:commandButton value="Xóa sự kiện" icon="pi pi-trash"
-						rendered="#{eventController.canDeleteEvent(eventController.event)}"
-						action="#{eventController.actionDeleteEvent(eventController.event)}"
-						process="@this" update="@form">
-					<p:confirm header="Xác nhận"
-							message="Xóa sự kiện này cùng báo giá đã nhập?"/>
-				</p:commandButton>
-				<p:commandButton value="Hủy sự kiện" icon="pi pi-times"
-						rendered="#{eventController.cancellable
-								and (eventController.owner or eventController.reviewer)}"
-						action="#{eventController.actionCancelEvent}"
-						process="@this" update="@form">
-					<p:confirm header="Xác nhận" message="Hủy sự kiện này?"/>
-				</p:commandButton>
-				<h:link value="Về danh sách" outcome="/EV_DSEvent"/>
-				<h:panelGroup id="eventEditPanel" layout="block">
-					<ui:include src="/UI_EV_CNEvent.xhtml"/>
-				</h:panelGroup>
+				<ui:include src="/UI_EV_CNEvent.xhtml"/>
 
 				<h:panelGroup
 						rendered="#{eventController.pending and eventController.reviewer}"
@@ -107,6 +133,9 @@
 					<p:tab title="6. Tổng kết">
 						<ui:include src="/UI_EV_XemReport.xhtml"/>
 					</p:tab>
+					<p:tab title="7. Trợ lý AI" titleStyleClass="ev-tab-ai">
+						<ui:include src="/UI_EV_CNAi.xhtml"/>
+					</p:tab>
 				</p:tabView>
 			</h:panelGroup>
 			<p:confirmDialog global="true">
@@ -116,5 +145,6 @@
 						styleClass="ui-confirmdialog-no"/>
 			</p:confirmDialog>
 		</h:form>
+		</div>
 	</ui:define>
 </ui:composition>

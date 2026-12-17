@@ -8,9 +8,9 @@
 
 //--------------------------- EDIT ---------------------------//
 //  Editor		:	Nhóm event
-//  Edit date	:	14/12/2026
-//  Content		:	Danh sách, tạo, chọn địa điểm, gửi duyệt, duyệt, chuyển
-//				trạng thái, hoàn thành và tổng kết sự kiện
+//  Edit date	:	16/12/2026
+//  Content		:	Thêm thống kê danh sách, thanh tiến trình, gợi ý bước kế
+//				tiếp (giao diện mới); danh sách đầy đủ để đếm theo trạng thái
 //  ChangedSign	:	@event
 package com.antravel.event.controller;
 
@@ -49,6 +49,12 @@ public class EventController extends BaseController
 
 	private static final long serialVersionUID = 1L;
 
+	// Các bước của quy trình hiển thị ở thanh tiến trình
+	private static final String[] STEP_LABELS = {"Tạo sự kiện",
+		"Chọn địa điểm", "Báo giá đối tác", "Lập dự toán", "Gửi duyệt",
+		"Phê duyệt", "Xác nhận đối tác", "Timeline & phân công",
+		"Tổ chức & sự cố", "Hoàn thành"};
+
 	// Private variables ---------------------------------------------
 
 	@EJB
@@ -70,6 +76,7 @@ public class EventController extends BaseController
 	private IncidentController incidentController;
 
 	private List<EventPlan> eventList = new ArrayList<EventPlan>();
+	private List<EventPlan> allEventList = new ArrayList<EventPlan>();
 	private List<DmPlace> venueList = new ArrayList<DmPlace>();
 	private Map<Integer, String> placeNameMap =
 			new HashMap<Integer, String>();
@@ -429,18 +436,114 @@ public class EventController extends BaseController
 		return name == null ? "" : name;
 	}
 
+	/**
+	 * Số sự kiện (không tính bộ lọc) theo các trạng thái
+	 * @author Project Team
+	 * @param statusCsv Các trạng thái cách nhau dấu phẩy, rỗng là tất cả
+	 * @return Số sự kiện
+	 */
+	public int countByStatus(String statusCsv) {
+		int count = 0;
+		List<String> statusList = statusCsv == null || statusCsv.isEmpty()
+				? null : List.of(statusCsv.split(","));
+
+		for (EventPlan plan : allEventList) {
+			if (statusList == null || statusList.contains(plan.getStatus())) {
+				count++;
+			}
+		}
+		return count;
+	}
+
+	/**
+	 * Lớp CSS của một bước trên thanh tiến trình: done, active hoặc todo
+	 * @author Project Team
+	 * @param index Chỉ số bước, từ 0
+	 * @return Tên lớp CSS
+	 */
+	public String stepClass(int index) {
+		int current = getStepIndex();
+
+		if (index < current) {
+			return "done";
+		}
+		if (index == current) {
+			return hasStatus(IConstants.EVENT_REJECTED) ? "active bad"
+					: "active";
+		}
+		return "todo";
+	}
+
+	/**
+	 * Câu gợi ý việc cần làm tiếp theo, tùy trạng thái và vai trò
+	 * @author Project Team
+	 * @return Câu gợi ý, rỗng nếu không có
+	 */
+	public String getNextHint() {
+		if (event == null) {
+			return "";
+		}
+		if (isPlanning()) {
+			return planningHint();
+		}
+		if (isPending()) {
+			return isReviewer() ? "Xem kế hoạch, địa điểm và dự toán rồi "
+					+ "chấp thuận hoặc từ chối ở khung phía trên."
+					: "Kế hoạch đang chờ quản trị viên duyệt.";
+		}
+		if (isApproved()) {
+			return "Xác nhận từng dịch vụ với đối tác ở tab 2, rồi chuyển "
+					+ "sang chuẩn bị.";
+		}
+		if (isPreparing()) {
+			return "Lập timeline, phân công người phụ trách ở tab 4 rồi "
+					+ "bắt đầu tổ chức.";
+		}
+		if (isRunning()) {
+			return "Cập nhật tiến độ, ghi sự cố nếu có. Xong việc thì xác "
+					+ "nhận hoàn thành ở tab 6.";
+		}
+		if (isCompleted()) {
+			return "Sự kiện đã hoàn thành. Xem báo cáo tổng kết ở tab 6.";
+		}
+		return "Sự kiện đã bị hủy.";
+	}
+
+	private String planningHint() {
+		String prefix = hasStatus(IConstants.EVENT_REJECTED)
+				? "Kế hoạch bị từ chối, hãy chỉnh lại. " : "";
+
+		if (!isOwner()) {
+			return "Kế hoạch đang được điều hành soạn.";
+		}
+		if (event.getPlaceId() == null) {
+			return prefix + "Bước tiếp theo: chọn địa điểm ở tab 1.";
+		}
+		if (costController.getCostList().isEmpty()) {
+			return prefix + "Bước tiếp theo: nhập báo giá của các đối tác ở "
+					+ "tab 2 (có thể nhờ AI phân tích).";
+		}
+		if (estimate.signum() <= 0) {
+			return prefix + "Bước tiếp theo: bấm Chọn ở báo giá phù hợp để "
+					+ "đưa vào dự toán.";
+		}
+		return prefix + "Sẵn sàng: gửi kế hoạch và ngân sách chờ duyệt ở "
+				+ "tab 3.";
+	}
+
 	private void changeStatus(String status, String success) {
 		runAction(() -> eventService.changeStatus(eventId, status), success);
 		refreshAll();
 	}
 
 	private void loadEventList() {
-		eventList = eventService.findEvents(isReviewer() ? null
+		allEventList = eventService.findEvents(isReviewer() ? null
 				: getCurrentUserId());
+		eventList = allEventList;
 		if (filterStatus != null && !filterStatus.isEmpty()) {
 			List<EventPlan> filteredList = new ArrayList<EventPlan>();
 
-			for (EventPlan plan : eventList) {
+			for (EventPlan plan : allEventList) {
 				if (filterStatus.equals(plan.getStatus())) {
 					filteredList.add(plan);
 				}
@@ -553,6 +656,53 @@ public class EventController extends BaseController
 
 	public List<EventPlan> getEventList() {
 		return eventList;
+	}
+
+	/** @return Các bước của quy trình cho thanh tiến trình */
+	public List<String> getStepLabelList() {
+		return List.of(STEP_LABELS);
+	}
+
+	/**
+	 * @return Chỉ số bước hiện tại (0 đến 9); 10 nếu đã hoàn thành, -1 nếu
+	 * đã hủy
+	 */
+	public int getStepIndex() {
+		if (event == null || hasStatus(IConstants.EVENT_CANCELLED)) {
+			return -1;
+		}
+		if (isCompleted()) {
+			return STEP_LABELS.length;
+		}
+		if (isPending()) {
+			return 5;
+		}
+		if (isApproved()) {
+			return 6;
+		}
+		if (isPreparing()) {
+			return 7;
+		}
+		if (isRunning()) {
+			return 8;
+		}
+		if (event.getPlaceId() == null) {
+			return 1;
+		}
+		if (costController.getCostList().isEmpty()) {
+			return 2;
+		}
+		return estimate.signum() <= 0 ? 3 : 4;
+	}
+
+	/** @return true nếu sự kiện đã hủy (thanh tiến trình mờ đi) */
+	public boolean isCancelled() {
+		return hasStatus(IConstants.EVENT_CANCELLED);
+	}
+
+	/** @return Tổng số sự kiện, không tính bộ lọc */
+	public int getTotalCount() {
+		return allEventList.size();
 	}
 
 	public List<DmPlace> getVenueList() {
