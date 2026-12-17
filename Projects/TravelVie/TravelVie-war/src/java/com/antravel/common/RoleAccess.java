@@ -62,8 +62,52 @@ public final class RoleAccess {
 		rule("/UI_AC_XemAudit", ADMIN);
 
 		// Danh mục -------------------------------------------------
+		rule("/DM_DSInsurance", ADMIN);
+		rule("/UI_DM_CNInsurance", ADMIN);
+		rule("/DM_DSRestaurant", ADMIN);
+		rule("/UI_DM_CNRestaurant", ADMIN);
 		rule("/DM_", ADMIN, OPERATOR, CREATOR);
 		rule("/UI_DM_", ADMIN, OPERATOR, CREATOR);
+
+		// Đặt tour và xử lý đơn -----------------------------------
+		rule("/BK_DatTour", CUSTOMER);
+		rule("/BK_DatHo", OPERATOR);
+		rule("/BK_PhieuGiuCho", OPERATOR);
+		rule("/BK_InHoaDon", OPERATOR);
+		rule("/UI_BK_GhiNhanTT", OPERATOR);
+		rule("/BK_ThanhToan", CUSTOMER);
+		rule("/BK_KetQuaThanhToan", CUSTOMER);
+		rule("/BK_GiaoDichCuaToi", CUSTOMER);
+		rule("/PAY_Gateway", CUSTOMER);
+		rule("/BK_DSTheoChuyen", ADMIN, OPERATOR);
+		rule("/BK_DonChoXuLy", OPERATOR);
+		rule("/BK_LichSu", CUSTOMER);
+
+		// Hợp đồng và hóa đơn -------------------------------------
+		rule("/DC_HopDongCuaToi", CUSTOMER);
+		rule("/DC_DSHopDong", ADMIN, ACCOUNTANT);
+		rule("/DC_DSHoaDon", ADMIN, ACCOUNTANT);
+
+		// Tài chính, đối chiếu và kê khai -------------------------
+		rule("/FN_DoiChieu", ADMIN, ACCOUNTANT);
+		rule("/FN_DonThanhToan", ADMIN, ACCOUNTANT);
+		rule("/FN_XacNhanThanhToan", ACCOUNTANT);
+		rule("/FN_GiaoDichLoi", ACCOUNTANT);
+		rule("/FN_HoanTien", ACCOUNTANT);
+		rule("/FN_SoThuChi", ADMIN, ACCOUNTANT);
+		rule("/FN_CongNo", ADMIN, ACCOUNTANT);
+		rule("/FN_KeKhaiThue", ACCOUNTANT);
+		rule("/FN_ThueSuat", ACCOUNTANT);
+		rule("/FN_ChinhSachHuy", ACCOUNTANT);
+		rule("/FN_HoaHong", ACCOUNTANT);
+		rule("/FN_BaoCaoTaiChinh", ADMIN, ACCOUNTANT);
+		rule("/FN_BaoCaoDoanhThu", ADMIN, ACCOUNTANT);
+
+		// Báo cáo quản trị và hướng dẫn viên ----------------------
+		rule("/RP_DoanhThuTourCuaToi", CREATOR);
+		rule("/RP_", ADMIN);
+		rule("/TR_HoaHongCuaToi", GUIDE);
+		rule("/TR_LichSuDanTour", GUIDE);
 
 		// Chat hỗ trợ ----------------------------------------------
 		rule("/ws/chat", CUSTOMER, OPERATOR, GUIDE);

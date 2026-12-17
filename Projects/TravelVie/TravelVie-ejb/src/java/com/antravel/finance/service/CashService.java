@@ -111,4 +111,29 @@ public interface CashService {
 	 * @return Danh sách CashEntry
 	 */
 	List<CashEntry> findPending();
+
+	/**
+	 * Các khoản thu đã nhận nhưng chưa được kế toán đối chiếu.
+	 * @param accountantId Mã kế toán hoặc quản trị viên
+	 * @return Danh sách khoản thu chưa đối chiếu
+	 */
+	List<CashEntry> findUnreconciledIncome(Integer accountantId);
+
+	/**
+	 * Yêu cầu hoàn tiền PENDING cho Kế toán xử lý.
+	 */
+	List<CashEntry> findPendingRefundRequests(Integer accountantId);
+
+	List<CashEntry> findLedgerEntries(Integer accountantId,
+			LocalDateTime fromTime, LocalDateTime toTime);
+
+	List<com.antravel.entity.TaxRate> findTaxRates(Integer accountantId);
+
+	CashEntry recordLedgerEntry(Integer accountantId, CashEntry entry);
+
+	CashEntry updatePendingEntryNote(Integer accountantId,
+			Integer entryId, String note);
+
+	CashEntry createOffsetEntry(Integer accountantId,
+			Integer entryId, String reason);
 }

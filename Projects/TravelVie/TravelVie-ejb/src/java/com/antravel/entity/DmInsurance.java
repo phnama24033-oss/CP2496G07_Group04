@@ -52,6 +52,15 @@ public class DmInsurance implements Serializable {
 	@Column(name = "feePerDay")
 	private BigDecimal feePerDay;
 
+	@Column(name = "feeType")
+	private String feeType;
+
+	@Column(name = "feeAmount")
+	private BigDecimal feeAmount;
+
+	@Column(name = "payoutRate")
+	private BigDecimal payoutRate = BigDecimal.valueOf(100);
+
 	@Column(name = "minAge")
 	private Short minAge = 0;
 
@@ -118,6 +127,13 @@ public class DmInsurance implements Serializable {
 	public void setFeePerDay(BigDecimal feePerDay) {
 		this.feePerDay = feePerDay;
 	}
+
+	public String getFeeType() { return feeType; }
+	public void setFeeType(String feeType) { this.feeType = feeType; }
+	public BigDecimal getFeeAmount() { return feeAmount; }
+	public void setFeeAmount(BigDecimal feeAmount) { this.feeAmount = feeAmount; }
+	public BigDecimal getPayoutRate() { return payoutRate; }
+	public void setPayoutRate(BigDecimal payoutRate) { this.payoutRate = payoutRate; }
 
 	public Short getMinAge() {
 		return minAge;

@@ -1,0 +1,133 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<ui:define name="title">Danh mục nhà hàng</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/booking.css"/>
+	</ui:define>
+	<ui:define name="content">
+		<main class="booking-page">
+			<header class="booking-heading">
+				<div>
+					<p class="booking-eyebrow">DANH MỤC</p>
+					<h1>Nhà hàng / Dịch vụ ăn uống</h1>
+				</div>
+				<p:commandButton value="Thêm nhà hàng"
+						icon="pi pi-plus"
+						action="#{restaurantController.preAdd}"
+						process="@this" update="editPanel"/>
+			</header>
+			<h:form id="restaurantForm">
+				<p:messages id="alerts" closable="true"/>
+				<section class="booking-card history-filter-card">
+					<div class="post-check-filter-grid">
+						<div class="booking-field">
+							<h:outputLabel for="partnerFilter" value="Đối tác"/>
+							<p:selectOneMenu id="partnerFilter"
+									value="#{restaurantController.partnerFilter}">
+								<f:selectItem itemLabel="Tất cả" itemValue="#{null}"/>
+								<f:selectItems value="#{restaurantController.restaurantPartners}"
+										var="partner" itemLabel="#{partner.partnerName}"
+										itemValue="#{partner.partnerId}"/>
+								<p:ajax listener="#{restaurantController.actionChangeFilter}"
+										update="restaurantTable"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="provinceFilter" value="Tỉnh/thành"/>
+							<p:selectOneMenu id="provinceFilter"
+									value="#{restaurantController.provinceFilter}">
+								<f:selectItem itemLabel="Tất cả" itemValue=""/>
+								<f:selectItems value="#{restaurantController.provinceOptions}"/>
+								<p:ajax listener="#{restaurantController.actionChangeFilter}"
+										update="restaurantTable"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="cuisineFilter" value="Ẩm thực"/>
+							<p:selectOneMenu id="cuisineFilter"
+									value="#{restaurantController.cuisineFilter}">
+								<f:selectItem itemLabel="Tất cả" itemValue=""/>
+								<f:selectItem itemLabel="Đặc sản địa phương" itemValue="LOCAL"/>
+								<f:selectItem itemLabel="Á" itemValue="ASIAN"/>
+								<f:selectItem itemLabel="Âu" itemValue="EUROPEAN"/>
+								<f:selectItem itemLabel="Chay" itemValue="VEGETARIAN"/>
+								<f:selectItem itemLabel="Buffet" itemValue="BUFFET"/>
+								<p:ajax listener="#{restaurantController.actionChangeFilter}"
+										update="restaurantTable"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="searchFilter" value="Tìm theo tên"/>
+							<p:inputText id="searchFilter"
+									value="#{restaurantController.searchText}">
+								<p:ajax event="keyup" delay="300"
+										listener="#{restaurantController.actionChangeFilter}"
+										update="restaurantTable"/>
+							</p:inputText>
+						</div>
+					</div>
+					<p:selectBooleanCheckbox value="#{restaurantController.includeHidden}"
+							itemLabel="Hiện cả nhà hàng đã ẩn">
+						<p:ajax listener="#{restaurantController.actionChangeFilter}"
+								update="restaurantTable"/>
+					</p:selectBooleanCheckbox>
+				</section>
+
+				<p:dataTable id="restaurantTable"
+						value="#{restaurantController.restaurantList}"
+						var="item" paginator="true" rows="20"
+						rowsPerPageTemplate="10,20,50"
+						sortMode="multiple"
+						emptyMessage="Không có nhà hàng.">
+					<p:column headerText="Tên nhà hàng" sortBy="#{item.placeName}">
+						<strong>#{item.placeName}</strong>
+					</p:column>
+					<p:column headerText="Đối tác">
+						#{restaurantController.partnerName(item)}
+					</p:column>
+					<p:column headerText="Tỉnh" sortBy="#{item.province}">
+						#{item.province}
+					</p:column>
+					<p:column headerText="Ẩm thực" sortBy="#{item.cuisineType}">
+						#{item.cuisineType}
+					</p:column>
+					<p:column headerText="Sức chứa" sortBy="#{item.capacity}">
+						#{item.capacity}
+					</p:column>
+					<p:column headerText="Suất thường">
+						#{item.mealPrice}
+					</p:column>
+					<p:column headerText="Suất chay">
+						#{item.vegPrice}
+					</p:column>
+					<p:column headerText="Ưu tiên" sortBy="#{item.priority}">
+						#{item.priority}
+					</p:column>
+					<p:column headerText="Trạng thái">
+						#{item.isHidden ? 'Đang ẩn' : 'Đang hiện'}
+					</p:column>
+					<p:column headerText="Hành động" style="width:13rem">
+						<p:commandButton value="Sửa"
+								action="#{restaurantController.preEdit(item)}"
+								process="@this" update="editPanel"/>
+						<p:commandButton value="Nhân bản"
+								action="#{restaurantController.clone(item)}"
+								process="@this" update="restaurantTable editPanel alerts"/>
+						<p:toggleSwitch value="#{item.isHidden}">
+							<p:ajax listener="#{restaurantController.changeHidden(item)}"
+									update="restaurantTable alerts"/>
+						</p:toggleSwitch>
+					</p:column>
+				</p:dataTable>
+
+				<h:panelGroup id="editPanel" layout="block">
+					<ui:include src="/UI_DM_CNRestaurant.xhtml"/>
+				</h:panelGroup>
+			</h:form>
+		</main>
+	</ui:define>
+</ui:composition>

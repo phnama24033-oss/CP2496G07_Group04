@@ -1,0 +1,119 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<f:metadata>
+		<f:viewAction action="#{guideQueryController.initializeCommission}"
+				onPostback="false"/>
+	</f:metadata>
+	<ui:define name="title">Hoa hồng của tôi</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/booking.css"/>
+	</ui:define>
+	<ui:define name="content">
+		<main class="booking-page">
+			<header class="booking-heading">
+				<div>
+					<p class="booking-eyebrow">HƯỚNG DẪN VIÊN</p>
+					<h1>Hoa hồng của tôi</h1>
+				</div>
+				<p:commandButton value="Xuất Excel"
+						icon="pi pi-file-excel"
+						action="#{guideQueryController.exportCommissions}"
+						ajax="false"/>
+			</header>
+			<h:form id="guideCommissionForm">
+				<p:growl id="growl" showDetail="true" life="5000">
+					<p:autoUpdate/>
+				</p:growl>
+				<p:messages id="messages" showDetail="true" closable="true"/>
+
+				<section class="booking-card">
+					<p:panelGrid columns="3" layout="grid">
+						<strong>Tổng đã nhận:
+							#{guideQueryController.formatMoney(
+									guideQueryController.commissionSummary.received)}
+						</strong>
+						<strong>Đang chờ chi:
+							#{guideQueryController.formatMoney(
+									guideQueryController.commissionSummary.pending)}
+						</strong>
+						<strong>Tháng này:
+							#{guideQueryController.formatMoney(
+									guideQueryController.commissionSummary.thisMonth)}
+						</strong>
+					</p:panelGrid>
+				</section>
+
+				<section class="booking-card history-filter-card">
+					<div class="post-check-filter-grid">
+						<div class="booking-field">
+							<h:outputLabel for="commissionMonth" value="Tháng"/>
+							<p:datePicker id="commissionMonth"
+									value="#{guideQueryController.commissionMonth}"
+									view="month" pattern="MM/yyyy" showIcon="true"/>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="commissionStatus" value="Trạng thái"/>
+							<p:selectOneMenu id="commissionStatus"
+									value="#{guideQueryController.commissionStatus}">
+								<f:selectItem itemLabel="Tất cả" itemValue=""/>
+								<f:selectItem itemLabel="Chưa tính" itemValue="Chưa tính"/>
+								<f:selectItem itemLabel="Đã tính" itemValue="Đã tính"/>
+								<f:selectItem itemLabel="Chờ chi" itemValue="Chờ chi"/>
+								<f:selectItem itemLabel="Đã chi" itemValue="Đã chi"/>
+							</p:selectOneMenu>
+						</div>
+						<p:commandButton value="Lọc"
+								icon="pi pi-filter"
+								action="#{guideQueryController.loadCommissions}"
+								process="@form"
+								update="commissionTable commissionChart growl"/>
+					</div>
+				</section>
+
+				<h:panelGroup id="commissionChart" layout="block"
+						rendered="#{not empty guideQueryController.chart}">
+					<p:panel header="Hoa hồng 12 tháng">
+						<ui:repeat value="#{guideQueryController.chart}" var="month">
+							<span class="booking-badge">
+								#{month.month}: #{guideQueryController.formatMoney(month.amount)}
+							</span>
+						</ui:repeat>
+					</p:panel>
+				</h:panelGroup>
+
+				<p:dataTable id="commissionTable"
+						value="#{guideQueryController.commissions}"
+						var="row" paginator="true" rows="20"
+						sortBy="#{row.departure.endAt}" sortOrder="descending"
+						emptyMessage="Chưa có hoa hồng nào được tính.">
+					<p:column headerText="Chuyến" sortBy="#{row.tourName}">
+						<strong>#{row.tourName}</strong>
+						<small>##{row.departure.departureId}</small>
+						<h:panelGroup rendered="#{row.newCommission}">
+							<span class="booking-badge badge-success">Mới</span>
+						</h:panelGroup>
+					</p:column>
+					<p:column headerText="Ngày" sortBy="#{row.departure.endAt}">
+						#{guideQueryController.formatDate(row.departure.endAt)}
+					</p:column>
+					<p:column headerText="Hoa hồng" sortBy="#{row.commission}">
+						<strong>#{guideQueryController.formatMoney(row.commission)}</strong>
+					</p:column>
+					<p:column headerText="Trạng thái" sortBy="#{row.status}">
+						<span class="booking-badge">#{row.status}</span>
+					</p:column>
+					<p:column headerText="Ngày chi">
+						#{guideQueryController.formatDate(row.paidAt)}
+					</p:column>
+					<p:column headerText="Mã chứng từ">
+						#{row.referenceCode}
+					</p:column>
+				</p:dataTable>
+			</h:form>
+		</main>
+	</ui:define>
+</ui:composition>

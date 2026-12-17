@@ -17,6 +17,8 @@ import com.antravel.entity.TaxDeclaration;
 import com.antravel.entity.TaxRate;
 import jakarta.ejb.Local;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -68,4 +70,22 @@ public interface TaxService {
 	 * @return Danh sách TaxDeclaration
 	 */
 	List<TaxDeclaration> findDeclarations();
+
+	TaxDeclaration calculate(Integer accountantId, LocalDate periodMonth);
+
+	TaxDeclaration file(Integer accountantId, Integer declarationId);
+
+	com.antravel.entity.CashEntry recordPayment(
+			Integer accountantId, Integer declarationId,
+			BigDecimal amount, String referenceCode,
+			String payMethod, LocalDateTime paidAt);
+
+	java.util.Map<LocalDate, TaxDeclaration> calculateMonthlyMap(
+			Integer accountantId, LocalDate fromMonth,
+			LocalDate toMonth);
+
+	java.util.List<com.antravel.entity.CashEntry> findMonthEntries(
+			Integer accountantId, LocalDate periodMonth);
+
+	TaxDeclaration findDeclaration(Integer declarationId);
 }

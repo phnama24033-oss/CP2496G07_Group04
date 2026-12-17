@@ -1,0 +1,108 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<f:metadata>
+		<f:viewAction action="#{guideQueryController.initializeHistory}"
+				onPostback="false"/>
+	</f:metadata>
+	<ui:define name="title">Lịch sử chuyến đã dẫn</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/booking.css"/>
+	</ui:define>
+	<ui:define name="content">
+		<main class="booking-page">
+			<header class="booking-heading">
+				<div>
+					<p class="booking-eyebrow">HƯỚNG DẪN VIÊN</p>
+					<h1>Lịch sử chuyến đã dẫn</h1>
+				</div>
+			</header>
+			<h:form id="guideHistoryForm">
+				<p:growl id="growl" showDetail="true" life="5000">
+					<p:autoUpdate/>
+				</p:growl>
+				<p:messages id="messages" showDetail="true" closable="true"/>
+
+				<section class="booking-card history-filter-card">
+					<div class="post-check-filter-grid">
+						<div class="booking-field">
+							<h:outputLabel for="historyFrom" value="Từ ngày"/>
+							<p:datePicker id="historyFrom"
+									value="#{guideQueryController.historyFrom}"
+									pattern="dd/MM/yyyy" showIcon="true"/>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="historyTo" value="Đến ngày"/>
+							<p:datePicker id="historyTo"
+									value="#{guideQueryController.historyTo}"
+									pattern="dd/MM/yyyy" showIcon="true"/>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="historySearch" value="Tên tour"/>
+							<p:inputText id="historySearch"
+									value="#{guideQueryController.historySearch}"/>
+						</div>
+						<p:commandButton value="Lọc"
+								icon="pi pi-filter"
+								action="#{guideQueryController.loadHistory}"
+								process="@form"
+								update="historyTable growl"/>
+					</div>
+				</section>
+
+				<p:dataTable id="historyTable"
+						value="#{guideQueryController.history}" var="row"
+						paginator="true" rows="20"
+						sortBy="#{row.departure.endAt}" sortOrder="descending"
+						emptyMessage="Bạn chưa dẫn chuyến nào. Lịch sử sẽ hiển thị sau khi bạn hoàn thành chuyến đầu tiên.">
+					<p:column headerText="Tour" sortBy="#{row.tourName}">
+						<strong>#{row.tourName}</strong>
+					</p:column>
+					<p:column headerText="Ngày đi" sortBy="#{row.departure.startAt}">
+						#{guideQueryController.formatDate(row.departure.startAt)}
+					</p:column>
+					<p:column headerText="Ngày về" sortBy="#{row.departure.endAt}">
+						#{guideQueryController.formatDate(row.departure.endAt)}
+					</p:column>
+					<p:column headerText="Số khách">
+						#{row.passengerCount}
+					</p:column>
+					<p:column headerText="Điểm dừng đã check-in">
+						#{row.checkinCount}
+					</p:column>
+					<p:column headerText="Số lần trễ">
+						#{row.delayCount}
+					</p:column>
+					<p:column headerText="Đánh giá">
+						#{row.averageGuideRating}
+					</p:column>
+					<p:column headerText="Hành động">
+						<p:commandButton value="Chi tiết"
+								action="#{guideQueryController.openHistoryDetail(row.departure.departureId)}"
+								process="@this" update="historyDetail"
+								oncomplete="PF('historyDetail').show()"/>
+					</p:column>
+				</p:dataTable>
+
+				<p:dialog id="historyDetail"
+						widgetVar="historyDetail"
+						header="Chi tiết chuyến đã dẫn" modal="true">
+					<h:panelGroup rendered="#{not empty guideQueryController.historyDetail}">
+						<p>
+							<strong>#{guideQueryController.historyDetail.row.tourName}</strong>
+						</p>
+						<p>Mã chuyến: ##{guideQueryController.historyDetail.row.departure.departureId}</p>
+						<p>Điểm họp: #{guideQueryController.historyDetail.meetingPoint}</p>
+						<p>Số khách: #{guideQueryController.historyDetail.row.passengerCount}</p>
+						<p>Số điểm dừng check-in: #{guideQueryController.historyDetail.row.checkinCount}</p>
+						<p>Số lần trễ: #{guideQueryController.historyDetail.row.delayCount}</p>
+						<p>Đánh giá trung bình: #{guideQueryController.historyDetail.row.averageGuideRating}</p>
+					</h:panelGroup>
+				</p:dialog>
+			</h:form>
+		</main>
+	</ui:define>
+</ui:composition>

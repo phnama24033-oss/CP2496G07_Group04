@@ -6,5 +6,11 @@
 			rendered="#{roleBean.hasRole('ADMIN,OPERATOR,TOUR_CREATOR')}">
 		<p:menuitem value="Danh mục tour" outcome="/DM_DSCategory"
 				rendered="#{roleBean.canAccess('/DM_DSCategory.xhtml')}"/>
+		<p:menuitem value="Bảo hiểm du lịch"
+				outcome="/DM_DSInsurance"
+				rendered="#{roleBean.canAccess('/DM_DSInsurance.xhtml')}"/>
+		<p:menuitem value="Nhà hàng"
+				outcome="/DM_DSRestaurant"
+				rendered="#{roleBean.canAccess('/DM_DSRestaurant.xhtml')}"/>
 	</p:submenu>
 </ui:composition>

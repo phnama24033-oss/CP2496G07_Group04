@@ -1,0 +1,111 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<h:panelGroup rendered="#{insuranceController.showEdit}" layout="block">
+		<p:panelGrid columns="2" layout="grid">
+			<div class="booking-field">
+				<h:outputLabel for="provider" value="Nhà cung cấp *"/>
+				<p:selectOneMenu id="provider"
+						value="#{insuranceController.updateInsurance.partnerId}"
+						filter="true" filterMatchMode="contains">
+					<f:selectItem itemLabel="Chọn nhà cung cấp"
+							itemValue="#{null}" noSelectionOption="true"/>
+					<f:selectItems value="#{insuranceController.insurancePartners}"
+							var="partner" itemLabel="#{partner.partnerName}"
+							itemValue="#{partner.partnerId}"/>
+				</p:selectOneMenu>
+				<small>Chỉ chọn đối tác loại Bảo hiểm.</small>
+				<h:panelGroup rendered="#{not empty insuranceController.selectedProviderPhone}">
+					<small>Hotline nhà cung cấp: #{insuranceController.selectedProviderPhone}</small>
+				</h:panelGroup>
+			</div>
+			<div class="booking-field">
+				<h:outputLabel for="planName" value="Tên gói *"/>
+				<p:inputText id="planName"
+						value="#{insuranceController.updateInsurance.planName}"
+						placeholder="Tên gói bảo hiểm"/>
+			</div>
+			<div class="booking-field">
+				<h:outputLabel for="benefits" value="Quyền lợi"/>
+				<p:inputTextarea id="benefits"
+						value="#{insuranceController.updateInsurance.benefits}"
+						rows="4" maxlength="1000"
+						placeholder="Y tế; hủy chuyến; hành lý"/>
+			</div>
+			<div class="booking-field">
+				<h:outputLabel for="feeType" value="Loại phí *"/>
+				<p:selectOneMenu id="feeType"
+						value="#{insuranceController.updateInsurance.feeType}">
+					<f:selectItem itemLabel="Theo ngày" itemValue="PER_DAY"/>
+					<f:selectItem itemLabel="Cả chuyến" itemValue="PER_TRIP"/>
+					<f:selectItem itemLabel="Theo năm" itemValue="ANNUAL"/>
+				</p:selectOneMenu>
+				<small>Theo năm: khoảng hiệu lực là thời gian mở bán; khách được bảo vệ 12 tháng từ ngày khởi hành.</small>
+			</div>
+			<div class="booking-field">
+				<h:outputLabel for="feeAmount" value="Mức phí"/>
+				<p:inputNumber id="feeAmount"
+						value="#{insuranceController.updateInsurance.feeAmount}"
+						decimalPlaces="0" minValue="0"/>
+				<small>Mức phí áp dụng theo loại phí đã chọn.</small>
+			</div>
+			<div class="booking-field">
+				<h:outputLabel for="payoutRate" value="Tỷ lệ trả nhà cung cấp (%)"/>
+				<p:inputNumber id="payoutRate"
+						value="#{insuranceController.updateInsurance.payoutRate}"
+						decimalPlaces="0" minValue="0" maxValue="100"/>
+				<small>Mặc định 100%; hệ thống tính phần doanh thu đại lý còn lại.</small>
+			</div>
+			<div class="booking-field">
+				<h:outputLabel for="minAge" value="Độ tuổi tối thiểu"/>
+				<p:spinner id="minAge"
+						value="#{insuranceController.updateInsurance.minAge}"
+						min="0" max="100"/>
+			</div>
+			<div class="booking-field">
+				<h:outputLabel for="maxAge" value="Độ tuổi tối đa"/>
+				<p:spinner id="maxAge"
+						value="#{insuranceController.updateInsurance.maxAge}"
+						min="0" max="100"/>
+			</div>
+			<div class="booking-field">
+				<h:outputLabel for="validFrom" value="Ngày bắt đầu hiệu lực"/>
+				<p:datePicker id="validFrom"
+						value="#{insuranceController.updateInsurance.validFrom}"
+						pattern="dd/MM/yyyy" showIcon="true"/>
+			</div>
+			<div class="booking-field">
+				<h:outputLabel for="validTo" value="Ngày kết thúc hiệu lực"/>
+				<p:datePicker id="validTo"
+						value="#{insuranceController.updateInsurance.validTo}"
+						pattern="dd/MM/yyyy" showIcon="true"/>
+			</div>
+			<div class="booking-field">
+				<h:outputLabel for="priority" value="Mức ưu tiên"/>
+				<p:spinner id="priority"
+						value="#{insuranceController.updateInsurance.priority}"
+						min="1" max="5"/>
+			</div>
+			<div class="booking-field">
+				<h:outputLabel for="hidden" value="Trạng thái"/>
+				<p:selectBooleanCheckbox id="hidden"
+						value="#{insuranceController.updateInsurance.isHidden}"
+						itemLabel="Ẩn gói"/>
+				<h:panelGroup rendered="#{insuranceController.usageCount gt 0}">
+					<small>Gói này đang có #{insuranceController.usageCount} đơn sử dụng.</small>
+				</h:panelGroup>
+			</div>
+		</p:panelGrid>
+		<p class="booking-badge">
+			Phí ví dụ cho tour 5 ngày, 2 khách:
+			#{insuranceController.formatMoney(insuranceController.exampleFee)}
+		</p>
+		<p:commandButton value="Lưu"
+				action="#{insuranceController.save}"
+				process="@form"
+				update="insuranceTable editPanel alerts"/>
+	</h:panelGroup>
+</ui:composition>

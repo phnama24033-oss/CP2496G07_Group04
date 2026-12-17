@@ -39,7 +39,7 @@ public class AuthFilter implements Filter {
 	private static final Set<String> PUBLIC_PATH_SET = Set.of(
 			"/", "/index.xhtml", "/AC_Login.xhtml", "/AC_Register.xhtml",
 			"/AC_ForgotPassword.xhtml", "/AC_ResetOtp.xhtml",
-			"/AC_ResetPassword.xhtml", "/auth/google");
+			"/AC_ResetPassword.xhtml", "/auth/google", "/payment/callback");
 	private static final String RESOURCE_PATH = "/jakarta.faces.resource/";
 
 
