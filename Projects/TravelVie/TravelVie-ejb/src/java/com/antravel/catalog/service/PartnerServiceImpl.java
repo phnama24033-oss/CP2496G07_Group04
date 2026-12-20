@@ -21,11 +21,29 @@ import jakarta.ejb.Stateless;
  * này.
  * @author Project Team
  */
+/** Cài đặt PartnerService: kiểm tra dữ liệu trước khi lưu đối tác.-DM đối tác*/
 @Stateless
 public class PartnerServiceImpl extends AbstractCatalogImpl<DmPartner>
 		implements PartnerService {
 
-	// Methods ---------------------------------------------------
+	@Override
+	public DmPartner save(DmPartner partner) {
+		partner.setPartnerName(trim(partner.getPartnerName()));
+		partner.setPhone(trim(partner.getPhone()));
+		partner.setEmail(trim(partner.getEmail()));
+		partner.setAddress(trim(partner.getAddress()));
+		partner.setTaxCode(trim(partner.getTaxCode()));
+
+		check(partner.getPartnerName() != null, "Tên đơn vị không được để trống.");
+		check(partner.getPartnerType() != null, "Hãy chọn lĩnh vực.");
+		check(partner.getPhone() == null
+				|| partner.getPhone().matches("[0-9]{8,15}"),
+				"Số điện thoại gồm 8 đến 15 chữ số.");
+		check(partner.getEmail() == null
+				|| partner.getEmail().matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+"),
+				"Email không hợp lệ.");
+		return super.save(partner);
+	}
 
 	@Override
 	protected Class<DmPartner> getEntityClass() {
@@ -37,5 +55,7 @@ public class PartnerServiceImpl extends AbstractCatalogImpl<DmPartner>
 		return "partnerId";
 	}
 
-
+	private String trim(String text) {
+		return text == null || text.trim().isEmpty() ? null : text.trim();
+	}
 }

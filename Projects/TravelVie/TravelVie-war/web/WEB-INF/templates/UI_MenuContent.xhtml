@@ -1,9 +1,11 @@
 <ui:composition
-	xmlns="http://www.w3.org/1999/xhtml"
-	xmlns:ui="jakarta.faces.facelets"
-	xmlns:p="http://primefaces.org/ui">
-	<p:submenu label="Nội dung"
-			rendered="#{roleBean.hasRole('ADMIN,OPERATOR,CUSTOMER')}">
-		<!-- Thêm p:menuitem của module vào đây -->
-	</p:submenu>
+    xmlns="http://www.w3.org/1999/xhtml"
+    xmlns:ui="jakarta.faces.facelets"
+    xmlns:p="http://primefaces.org/ui">
+    <p:submenu label="Nội dung"
+               rendered="#{roleBean.hasRole('ADMIN,OPERATOR,CUSTOMER')}">
+        <!-- Thêm p:menuitem của module vào đây -->
+        <p:menuitem value="Biểu mẫu hợp đồng và email" outcome="/DC_DSTemplate"
+                    rendered="#{roleBean.canAccess('/DC_DSTemplate.xhtml')}"/>
+    </p:submenu>
 </ui:composition>

@@ -26,7 +26,31 @@ import java.util.List;
 public class PlaceServiceImpl extends AbstractCatalogImpl<DmPlace>
 		implements PlaceService {
 
-	// Methods ---------------------------------------------------
+	@Override
+	public DmPlace save(DmPlace p) {
+		check(!blank(p.getPlaceType()), "Hãy chọn loại.");
+		check(!blank(p.getPlaceName()), "Hãy nhập tên.");
+		check(!blank(p.getProvince()), "Hãy nhập tỉnh/thành.");
+		check(p.getLatitude() != null && p.getLatitude().abs().doubleValue() <= 90,
+				"Vĩ độ phải từ -90 đến 90.");
+		check(p.getLongitude() != null && p.getLongitude().abs().doubleValue() <= 180,
+				"Kinh độ phải từ -180 đến 180.");
+		check(p.getCapacity() == null || p.getCapacity() > 0,
+				"Sức chứa phải lớn hơn 0.");
+		return super.save(p);
+	}
+
+	@Override
+	public List<DmPlace> findByType(String placeType, boolean includeHidden) {
+		return em.createQuery("SELECT e FROM DmPlace e WHERE e.placeType = :type "
+				+ (includeHidden ? "" : "AND e.isHidden = false ")
+				+ "ORDER BY e.priority DESC, e.placeId", DmPlace.class)
+				.setParameter("type", placeType).getResultList();
+	}
+
+	private boolean blank(String text) {
+		return text == null || text.trim().isEmpty();
+	}
 
 	@Override
 	protected Class<DmPlace> getEntityClass() {
@@ -36,11 +60,5 @@ public class PlaceServiceImpl extends AbstractCatalogImpl<DmPlace>
 	@Override
 	protected String getIdName() {
 		return "placeId";
-	}
-
-	@Override
-	public List<DmPlace> findByType(String placeType, boolean includeHidden) {
-		// Implementation go here
-		throw notImplemented();
 	}
 }

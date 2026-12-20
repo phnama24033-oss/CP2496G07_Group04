@@ -5,7 +5,6 @@
 //  Author		:	Project Team
 //  Version		:	1.0
 //  Copyright	:	An Travel and Events
-
 //--------------------------- EDIT ---------------------------//
 //  Editor		:
 //  Edit date	:
@@ -18,139 +17,147 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Nơi DUY NHẤT khai báo trang nào vai trò nào được vào. AuthFilter dùng để
- * chặn truy cập, RoleBean dùng để ẩn/hiện menu nên hai bên không lệch nhau.
- * Người phụ trách module thêm trang mới bằng một dòng rule(...) ở khối
- * static bên dưới. Trang chưa khai báo chỉ ADMIN được vào.
+ * Nơi DUY NHẤT khai báo trang nào vai trò nào được vào. AuthFilter dùng để chặn
+ * truy cập, RoleBean dùng để ẩn/hiện menu nên hai bên không lệch nhau. Người
+ * phụ trách module thêm trang mới bằng một dòng rule(...) ở khối static bên
+ * dưới. Trang chưa khai báo chỉ ADMIN được vào.
+ *
  * @author Project Team
  */
 public final class RoleAccess {
 
-	private static final String ADMIN = IConstants.ROLE_ADMIN;
-	private static final String OPERATOR = IConstants.ROLE_OPERATOR;
-	private static final String CREATOR = IConstants.ROLE_TOUR_CREATOR;
-	private static final String GUIDE = IConstants.ROLE_GUIDE;
-	private static final String ACCOUNTANT = IConstants.ROLE_ACCOUNTANT;
-	private static final String CUSTOMER = IConstants.ROLE_CUSTOMER;
+    private static final String ADMIN = IConstants.ROLE_ADMIN;
+    private static final String OPERATOR = IConstants.ROLE_OPERATOR;
+    private static final String CREATOR = IConstants.ROLE_TOUR_CREATOR;
+    private static final String GUIDE = IConstants.ROLE_GUIDE;
+    private static final String ACCOUNTANT = IConstants.ROLE_ACCOUNTANT;
+    private static final String CUSTOMER = IConstants.ROLE_CUSTOMER;
 
-	private static final Set<String> ALL_ROLES = Set.of(ADMIN, OPERATOR,
-			CREATOR, GUIDE, ACCOUNTANT, CUSTOMER);
+    private static final Set<String> ALL_ROLES = Set.of(ADMIN, OPERATOR,
+            CREATOR, GUIDE, ACCOUNTANT, CUSTOMER);
 
-	// Khóa là tiền tố đường dẫn, luật có tiền tố dài nhất được áp dụng
-	private static final Map<String, Set<String>> RULES =
-			new LinkedHashMap<String, Set<String>>();
+    // Khóa là tiền tố đường dẫn, luật có tiền tố dài nhất được áp dụng
+    private static final Map<String, Set<String>> RULES
+            = new LinkedHashMap<String, Set<String>>();
 
-	static {
-		// Trang chủ theo vai trò ---------------------------------
-		rule("/HM_Admin", ADMIN);
-		rule("/HM_Operator", OPERATOR, CREATOR);
-		rule("/HM_Guide", GUIDE);
-		rule("/HM_Accountant", ACCOUNTANT);
-		rule("/HM_Customer", CUSTOMER);
+    static {
+        // Trang chủ theo vai trò ---------------------------------
+        rule("/HM_Admin", ADMIN);
+        rule("/HM_Operator", OPERATOR, CREATOR);
+        rule("/HM_Guide", GUIDE);
+        rule("/HM_Accountant", ACCOUNTANT);
+        rule("/HM_Customer", CUSTOMER);
 
-		// Tài khoản: ai đăng nhập cũng được đổi mật khẩu ---------
-		rule("/AC_CNPassword", ALL_ROLES.toArray(new String[0]));
+        // Tài khoản: ai đăng nhập cũng được đổi mật khẩu ---------
+        rule("/AC_CNPassword", ALL_ROLES.toArray(new String[0]));
 
-		// Quản lý tài khoản nhân viên: chỉ ADMIN -----------------
-		rule("/AC_DSStaff", ADMIN);
-		rule("/UI_AC_CNStaff", ADMIN);
+        // Quản lý tài khoản nhân viên: chỉ ADMIN -----------------
+        rule("/AC_DSStaff", ADMIN);
+        rule("/UI_AC_CNStaff", ADMIN);
 
-		// Danh mục -------------------------------------------------
-		rule("/DM_", ADMIN, OPERATOR, CREATOR);
-		rule("/UI_DM_", ADMIN, OPERATOR, CREATOR);
+        // Danh mục -Loan------------------------------------------------
+        rule("/DM_", ADMIN, OPERATOR, CREATOR);
+        rule("/UI_DM_", ADMIN);
+        //Danh mục đối tác---
+        
+        rule("/UI_DM_CNPartner", ADMIN);
+        rule("/DC_DSTemplate", ADMIN, OPERATOR, ACCOUNTANT);
 
-		// Module khác: thêm rule("/TiềnTố", VAI_TRÒ...) tại đây ----
-	}
+        // Module khác: thêm rule("/TiềnTố", VAI_TRÒ...) tại đây ----
+    }
 
-	private RoleAccess() {
-	}
+    private RoleAccess() {
+    }
 
+    // Methods ---------------------------------------------------
+    private static void rule(String prefix, String... roles) {
+        RULES.put(prefix, Set.of(roles));
+    }
 
-	// Methods ---------------------------------------------------
+    /**
+     * Kiểm tra vai trò có được vào trang không.
+     *
+     * @param roleName Vai trò trong session
+     * @param path Đường dẫn trang, ví dụ /DM_DSCategory.xhtml
+     * @return true nếu được vào
+     */
+    public static boolean isAllowed(String roleName, String path) {
+        String bestPrefix = null;
 
-	private static void rule(String prefix, String... roles) {
-		RULES.put(prefix, Set.of(roles));
-	}
+        if (roleName == null || path == null) {
+            return false;
+        }
+        if (ADMIN.equals(roleName)) {
+            return true;
+        }
+        for (String prefix : RULES.keySet()) {
+            if (path.startsWith(prefix) && (bestPrefix == null
+                    || prefix.length() > bestPrefix.length())) {
+                bestPrefix = prefix;
+            }
+        }
+        return bestPrefix != null && RULES.get(bestPrefix).contains(roleName);
+    }
 
-	/**
-	 * Kiểm tra vai trò có được vào trang không.
-	 * @param roleName Vai trò trong session
-	 * @param path Đường dẫn trang, ví dụ /DM_DSCategory.xhtml
-	 * @return true nếu được vào
-	 */
-	public static boolean isAllowed(String roleName, String path) {
-		String bestPrefix = null;
+    /**
+     * Trang chủ riêng của từng vai trò (không có đuôi .xhtml, dùng làm outcome
+     * của JSF).
+     *
+     * @param roleName Vai trò
+     * @return Tên trang chủ, "index" nếu vai trò lạ
+     */
+    public static String homePage(String roleName) {
+        if (ADMIN.equals(roleName)) {
+            return "HM_Admin";
+        }
+        if (OPERATOR.equals(roleName) || CREATOR.equals(roleName)) {
+            return "HM_Operator";
+        }
+        if (GUIDE.equals(roleName)) {
+            return "HM_Guide";
+        }
+        if (ACCOUNTANT.equals(roleName)) {
+            return "HM_Accountant";
+        }
+        if (CUSTOMER.equals(roleName)) {
+            return "HM_Customer";
+        }
+        return "index";
+    }
 
-		if (roleName == null || path == null) {
-			return false;
-		}
-		if (ADMIN.equals(roleName)) {
-			return true;
-		}
-		for (String prefix : RULES.keySet()) {
-			if (path.startsWith(prefix) && (bestPrefix == null
-					|| prefix.length() > bestPrefix.length())) {
-				bestPrefix = prefix;
-			}
-		}
-		return bestPrefix != null && RULES.get(bestPrefix).contains(roleName);
-	}
+    /**
+     * Tên hiển thị của vai trò.
+     *
+     * @param roleName Vai trò
+     * @return Tên tiếng Việt
+     */
+    public static String roleLabel(String roleName) {
+        if (ADMIN.equals(roleName)) {
+            return "Quản trị viên";
+        }
+        if (OPERATOR.equals(roleName)) {
+            return "Điều hành";
+        }
+        if (CREATOR.equals(roleName)) {
+            return "Người tạo tour";
+        }
+        if (GUIDE.equals(roleName)) {
+            return "Hướng dẫn viên";
+        }
+        if (ACCOUNTANT.equals(roleName)) {
+            return "Kế toán";
+        }
+        if (CUSTOMER.equals(roleName)) {
+            return "Khách hàng";
+        }
+        return "";
+    }
 
-	/**
-	 * Trang chủ riêng của từng vai trò (không có đuôi .xhtml, dùng làm
-	 * outcome của JSF).
-	 * @param roleName Vai trò
-	 * @return Tên trang chủ, "index" nếu vai trò lạ
-	 */
-	public static String homePage(String roleName) {
-		if (ADMIN.equals(roleName)) {
-			return "HM_Admin";
-		}
-		if (OPERATOR.equals(roleName) || CREATOR.equals(roleName)) {
-			return "HM_Operator";
-		}
-		if (GUIDE.equals(roleName)) {
-			return "HM_Guide";
-		}
-		if (ACCOUNTANT.equals(roleName)) {
-			return "HM_Accountant";
-		}
-		if (CUSTOMER.equals(roleName)) {
-			return "HM_Customer";
-		}
-		return "index";
-	}
-
-	/**
-	 * Tên hiển thị của vai trò.
-	 * @param roleName Vai trò
-	 * @return Tên tiếng Việt
-	 */
-	public static String roleLabel(String roleName) {
-		if (ADMIN.equals(roleName)) {
-			return "Quản trị viên";
-		}
-		if (OPERATOR.equals(roleName)) {
-			return "Điều hành";
-		}
-		if (CREATOR.equals(roleName)) {
-			return "Người tạo tour";
-		}
-		if (GUIDE.equals(roleName)) {
-			return "Hướng dẫn viên";
-		}
-		if (ACCOUNTANT.equals(roleName)) {
-			return "Kế toán";
-		}
-		if (CUSTOMER.equals(roleName)) {
-			return "Khách hàng";
-		}
-		return "";
-	}
-
-	/** @return true nếu là nhân viên (điều hành, tạo tour, HDV, kế toán) */
-	public static boolean isStaff(String roleName) {
-		return OPERATOR.equals(roleName) || CREATOR.equals(roleName)
-				|| GUIDE.equals(roleName) || ACCOUNTANT.equals(roleName);
-	}
+    /**
+     * @return true nếu là nhân viên (điều hành, tạo tour, HDV, kế toán)
+     */
+    public static boolean isStaff(String roleName) {
+        return OPERATOR.equals(roleName) || CREATOR.equals(roleName)
+                || GUIDE.equals(roleName) || ACCOUNTANT.equals(roleName);
+    }
 }
