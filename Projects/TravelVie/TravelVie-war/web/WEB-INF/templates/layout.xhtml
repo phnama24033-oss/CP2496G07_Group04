@@ -27,5 +27,13 @@
 	<div class="page-content">
 		<ui:insert name="content"/>
 	</div>
+	<!-- Bong bóng chat: hiện trên mọi trang sau khi đăng nhập -->
+	<ui:fragment rendered="#{roleBean.hasRole('CUSTOMER,OPERATOR,ADMIN,GUIDE')}">
+		<div id="chatWidget" data-user="#{sessionScope.userId}"
+				data-role="#{sessionScope.roleName}"
+				data-context="#{request.contextPath}"></div>
+		<h:outputStylesheet name="css/chat.css"/>
+		<h:outputScript name="js/chat.js" target="body"/>
+	</ui:fragment>
 </h:body>
 </html>

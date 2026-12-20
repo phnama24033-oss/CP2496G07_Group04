@@ -1,0 +1,91 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<p:commandButton value="Ghi nhận sự cố" icon="pi pi-exclamation-triangle"
+			rendered="#{incidentController.canRecord}"
+			action="#{incidentController.preAddIncident}"
+			process="@this" update="@form"/>
+	<p:commandButton value="AI: Phân tích rủi ro" icon="pi pi-bolt"
+			styleClass="ai-btn ai-quick"
+			rendered="#{aiController.canUse}"
+			action="#{aiController.actionGenerate('RISK')}"
+			process="@form" update="@form"
+			onstart="EvAi.start('Phân tích rủi ro')"
+			oncomplete="EvAi.stop()" onerror="EvAi.stop()"/>
+	<p:commandButton value="AI: Phương án tổ chức" icon="pi pi-bolt"
+			styleClass="ai-btn ai-quick"
+			rendered="#{aiController.canUse}"
+			action="#{aiController.actionGenerate('OPTIONS')}"
+			process="@form" update="@form"
+			onstart="EvAi.start('Phương án tổ chức')"
+			oncomplete="EvAi.stop()" onerror="EvAi.stop()"/>
+	<h:panelGroup rendered="#{not incidentController.canRecord
+			and not eventController.completed}" layout="block">
+		<p>Sự cố được ghi nhận khi sự kiện đang chuẩn bị hoặc đang tổ chức.</p>
+	</h:panelGroup>
+	<p:dataTable id="incidentTable" var="incident"
+			value="#{incidentController.incidentList}"
+			emptyMessage="Chưa có sự cố nào.">
+		<p:column headerText="Thời gian">
+			<h:outputText value="#{incident.createdAt}">
+				<f:convertDateTime type="localDateTime"
+						pattern="dd/MM/yyyy HH:mm"/>
+			</h:outputText>
+		</p:column>
+		<p:column headerText="Người ghi nhận">
+			<h:outputText value="#{incidentController.reporterName(incident.reporterId)}"/>
+		</p:column>
+		<p:column headerText="Sự cố">
+			<h:outputText value="#{incident.description}"/>
+		</p:column>
+		<p:column headerText="Cách xử lý">
+			<h:outputText value="#{incident.resolution}"
+					rendered="#{incident.resolution != null}"/>
+			<span class="ev-bad"
+					style="#{incident.resolution == null ? '' : 'display:none'}">
+				Chưa xử lý
+			</span>
+		</p:column>
+		<p:column>
+			<p:commandButton value="Ghi cách xử lý"
+					rendered="#{incidentController.canRecord}"
+					action="#{incidentController.preResolve(incident)}"
+					process="@this" update="@form"/>
+		</p:column>
+	</p:dataTable>
+	<h:panelGroup id="incidentEditPanel" layout="block">
+		<h:panelGroup rendered="#{incidentController.showEdit}"
+				layout="block" styleClass="home-card ev-form">
+			<h3>Ghi nhận sự cố</h3>
+			<p:inputTextarea rows="3" maxlength="1000"
+					value="#{incidentController.updateIncident.description}"
+					required="true" requiredMessage="Hãy mô tả sự cố."
+					placeholder="Mô tả sự cố phát sinh"/>
+			<p:inputTextarea rows="2" maxlength="1000"
+					value="#{incidentController.updateIncident.resolution}"
+					placeholder="Cách xử lý (có thể bổ sung sau)"/>
+			<p:commandButton value="Lưu"
+					action="#{incidentController.actionSaveIncident}"
+					process="@this incidentEditPanel" update="@form"/>
+			<p:commandButton value="Hủy"
+					action="#{incidentController.actionCancel}"
+					process="@this" update="@form" immediate="true"/>
+		</h:panelGroup>
+		<h:panelGroup rendered="#{incidentController.showResolve}"
+				layout="block" styleClass="home-card ev-form">
+			<h3>Cách xử lý sự cố</h3>
+			<p:inputTextarea rows="3" maxlength="1000"
+					value="#{incidentController.resolution}"
+					required="true" requiredMessage="Hãy nhập cách xử lý."/>
+			<p:commandButton value="Lưu"
+					action="#{incidentController.actionResolve}"
+					process="@this incidentEditPanel" update="@form"/>
+			<p:commandButton value="Hủy"
+					action="#{incidentController.actionCancel}"
+					process="@this" update="@form" immediate="true"/>
+		</h:panelGroup>
+	</h:panelGroup>
+</ui:composition>

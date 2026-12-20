@@ -18,6 +18,7 @@ import com.antravel.entity.PartnerDebt;
 import jakarta.ejb.Local;
 import java.math.BigDecimal;
 import java.util.List;
+import java.time.LocalDate;
 
 /**
  * Công nợ đối tác. Module: finance. Được gọi bởi: Module event.
@@ -62,4 +63,29 @@ public interface DebtService {
 	 * @return Danh sách dòng dữ liệu
 	 */
 	List<Object[]> findOverdueDebts();
+
+	List<PartnerDebt> findAll(Integer accountantId);
+
+	java.util.List<DebtView.DebtRow> findDebtRows(Integer accountantId);
+
+	java.util.List<com.antravel.entity.DmPartner> findPartners(
+			Integer accountantId);
+
+	java.util.List<com.antravel.entity.Departure> findFinishedDepartures(
+			Integer accountantId);
+
+	PartnerDebt saveDebt(Integer accountantId, PartnerDebt debt);
+
+	java.math.BigDecimal suggestInsuranceDebt(Integer departureId,
+			Integer partnerId);
+
+	java.math.BigDecimal suggestRestaurantDebt(Integer departureId,
+			Integer partnerId, Integer vegetarianCount);
+
+	CashEntry payDebt(Integer accountantId, Integer debtId,
+			BigDecimal amount, String payMethod, String referenceCode,
+			java.math.BigDecimal inputTaxRate, java.time.LocalDateTime paidAt);
+
+	java.util.List<CashEntry> findPaymentHistory(Integer accountantId,
+			Integer debtId);
 }

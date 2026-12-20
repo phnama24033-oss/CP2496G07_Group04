@@ -48,6 +48,9 @@ public class SupportMessage implements Serializable {
 	@Column(name = "content")
 	private String content;
 
+	@Column(name = "messageType")
+	private String messageType = "TEXT";
+
 	@Column(name = "sentAt")
 	private LocalDateTime sentAt = LocalDateTime.now();
 
@@ -90,6 +93,14 @@ public class SupportMessage implements Serializable {
 
 	public void setContent(String content) {
 		this.content = content;
+	}
+
+	public String getMessageType() {
+		return messageType;
+	}
+
+	public void setMessageType(String messageType) {
+		this.messageType = messageType;
 	}
 
 	public LocalDateTime getSentAt() {

@@ -13,6 +13,11 @@
                     rendered="#{roleBean.canAccess('/DM_DSVehicle.xhtml')}"/>
         <p:menuitem value="Khách sạn và địa điểm" outcome="/DM_DSPlace"
                     rendered="#{roleBean.canAccess('/DM_DSPlace.xhtml')}"/>
-      
-    </p:submenu>
+		<p:menuitem value="Bảo hiểm du lịch"
+				outcome="/DM_DSInsurance"
+				rendered="#{roleBean.canAccess('/DM_DSInsurance.xhtml')}"/>
+		<p:menuitem value="Nhà hàng"
+				outcome="/DM_DSRestaurant"
+				rendered="#{roleBean.canAccess('/DM_DSRestaurant.xhtml')}"/>
+	</p:submenu>
 </ui:composition>

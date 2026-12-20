@@ -1,0 +1,152 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<f:metadata>
+		<f:viewAction action="#{reportController.initializeCreatorRevenue}"
+				onPostback="false"/>
+	</f:metadata>
+	<ui:define name="title">Doanh thu tour của tôi</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/booking.css"/>
+	</ui:define>
+	<ui:define name="content">
+		<main class="booking-page">
+			<header class="booking-heading">
+				<div>
+					<p class="booking-eyebrow">NGƯỜI TẠO TOUR</p>
+					<h1>Doanh thu tour của tôi</h1>
+				</div>
+				<p:commandButton value="Xuất Excel"
+						icon="pi pi-file-excel"
+						action="#{reportController.exportCsv('CREATOR')}"
+						ajax="false"/>
+			</header>
+			<h:form id="creatorRevenueForm">
+				<p:growl id="growl" showDetail="true" life="5000">
+					<p:autoUpdate/>
+				</p:growl>
+				<p:messages id="messages" showDetail="true" closable="true"/>
+
+				<section class="booking-card history-filter-card">
+					<div class="post-check-filter-grid">
+						<div class="booking-field">
+							<h:outputLabel for="from" value="Từ ngày"/>
+							<p:datePicker id="from" value="#{reportController.fromDate}"
+									pattern="dd/MM/yyyy" showIcon="true"/>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="to" value="Đến ngày"/>
+							<p:datePicker id="to" value="#{reportController.toDate}"
+									pattern="dd/MM/yyyy" showIcon="true"/>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="myTour" value="Tour của tôi"/>
+							<p:selectOneMenu id="myTour"
+									value="#{reportController.creatorTourId}">
+								<f:selectItem itemLabel="Tất cả tour của tôi"
+										itemValue="#{null}"/>
+								<f:selectItems value="#{reportController.myTourOptions}"
+										var="tour" itemLabel="#{tour.tourName}"
+										itemValue="#{tour.tourId}"/>
+							</p:selectOneMenu>
+						</div>
+						<p:commandButton value="Tải lại"
+								icon="pi pi-refresh"
+								action="#{reportController.loadCreatorRevenue}"
+								process="@form"
+								update="creatorCards creatorTourTable creatorDepartureTable growl"/>
+					</div>
+				</section>
+
+				<h:panelGroup id="creatorCards" layout="block"
+						rendered="#{not empty reportController.creatorRevenueReport}">
+					<section class="booking-card">
+						<p:panelGrid columns="4" layout="grid">
+							<strong>Doanh thu:
+								#{reportController.formatMoney(
+										reportController.creatorRevenueReport.revenue)}
+							</strong>
+							<strong>Số đơn:
+								#{reportController.creatorRevenueReport.bookingCount}
+							</strong>
+							<strong>Số khách:
+								#{reportController.creatorRevenueReport.passengerCount}
+							</strong>
+							<strong>Tỷ lệ hủy:
+								#{reportController.creatorRevenueReport.cancellationRate}%
+							</strong>
+						</p:panelGrid>
+						<p>
+							Kỳ trước:
+							#{reportController.formatMoney(
+									reportController.creatorRevenueReport.previousRevenue)}
+							—
+							<h:outputText
+									styleClass="#{reportController.creatorRevenueReport.differencePercent ge 0 ? 'text-success' : 'text-danger'}"
+									value="#{reportController.creatorRevenueReport.differencePercent ge 0 ? '▲ Tăng ' : '▼ Giảm '}#{reportController.creatorRevenueReport.differencePercent}%"/>
+						</p>
+					</section>
+
+					<section class="booking-card">
+						<h3>Doanh thu theo thời gian</h3>
+						<p:dataTable value="#{reportController.creatorRevenueReport.periodRows}"
+								var="row" rows="20" paginator="true"
+								emptyMessage="Không có dữ liệu trong khoảng thời gian đã chọn.">
+							<p:column headerText="Thời gian">#{row.label}</p:column>
+							<p:column headerText="Doanh thu">
+								#{reportController.formatMoney(row.amount)}
+							</p:column>
+						</p:dataTable>
+					</section>
+				</h:panelGroup>
+
+				<p:dataTable id="creatorTourTable"
+						value="#{reportController.creatorRevenueReport.tourRows}"
+						var="row" paginator="true" rows="20"
+						emptyMessage="Bạn chưa có tour nào có doanh thu trong khoảng thời gian này."
+						sortMode="multiple">
+					<p:column headerText="Tour" sortBy="#{row.tourName}">
+						<strong>#{row.tourName}</strong>
+					</p:column>
+					<p:column headerText="Số chuyến" sortBy="#{row.departureCount}">
+						#{row.departureCount}
+					</p:column>
+					<p:column headerText="Số đơn" sortBy="#{row.bookingCount}">
+						#{row.bookingCount}
+					</p:column>
+					<p:column headerText="Số khách" sortBy="#{row.passengerCount}">
+						#{row.passengerCount}
+					</p:column>
+					<p:column headerText="Doanh thu" sortBy="#{row.revenue}">
+						#{reportController.formatMoney(row.revenue)}
+					</p:column>
+					<p:column headerText="Đánh giá" sortBy="#{row.averageRating}">
+						#{row.averageRating}
+					</p:column>
+				</p:dataTable>
+
+				<p:dataTable id="creatorDepartureTable"
+						value="#{reportController.creatorRevenueReport.departureRows}"
+						var="row" paginator="true" rows="20"
+						emptyMessage="Chọn một tour để xem doanh thu theo chuyến."
+						sortMode="multiple">
+					<p:column headerText="Chuyến">##{row.departureId}</p:column>
+					<p:column headerText="Ngày đi">
+						#{reportController.formatDate(row.startAt)}
+					</p:column>
+					<p:column headerText="Ngày về">
+						#{reportController.formatDate(row.endAt)}
+					</p:column>
+					<p:column headerText="Số đơn">#{row.bookingCount}</p:column>
+					<p:column headerText="Số khách">#{row.passengerCount}</p:column>
+					<p:column headerText="Doanh thu">
+						#{reportController.formatMoney(row.revenue)}
+					</p:column>
+				</p:dataTable>
+			</h:form>
+		</main>
+	</ui:define>
+</ui:composition>

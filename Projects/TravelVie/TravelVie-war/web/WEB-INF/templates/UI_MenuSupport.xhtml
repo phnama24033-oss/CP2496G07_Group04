@@ -4,6 +4,13 @@
 	xmlns:p="http://primefaces.org/ui">
 	<p:submenu label="Hỗ trợ"
 			rendered="#{roleBean.hasRole('ADMIN,OPERATOR,TOUR_CREATOR,GUIDE,CUSTOMER')}">
-		<!-- Thêm p:menuitem của module vào đây -->
+		<p:menuitem value="Gửi SOS" outcome="/HT_GuiSOS"
+				rendered="#{roleBean.hasRole('CUSTOMER')}"/>
+		<p:menuitem value="Xử lý SOS" outcome="/HT_XuLySOS"
+				rendered="#{roleBean.hasRole('ADMIN,OPERATOR,GUIDE')}"/>
+		<p:menuitem value="Thông báo khẩn" outcome="/HT_ThongBaoKhan"
+				rendered="#{roleBean.hasRole('GUIDE')}"/>
+		<p:menuitem value="Báo cáo SOS" outcome="/HT_BaoCaoSOS"
+				rendered="#{roleBean.hasRole('ADMIN')}"/>
 	</p:submenu>
 </ui:composition>

@@ -6,10 +6,10 @@
 	xmlns:p="http://primefaces.org/ui">
 	<h:panelGroup rendered="#{staffController.showEdit}" layout="block"
 			styleClass="home-card">
-		<h3>Tạo tài khoản nhân viên</h3>
+		<h3>#{staffController.editing ? 'Sửa thông tin nhân viên' : 'Tạo tài khoản nhân viên'}</h3>
 		<div>
 			<p:selectOneMenu value="#{staffController.updateStaff.roleName}">
-				<f:selectItem itemLabel="Điều hành" itemValue="OPERATOR"/>				
+				<f:selectItem itemLabel="Điều hành" itemValue="OPERATOR"/>
 				<f:selectItem itemLabel="Hướng dẫn viên" itemValue="GUIDE"/>
 				<f:selectItem itemLabel="Kế toán" itemValue="ACCOUNTANT"/>
 			</p:selectOneMenu>
@@ -39,13 +39,13 @@
 			<p:inputText value="#{staffController.updateStaff.address}"
 					placeholder="Địa chỉ"/>
 		</div>
-		<div>
+		<h:panelGroup layout="block" rendered="#{not staffController.editing}">
 			<p:password value="#{staffController.password}" feedback="false"
 					placeholder="Mật khẩu" autocomplete="new-password"/>
 			<p:password value="#{staffController.confirmPassword}"
 					feedback="false" placeholder="Nhập lại mật khẩu"
 					autocomplete="new-password"/>
-		</div>
+		</h:panelGroup>
 		<p:commandButton value="Lưu"
 				action="#{staffController.actionSaveStaff}"
 				process="@form" update="staffTable editPanel alerts"/>

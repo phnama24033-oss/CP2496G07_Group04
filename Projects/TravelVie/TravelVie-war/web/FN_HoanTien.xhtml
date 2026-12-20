@@ -1,0 +1,194 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<f:metadata>
+		<f:viewAction action="#{refundController.loadRefunds}"
+				onPostback="false"/>
+	</f:metadata>
+	<ui:define name="title">Xử lý hoàn tiền</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/booking.css"/>
+	</ui:define>
+	<ui:define name="content">
+		<main class="booking-page">
+			<header class="booking-heading">
+				<div>
+					<p class="booking-eyebrow">KẾ TOÁN</p>
+					<h1>Xử lý hoàn tiền</h1>
+				</div>
+				<p:commandButton value="Xuất danh sách cần hoàn"
+						icon="pi pi-file-excel"
+						action="#{refundController.exportPending}"
+						ajax="false"/>
+			</header>
+			<h:form id="refundForm">
+				<p:growl id="growl" showDetail="true" life="5000">
+					<p:autoUpdate/>
+				</p:growl>
+				<p:messages id="messages" showDetail="true" closable="true"/>
+
+				<p:tabView id="refundTabs">
+					<p:tab title="Cần hoàn (#{refundController.pendingRequests.size()})">
+						<p:dataTable id="pendingTable"
+								value="#{refundController.pendingRequests}"
+								var="entry" paginator="true" rows="20"
+								rowStyleClass="#{refundController.isOverdue(entry) ? 'finance-overdue-row' : ''}"
+								emptyMessage="Không có yêu cầu hoàn tiền.">
+							<p:column headerText="Mã yêu cầu">
+								<strong>#{entry.referenceCode}</strong>
+							</p:column>
+							<p:column headerText="Đơn">##{entry.bookingId}</p:column>
+							<p:column headerText="Khách">
+								#{refundController.getCustomerName(entry)}
+								<small>#{refundController.getCustomerPhone(entry)}</small>
+							</p:column>
+							<p:column headerText="Số tiền hoàn">
+								<strong>#{refundController.formatMoney(entry.amount)}</strong>
+							</p:column>
+							<p:column headerText="Lý do phát sinh">
+								#{refundController.getSourceLabel(entry)}
+							</p:column>
+							<p:column headerText="Chính sách">
+								#{refundController.getPolicyLabel(entry)}
+							</p:column>
+							<p:column headerText="Ngày yêu cầu">
+								#{refundController.formatDateTime(entry.entryAt)}
+							</p:column>
+							<p:column headerText="Tuổi">
+								#{refundController.getAgeDays(entry)} ngày
+							</p:column>
+							<p:column headerText="Hành động" style="width:14rem">
+								<p:commandButton value="Chi tiết"
+										action="#{refundController.openDetail(entry.entryId)}"
+										process="@this" update="refundDetailDialog"
+										oncomplete="PF('refundDetailDialog').show()"/>
+							</p:column>
+						</p:dataTable>
+					</p:tab>
+
+					<p:tab title="Đã hoàn (#{refundController.paidRefunds.size()})">
+						<p:dataTable value="#{refundController.paidRefunds}"
+								var="entry" paginator="true" rows="20"
+								emptyMessage="Chưa có lịch sử hoàn tiền.">
+							<p:column headerText="Mã giao dịch hoàn">
+								<strong>#{entry.referenceCode}</strong>
+							</p:column>
+							<p:column headerText="Đơn">##{entry.bookingId}</p:column>
+							<p:column headerText="Khách">
+								#{refundController.getCustomerName(entry)}
+								<small>#{refundController.getCustomerPhone(entry)}</small>
+							</p:column>
+							<p:column headerText="Số tiền">
+								<strong>#{refundController.formatMoney(entry.amount)}</strong>
+							</p:column>
+							<p:column headerText="Phương thức">#{entry.payMethod}</p:column>
+							<p:column headerText="Thời điểm">
+								#{refundController.formatDateTime(entry.entryAt)}
+							</p:column>
+							<p:column headerText="Ghi chú">#{entry.note}</p:column>
+						</p:dataTable>
+					</p:tab>
+				</p:tabView>
+
+				<p:dialog id="refundDetailDialog"
+						widgetVar="refundDetailDialog"
+						header="Chi tiết yêu cầu hoàn tiền"
+						modal="true" width="760">
+					<h:panelGroup rendered="#{refundController.detail != null}">
+						<p:panelGrid columns="2" layout="grid">
+							<h:outputText value="Mã yêu cầu"/>
+							<strong>#{refundController.detail.refund.referenceCode}</strong>
+							<h:outputText value="Đơn"/>
+							<strong>##{refundController.detail.refund.bookingId}</strong>
+							<h:outputText value="Tổng đã thu"/>
+							<strong>#{refundController.formatMoney(refundController.detail.totalPaid)}</strong>
+							<h:outputText value="Đã hoàn"/>
+							<strong>#{refundController.formatMoney(refundController.detail.totalPaidRefunded)}</strong>
+							<h:outputText value="Yêu cầu khác đang chờ"/>
+							<strong>#{refundController.formatMoney(refundController.detail.pendingRefunds)}</strong>
+							<h:outputText value="Còn có thể hoàn"/>
+							<strong>#{refundController.formatMoney(refundController.detail.remaining)}</strong>
+							<h:outputText value="Tỷ lệ hoàn"/>
+							<strong>#{refundController.detail.refundRate}%</strong>
+						</p:panelGrid>
+
+						<h3>Khoản đã thu</h3>
+						<p:dataTable value="#{refundController.detail.paidEntries}"
+								var="paid" rows="10" paginator="false"
+								emptyMessage="Không có khoản thu đã nhận.">
+							<p:column headerText="Mã thu">#{paid.referenceCode}</p:column>
+							<p:column headerText="Số tiền">
+								#{refundController.formatMoney(paid.amount)}
+							</p:column>
+							<p:column headerText="Thuế suất">#{paid.taxRate}%</p:column>
+							<p:column headerText="Thời điểm">
+								#{refundController.formatDateTime(paid.entryAt)}
+							</p:column>
+						</p:dataTable>
+
+						<div class="post-check-actions">
+							<div class="booking-field">
+								<h:outputLabel for="refundReference" value="Mã giao dịch hoàn tiền *"/>
+								<p:inputText id="refundReference"
+										value="#{refundController.refundReference}"
+										placeholder="Nhập mã duy nhất"/>
+							</div>
+							<div class="booking-field">
+								<h:outputLabel for="refundMethod" value="Phương thức"/>
+								<p:selectOneMenu id="refundMethod"
+										value="#{refundController.refundMethod}">
+									<f:selectItem itemLabel="Chuyển khoản" itemValue="BANK_TRANSFER"/>
+									<f:selectItem itemLabel="Tiền mặt" itemValue="CASH"/>
+									<f:selectItem itemLabel="Thẻ" itemValue="CARD"/>
+									<f:selectItem itemLabel="Ví điện tử" itemValue="EWALLET"/>
+								</p:selectOneMenu>
+							</div>
+							<div class="booking-field">
+								<h:outputLabel for="transferredAt" value="Thời điểm chuyển"/>
+								<p:datePicker id="transferredAt"
+										value="#{refundController.transferredAt}"
+										pattern="dd/MM/yyyy HH:mm" showTime="true"
+										showIcon="true"/>
+							</div>
+						</div>
+
+						<p:commandButton value="Đã chuyển tiền"
+								action="#{refundController.markRefunded}"
+								process="refundDetailDialog"
+								update="refundTabs growl messages"
+								oncomplete="if(!args.validationFailed) PF('refundDetailDialog').hide()"/>
+
+						<hr/>
+						<div class="post-check-actions">
+							<div class="booking-field">
+								<h:outputLabel for="adjustedAmount" value="Số tiền điều chỉnh"/>
+								<p:inputNumber id="adjustedAmount"
+										value="#{refundController.adjustedAmount}"
+										decimalPlaces="0"/>
+							</div>
+							<div class="booking-field">
+								<h:outputLabel for="adjustmentReason" value="Lý do điều chỉnh"/>
+								<p:inputTextarea id="adjustmentReason"
+										value="#{refundController.adjustmentReason}"
+										rows="3" maxlength="500"/>
+							</div>
+						</div>
+						<p:commandButton value="Điều chỉnh số tiền"
+								styleClass="secondary-button"
+								action="#{refundController.adjustAmount}"
+								process="refundDetailDialog"
+								update="refundTabs growl messages"/>
+
+						<p:commandButton value="Sao chép tài khoản/SĐT"
+								icon="pi pi-copy"
+								type="button"
+								onclick="navigator.clipboard.writeText('#{refundController.getCustomerName(refundController.detail.refund)} | #{refundController.getCustomerPhone(refundController.detail.refund)}')"/>
+					</h:panelGroup>
+				</p:dialog>
+			</h:form>
+		</main>
+	</ui:define>
+</ui:composition>

@@ -8,8 +8,8 @@
 
 //--------------------------- EDIT ---------------------------//
 //  Editor		:
-//  Edit date	:
-//  Content		:
+//  Edit date	:	16/12/2026
+//  Content		:	Cài findAssignments, findSchedule cho SOS
 //  ChangedSign	:
 package com.antravel.tour.service;
 
@@ -45,14 +45,20 @@ public class RosterServiceImpl extends AbstractService
 
 	@Override
 	public List<TripAssignment> findAssignments(Integer departureId) {
-		// Implementation go here
-		throw notImplemented();
+		return em.createQuery("SELECT a FROM TripAssignment a"
+				+ " WHERE a.departureId = :id", TripAssignment.class)
+				.setParameter("id", departureId)
+				.getResultList();
 	}
 
 	@Override
 	public List<Departure> findSchedule(Integer userId) {
-		// Implementation go here
-		throw notImplemented();
+		return em.createQuery("SELECT d FROM Departure d WHERE d.departureId IN"
+				+ " (SELECT a.departureId FROM TripAssignment a"
+				+ " WHERE a.userId = :user) ORDER BY d.startAt DESC",
+				Departure.class)
+				.setParameter("user", userId)
+				.getResultList();
 	}
 
 	@Override

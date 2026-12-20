@@ -54,4 +54,23 @@ public interface PayoutService {
 	 * @return Danh sách CashEntry
 	 */
 	List<CashEntry> findPayments(Integer guideId);
+
+	java.util.List<CommissionView.DepartureCommissionRow> findFinishedRows(
+			Integer accountantId);
+
+	CommissionView.CommissionSuggestion suggestCommission(
+			Integer accountantId, Integer departureId,
+			java.math.BigDecimal rate);
+
+	java.util.List<CommissionView.GuideCommissionResult> saveCommissions(
+			Integer accountantId, Integer departureId,
+			java.math.BigDecimal rate,
+			java.util.Map<Integer, java.math.BigDecimal> amounts);
+
+	CashEntry createCommissionPending(Integer accountantId,
+			Integer departureId, Integer guideId);
+
+	CashEntry confirmCommissionPaid(Integer accountantId,
+			Integer departureId, Integer guideId,
+			String referenceCode);
 }

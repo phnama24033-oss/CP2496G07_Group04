@@ -8,14 +8,18 @@
 
 //--------------------------- EDIT ---------------------------//
 //  Editor		:
-//  Edit date	:
-//  Content		:
+//  Edit date	:	16/12/2026
+//  Content		:	Cài findDeparture, findRunningTrips cho SOS
 //  ChangedSign	:
 package com.antravel.tour.service;
 
+import com.antravel.booking.service.BookingService;
 import com.antravel.common.AbstractService;
+import com.antravel.common.IConstants;
 import com.antravel.entity.Departure;
+import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -26,6 +30,9 @@ import java.util.List;
 @Stateless
 public class DepartureServiceImpl extends AbstractService
 		implements DepartureService {
+
+	@EJB
+	private BookingService bookingService;
 
 	// Methods ---------------------------------------------------
 
@@ -43,8 +50,7 @@ public class DepartureServiceImpl extends AbstractService
 
 	@Override
 	public Departure findDeparture(Integer departureId) {
-		// Implementation go here
-		throw notImplemented();
+		return require(Departure.class, departureId, "Không tìm thấy chuyến");
 	}
 
 	@Override
@@ -62,7 +68,18 @@ public class DepartureServiceImpl extends AbstractService
 
 	@Override
 	public List<Departure> findRunningTrips(Integer customerId) {
-		// Implementation go here
-		throw notImplemented();
+		List<Departure> running = em.createQuery("SELECT d FROM Departure d"
+				+ " WHERE d.status = :status ORDER BY d.startAt DESC",
+				Departure.class)
+				.setParameter("status", IConstants.DEPARTURE_RUNNING)
+				.getResultList();
+		List<Departure> mine = new ArrayList<Departure>();
+		for (Departure d : running) {
+			if (bookingService.hasConfirmedBooking(customerId,
+					d.getDepartureId())) {
+				mine.add(d);
+			}
+		}
+		return mine;
 	}
 }

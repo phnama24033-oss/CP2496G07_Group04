@@ -28,7 +28,7 @@ import java.util.List;
 /**
  * Backing bean của trang AC_DSStaff.xhtml và UI_AC_CNStaff.xhtml: quản trị
  * viên xem danh sách, tạo mới, khóa/mở khóa tài khoản nhân viên (điều hành,
- * người tạo tour, hướng dẫn viên, kế toán).
+ * hướng dẫn viên, kế toán). Điều hành đã bao gồm việc tạo tour..
  * @author Project Team
  */
 @Named
@@ -38,8 +38,8 @@ public class StaffController extends BaseController
 
 	private static final long serialVersionUID = 1L;
 	private static final String[] STAFF_ROLES = {
-	IConstants.ROLE_OPERATOR, IConstants.ROLE_GUIDE,
-	IConstants.ROLE_ACCOUNTANT};
+		IConstants.ROLE_OPERATOR, IConstants.ROLE_GUIDE,
+		IConstants.ROLE_ACCOUNTANT};
 
 	// Private variables ---------------------------------------------
 
@@ -81,12 +81,45 @@ public class StaffController extends BaseController
 	}
 
 	/**
-	 * Khi quản trị viên nhấn nút Lưu
+	 * Khi quản trị viên nhấn nút Sửa
+	 * @author Project Team
+	 * @param staff Dòng được chọn
+	 */
+	public void preEditStaff(UserAccount staff) {
+		// Sửa trên bản sao để bấm Hủy thì dòng trong bảng không bị đổi
+		UserAccount copy = new UserAccount();
+
+		copy.setUserId(staff.getUserId());
+		copy.setRoleName(staff.getRoleName());
+		copy.setFullName(staff.getFullName());
+		copy.setEmail(staff.getEmail());
+		copy.setPhone(staff.getPhone());
+		copy.setBirthDate(staff.getBirthDate());
+		copy.setGender(staff.getGender());
+		copy.setAddress(staff.getAddress());
+		updateStaff = copy;
+		password = null;
+		confirmPassword = null;
+		showEdit = true;
+	}
+
+	/**
+	 * Khi quản trị viên nhấn nút Lưu (thêm mới hoặc sửa)
 	 * @author Project Team
 	 */
 	public void actionSaveStaff() {
 		boolean saved = false;
 
+		if (getEditing()) {
+			saved = runAction(() -> accountService.updateStaff(
+					getCurrentUserId(), updateStaff),
+					"Đã cập nhật thông tin nhân viên.");
+			if (saved) {
+				showEdit = false;
+				loadStaffList();
+			}
+			return;
+		}
 		if (password == null || !password.equals(confirmPassword)) {
 			addError("Mật khẩu nhập lại không khớp.");
 			return;
@@ -187,5 +220,10 @@ public class StaffController extends BaseController
 
 	public boolean getShowEdit() {
 		return showEdit;
+	}
+
+	/** @return true nếu đang sửa nhân viên có sẵn, false nếu đang thêm mới */
+	public boolean getEditing() {
+		return updateStaff.getUserId() != null;
 	}
 }

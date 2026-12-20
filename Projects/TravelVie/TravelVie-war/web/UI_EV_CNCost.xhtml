@@ -1,0 +1,173 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<div class="ev-sum">
+		<div>
+			<small>Ngân sách (lấy từ dự toán khi gửi duyệt)</small>
+			<strong>
+				<h:outputText value="#{eventController.event.budgetLimit}"
+						rendered="#{eventController.event.budgetLimit != null}">
+					<f:convertNumber pattern="#,##0"/>
+				</h:outputText>
+				<h:outputText value="Chưa đặt"
+						rendered="#{eventController.event.budgetLimit == null}"/>
+			</strong>
+		</div>
+		<div>
+			<small>Dự toán (các dòng đã chọn)</small>
+			<strong>
+				<span class="ev-count" data-key="cost-est" data-value="#{eventController.estimate}">#{eventController.estimate}</span>
+			</strong>
+		</div>
+		<div>
+			<small>Thực tế (đối tác đã xác nhận)</small>
+			<strong>
+				<span class="ev-count" data-key="cost-act" data-value="#{eventController.actualCost}">#{eventController.actualCost}</span>
+			</strong>
+		</div>
+	</div>
+	<p:commandButton value="Thêm báo giá" icon="pi pi-plus"
+			rendered="#{eventCostController.canPlan or eventCostController.canAddExtra}"
+			action="#{eventCostController.preAddQuote}"
+			process="@this" update="@form"/>
+	<p:commandButton value="AI: Lập dự toán" icon="pi pi-bolt"
+			styleClass="ai-btn ai-quick"
+			rendered="#{aiController.canUse}"
+			action="#{aiController.actionGenerate('BUDGET')}"
+			process="@form" update="@form"
+			onstart="EvAi.start('Lập dự toán')"
+			oncomplete="EvAi.stop()" onerror="EvAi.stop()"/>
+	<p:commandButton value="AI: Phân tích báo giá" icon="pi pi-bolt"
+			styleClass="ai-btn ai-quick"
+			rendered="#{aiController.canUse}"
+			action="#{aiController.actionGenerate('QUOTE')}"
+			process="@form" update="@form"
+			onstart="EvAi.start('Phân tích báo giá')"
+			oncomplete="EvAi.stop()" onerror="EvAi.stop()"/>
+	<p:dataTable id="costTable" var="cost"
+			value="#{eventCostController.costList}"
+			emptyMessage="Chưa có báo giá nào. Thêm báo giá của các đối tác để so sánh.">
+		<p:column headerText="Hạng mục">
+			<h:outputText value="#{cost.itemName}"/>
+			<h:outputText rendered="#{cost.placeId != null}"
+					value=" (địa điểm)"/>
+		</p:column>
+		<p:column headerText="Đối tác">
+			<h:outputText value="#{eventCostController.partnerName(cost.partnerId)}"/>
+		</p:column>
+		<p:column headerText="Báo giá">
+			<h:outputText value="#{cost.amount}">
+				<f:convertNumber pattern="#,##0"/>
+			</h:outputText>
+			<span class="ev-low"
+					style="#{eventCostController.isLowest(cost) ? '' : 'display:none'}">
+				thấp nhất
+			</span>
+		</p:column>
+		<p:column headerText="Ghi chú">
+			<h:outputText value="#{cost.note}"
+					styleClass="#{eventCostController.isRejected(cost) ? 'ev-bad' : ''}"/>
+		</p:column>
+		<p:column headerText="Đã chọn">
+			<h:outputText value="#{cost.isSelected ? 'Có' : ''}"/>
+		</p:column>
+		<p:column headerText="Đối tác xác nhận">
+			<h:outputText value="#{cost.confirmedAt}"
+					rendered="#{cost.confirmedAt != null}">
+				<f:convertDateTime type="localDateTime"
+						pattern="dd/MM/yyyy HH:mm"/>
+			</h:outputText>
+		</p:column>
+		<p:column>
+			<p:commandButton value="#{cost.isSelected ? 'Bỏ chọn' : 'Chọn'}"
+					rendered="#{eventCostController.canPlan
+							and not eventCostController.isRejected(cost)}"
+					action="#{eventCostController.actionChoose(cost)}"
+					process="@this" update="@form"/>
+			<p:commandButton value="Sửa"
+					rendered="#{eventCostController.canPlan}"
+					action="#{eventCostController.preEditQuote(cost)}"
+					process="@this" update="@form"/>
+			<p:commandButton value="Xóa"
+					rendered="#{eventCostController.canPlan}"
+					action="#{eventCostController.actionDeleteQuote(cost)}"
+					process="@this" update="@form">
+				<p:confirm header="Xác nhận" message="Xóa báo giá này?"/>
+			</p:commandButton>
+			<p:commandButton value="Đối tác xác nhận"
+					rendered="#{(eventCostController.canConfirm
+							or eventCostController.canAddExtra)
+							and cost.isSelected and cost.confirmedAt == null}"
+					action="#{eventCostController.actionConfirm(cost)}"
+					process="@this" update="@form"/>
+			<p:commandButton value="Đối tác từ chối"
+					rendered="#{eventCostController.canConfirm
+							and cost.isSelected and cost.confirmedAt == null}"
+					action="#{eventCostController.preReject(cost)}"
+					process="@this" update="@form"/>
+		</p:column>
+	</p:dataTable>
+	<h:panelGroup id="costEditPanel" layout="block">
+		<h:panelGroup rendered="#{eventCostController.showEdit}"
+				layout="block" styleClass="home-card ev-form">
+			<h3>Báo giá</h3>
+			<div>
+				<label>Hạng mục (các báo giá cùng hạng mục được so sánh với nhau)</label>
+				<p:inputText value="#{eventCostController.updateCost.itemName}"
+						required="true" requiredMessage="Hãy nhập hạng mục."
+						maxlength="200"/>
+			</div>
+			<div>
+				<label>Đối tác báo giá</label>
+				<p:selectOneMenu filter="true"
+						value="#{eventCostController.updateCost.partnerId}">
+					<f:selectItem itemLabel="-- Chọn đối tác --" itemValue="#{null}"
+							noSelectionOption="true"/>
+					<f:selectItems value="#{eventCostController.partnerList}"
+							var="partner" itemValue="#{partner.partnerId}"
+							itemLabel="#{partner.partnerName}"/>
+				</p:selectOneMenu>
+			</div>
+			<div>
+				<label>Số tiền (đồng)</label>
+				<p:inputNumber value="#{eventCostController.updateCost.amount}"
+						decimalPlaces="0" thousandSeparator="." decimalSeparator=","
+						minValue="0" required="true"
+						requiredMessage="Hãy nhập số tiền."/>
+			</div>
+			<div>
+				<label>Ghi chú</label>
+				<p:inputText value="#{eventCostController.updateCost.note}"
+						maxlength="500"/>
+			</div>
+			<div>
+				<p:selectBooleanCheckbox value="#{eventCostController.venueLine}"
+						itemLabel="Đây là chi phí thuê địa điểm đã chọn"
+						rendered="#{eventController.event.placeId != null}"/>
+			</div>
+			<p:commandButton value="Lưu"
+					action="#{eventCostController.actionSaveQuote}"
+					process="@this costEditPanel" update="@form"/>
+			<p:commandButton value="Hủy"
+					action="#{eventCostController.actionCancelEdit}"
+					process="@this" update="@form" immediate="true"/>
+		</h:panelGroup>
+		<h:panelGroup rendered="#{eventCostController.showReject}"
+				layout="block" styleClass="home-card ev-form">
+			<h3>Đối tác từ chối: #{eventCostController.rejectCost.itemName}</h3>
+			<p>Dòng này sẽ bị bỏ chọn và kế hoạch quay lại bước soạn để chọn
+				đối tác khác, sau đó gửi duyệt lại.</p>
+			<p:inputText value="#{eventCostController.rejectReason}"
+					placeholder="Lý do đối tác từ chối" maxlength="400"/>
+			<p:commandButton value="Ghi nhận"
+					action="#{eventCostController.actionReject}"
+					process="@this costEditPanel" update="@form"/>
+			<p:commandButton value="Hủy"
+					action="#{eventCostController.actionCancelReject}"
+					process="@this" update="@form" immediate="true"/>
+		</h:panelGroup>
+	</h:panelGroup>
+</ui:composition>

@@ -1,0 +1,150 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<ui:define name="title">Chi tiết sự kiện</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/event.css"/>
+		<h:outputScript name="js/event.js" target="head"/>
+	</ui:define>
+	<ui:define name="content">
+		<div class="ev-page">
+		<h:form id="eventForm">
+			<p:messages id="alerts" closable="true"
+					rendered="#{not eventController.showEdit}"/>
+			<h:panelGroup rendered="#{eventController.event == null}"
+					layout="block">
+				<p>Không mở được sự kiện này.</p>
+				<h:link value="Về danh sách sự kiện" outcome="/EV_DSEvent"/>
+			</h:panelGroup>
+			<h:panelGroup rendered="#{eventController.event != null}"
+					layout="block">
+				<div class="ev-hero">
+					<div>
+						<div class="ev-head">
+							<h2>#{eventController.event.eventName}</h2>
+							<span class="ev-tag #{eventController.event.status}">
+								#{eventController.statusLabel(eventController.event.status)}
+							</span>
+						</div>
+						<div class="ev-chips">
+							<span class="ev-chip"><i class="pi pi-tag"></i>
+								#{eventController.event.eventType}</span>
+							<span class="ev-chip"><i class="pi pi-calendar"></i>
+								<h:outputText value="#{eventController.event.startAt}">
+									<f:convertDateTime type="localDateTime"
+											pattern="dd/MM/yyyy HH:mm"/>
+								</h:outputText>
+								→
+								<h:outputText value="#{eventController.event.endAt}">
+									<f:convertDateTime type="localDateTime"
+											pattern="dd/MM/yyyy HH:mm"/>
+								</h:outputText></span>
+							<span class="ev-chip"><i class="pi pi-users"></i>
+								#{eventController.event.guestCount} khách</span>
+							<h:panelGroup styleClass="ev-chip"
+									rendered="#{eventController.event.placeId != null}">
+								<i class="pi pi-map-marker"></i>
+								#{eventController.placeName(eventController.event.placeId)}
+							</h:panelGroup>
+						</div>
+					</div>
+					<div class="ev-hero-actions">
+						<p:commandButton value="Sửa thông tin" icon="pi pi-pencil"
+								rendered="#{eventController.canEditEvent(eventController.event)}"
+								action="#{eventController.preEditEvent(eventController.event)}"
+								process="@this" update="@form"/>
+						<p:commandButton value="Xóa sự kiện" icon="pi pi-trash"
+								rendered="#{eventController.canDeleteEvent(eventController.event)}"
+								action="#{eventController.actionDeleteEvent(eventController.event)}"
+								process="@this" update="@form">
+							<p:confirm header="Xác nhận"
+									message="Xóa sự kiện này cùng báo giá đã nhập?"/>
+						</p:commandButton>
+						<p:commandButton value="Hủy sự kiện" icon="pi pi-times"
+								rendered="#{eventController.cancellable
+										and (eventController.owner or eventController.reviewer)}"
+								action="#{eventController.actionCancelEvent}"
+								process="@this" update="@form">
+							<p:confirm header="Xác nhận" message="Hủy sự kiện này?"/>
+						</p:commandButton>
+						<h:link value="← Về danh sách" outcome="/EV_DSEvent"/>
+					</div>
+				</div>
+				<ol class="ev-stepper #{eventController.cancelled ? 'off' : ''}">
+					<ui:repeat var="stepLabel" varStatus="st"
+							value="#{eventController.stepLabelList}">
+						<li class="ev-step #{eventController.stepClass(st.index)}">
+							<span class="ev-dot">#{st.index + 1}</span>
+							<span class="ev-step-label">#{stepLabel}</span>
+						</li>
+					</ui:repeat>
+				</ol>
+				<div class="ev-hint">
+					<i class="pi pi-lightbulb"></i>
+					<span>#{eventController.nextHint}</span>
+				</div>
+				<ui:include src="/UI_EV_CNEvent.xhtml"/>
+
+				<h:panelGroup
+						rendered="#{eventController.pending and eventController.reviewer}"
+						layout="block" styleClass="home-card ev-form">
+					<h3>Kế hoạch đang chờ bạn duyệt</h3>
+					<p>Địa điểm:
+						<strong>#{eventController.placeName(eventController.event.placeId)}</strong>
+						· Dự toán (ngân sách đề nghị):
+						<strong>
+							<h:outputText value="#{eventController.estimate}">
+								<f:convertNumber pattern="#,##0"/>
+							</h:outputText>
+						</strong>
+						(xem chi tiết các khoản ở tab "3. Duyệt &amp; trạng thái")
+					</p>
+					<p:inputTextarea id="reviewNote" rows="3" maxlength="500"
+							value="#{eventController.reviewNote}"
+							placeholder="Ghi chú (bắt buộc khi từ chối)"/>
+					<p:commandButton value="Chấp thuận" icon="pi pi-check"
+							action="#{eventController.actionApprove}"
+							process="@this reviewNote" update="@form"/>
+					<p:commandButton value="Từ chối" icon="pi pi-times"
+							action="#{eventController.actionReject}"
+							process="@this reviewNote" update="@form"/>
+				</h:panelGroup>
+
+				<p:tabView activeIndex="#{eventController.activeTab}">
+					<p:ajax event="tabChange" process="@this"/>
+					<p:tab title="1. Địa điểm">
+						<ui:include src="/UI_EV_XemVenue.xhtml"/>
+					</p:tab>
+					<p:tab title="2. Báo giá &amp; dự toán">
+						<ui:include src="/UI_EV_CNCost.xhtml"/>
+					</p:tab>
+					<p:tab title="3. Duyệt &amp; trạng thái">
+						<ui:include src="/UI_EV_XemReview.xhtml"/>
+					</p:tab>
+					<p:tab title="4. Timeline &amp; tiến độ">
+						<ui:include src="/UI_EV_CNTask.xhtml"/>
+					</p:tab>
+					<p:tab title="5. Sự cố">
+						<ui:include src="/UI_EV_CNIncident.xhtml"/>
+					</p:tab>
+					<p:tab title="6. Tổng kết">
+						<ui:include src="/UI_EV_XemReport.xhtml"/>
+					</p:tab>
+					<p:tab title="7. Trợ lý AI" titleStyleClass="ev-tab-ai">
+						<ui:include src="/UI_EV_CNAi.xhtml"/>
+					</p:tab>
+				</p:tabView>
+			</h:panelGroup>
+			<p:confirmDialog global="true">
+				<p:commandButton value="Đồng ý" type="button"
+						styleClass="ui-confirmdialog-yes"/>
+				<p:commandButton value="Hủy" type="button"
+						styleClass="ui-confirmdialog-no"/>
+			</p:confirmDialog>
+		</h:form>
+		</div>
+	</ui:define>
+</ui:composition>

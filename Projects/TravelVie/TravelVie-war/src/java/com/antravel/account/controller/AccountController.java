@@ -42,6 +42,7 @@ public class AccountController extends BaseController
 
 	private static final long serialVersionUID = 1L;
 	private static final String LOGIN_PAGE = "AC_Login?faces-redirect=true";
+	
 
 	// Private variables ---------------------------------------------
 
@@ -103,21 +104,21 @@ public class AccountController extends BaseController
 	 * @return Trang kế tiếp, null nếu dữ liệu chưa hợp lệ
 	 */
 	public String actionRegister() {
-		if (password == null || !password.equals(confirmPassword)) {
-			addError("Mật khẩu nhập lại không khớp.");
-			return null;
-		}
-		try {
-			accountService.registerCustomer(phone, fullName, password);
-		} catch (BusinessException e) {
-			addError(e.getMessage());
-			return null;
-		}
-		addInfo("Đăng ký thành công. Hãy đăng nhập.");
-		FacesContext.getCurrentInstance().getExternalContext().getFlash()
-				.setKeepMessages(true);
-		return LOGIN_PAGE;
+	if (password == null || !password.equals(confirmPassword)) {
+		addError("Mật khẩu nhập lại không khớp.");
+		return null;
 	}
+	try {
+		accountService.registerCustomer(phone, fullName, password);
+	} catch (BusinessException e) {
+		addError(e.getMessage());
+		return null;
+	}
+	addInfo("Đăng ký thành công. Hãy đăng nhập.");
+	FacesContext.getCurrentInstance().getExternalContext().getFlash()
+			.setKeepMessages(true);
+	return LOGIN_PAGE;
+}
 
 	/**
 	 * Khi người dùng nhấn Đăng xuất

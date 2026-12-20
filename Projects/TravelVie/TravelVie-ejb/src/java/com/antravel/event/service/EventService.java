@@ -7,10 +7,10 @@
 //  Copyright	:	An Travel and Events
 
 //--------------------------- EDIT ---------------------------//
-//  Editor		:
-//  Edit date	:
-//  Content		:
-//  ChangedSign	:
+//  Editor		:	Nhóm event
+//  Edit date	:	14/12/2026
+//  Content		:	Thêm updateEvent, deleteEvent, reopenPlan; findEvents(null) lấy tất cả
+//  ChangedSign	:	@event
 package com.antravel.event.service;
 
 import com.antravel.entity.EventPlan;
@@ -34,6 +34,25 @@ public interface EventService {
 	 * @return EventPlan tương ứng
 	 */
 	EventPlan createEvent(EventPlan plan);
+
+	/**
+	 * Sửa thông tin sự kiện khi còn soạn kế hoạch (nháp hoặc bị từ chối).
+	 * Đổi thời gian hoặc số khách làm địa điểm không còn phù hợp thì địa
+	 * điểm bị bỏ chọn và phải chọn lại.
+	 * @author Project Team
+	 * @param plan Thông tin sự kiện (có eventId)
+	 * @return EventPlan tương ứng
+	 */
+	EventPlan updateEvent(EventPlan plan);
+
+	/**
+	 * Xóa sự kiện chưa được duyệt (đang soạn, chờ duyệt hoặc bị từ chối)
+	 * cùng báo giá, công việc đã nhập. Chỉ điều hành phụ trách được xóa.
+	 * @author Project Team
+	 * @param eventId Mã sự kiện
+	 * @param operatorId Mã nhân viên điều hành đang thao tác
+	 */
+	void deleteEvent(Integer eventId, Integer operatorId);
 
 	/**
 	 * Kiểm tra lịch trống và tình trạng địa điểm
@@ -74,6 +93,15 @@ public interface EventService {
 			String note);
 
 	/**
+	 * Đưa kế hoạch đã duyệt về bước soạn lại (địa điểm không còn trống,
+	 * cần đổi địa điểm hoặc đối tác), sau đó phải gửi duyệt lại.
+	 * @author Project Team
+	 * @param eventId Mã sự kiện
+	 * @param reason Lý do quay lại
+	 */
+	void reopenPlan(Integer eventId, String reason);
+
+	/**
 	 * Cập nhật trạng thái tổ chức
 	 * @author Project Team
 	 * @param eventId Mã sự kiện
@@ -90,9 +118,10 @@ public interface EventService {
 	void completeEvent(Integer eventId, String summaryNote);
 
 	/**
-	 * Sự kiện của một điều hành
+	 * Sự kiện của một điều hành, mới nhất trước
 	 * @author Project Team
-	 * @param operatorId Mã nhân viên điều hành
+	 * @param operatorId Mã nhân viên điều hành, null để lấy tất cả (dành
+	 * cho người duyệt)
 	 * @return Danh sách EventPlan
 	 */
 	List<EventPlan> findEvents(Integer operatorId);

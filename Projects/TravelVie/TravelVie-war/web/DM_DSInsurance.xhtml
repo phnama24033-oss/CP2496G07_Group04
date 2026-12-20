@@ -1,0 +1,138 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<ui:define name="title">Danh mục bảo hiểm du lịch</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/booking.css"/>
+	</ui:define>
+	<ui:define name="content">
+		<main class="booking-page">
+			<header class="booking-heading">
+				<div>
+					<p class="booking-eyebrow">DANH MỤC</p>
+					<h1>Bảo hiểm du lịch</h1>
+				</div>
+				<p:commandButton value="Thêm gói"
+						icon="pi pi-plus"
+						action="#{insuranceController.preAdd}"
+						process="@this" update="editPanel"/>
+			</header>
+			<h:form id="insuranceForm">
+				<p:messages id="alerts" closable="true"/>
+				<section class="booking-card history-filter-card">
+					<div class="post-check-filter-grid">
+						<div class="booking-field">
+							<h:outputLabel for="providerFilter" value="Nhà cung cấp"/>
+							<p:selectOneMenu id="providerFilter"
+									value="#{insuranceController.partnerFilter}">
+								<f:selectItem itemLabel="Tất cả" itemValue="#{null}"/>
+								<f:selectItems value="#{insuranceController.insurancePartners}"
+										var="partner" itemLabel="#{partner.partnerName}"
+										itemValue="#{partner.partnerId}"/>
+								<p:ajax listener="#{insuranceController.actionChangeFilter}"
+										update="insuranceTable"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="feeFilter" value="Loại phí"/>
+							<p:selectOneMenu id="feeFilter"
+									value="#{insuranceController.feeTypeFilter}">
+								<f:selectItem itemLabel="Tất cả" itemValue=""/>
+								<f:selectItem itemLabel="Theo ngày" itemValue="PER_DAY"/>
+								<f:selectItem itemLabel="Cả chuyến" itemValue="PER_TRIP"/>
+								<f:selectItem itemLabel="Theo năm" itemValue="ANNUAL"/>
+								<p:ajax listener="#{insuranceController.actionChangeFilter}"
+										update="insuranceTable"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="statusFilter" value="Hiệu lực"/>
+							<p:selectOneMenu id="statusFilter"
+									value="#{insuranceController.effectiveStatusFilter}">
+								<f:selectItem itemLabel="Tất cả" itemValue=""/>
+								<f:selectItem itemLabel="Đang hiệu lực" itemValue="ACTIVE"/>
+								<f:selectItem itemLabel="Sắp hiệu lực" itemValue="UPCOMING"/>
+								<f:selectItem itemLabel="Hết hạn" itemValue="EXPIRED"/>
+								<f:selectItem itemLabel="Đang ẩn" itemValue="HIDDEN"/>
+								<p:ajax listener="#{insuranceController.actionChangeFilter}"
+										update="insuranceTable"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="searchFilter" value="Tìm theo tên"/>
+							<p:inputText id="searchFilter"
+									value="#{insuranceController.searchText}">
+								<p:ajax event="keyup" delay="300"
+										listener="#{insuranceController.actionChangeFilter}"
+										update="insuranceTable"/>
+							</p:inputText>
+						</div>
+					</div>
+					<p:selectBooleanCheckbox value="#{insuranceController.includeHidden}"
+							itemLabel="Hiện cả mục đã ẩn">
+						<p:ajax listener="#{insuranceController.actionChangeFilter}"
+								update="insuranceTable"/>
+					</p:selectBooleanCheckbox>
+				</section>
+
+				<p:dataTable id="insuranceTable"
+						value="#{insuranceController.insuranceList}"
+						var="item" paginator="true" rows="20"
+						rowsPerPageTemplate="10,20,50"
+						sortMode="multiple"
+						emptyMessage="Không có gói bảo hiểm.">
+					<p:column headerText="Nhà cung cấp" sortBy="#{item.partnerId}">
+						<h:outputText value="#{insuranceController.partnerName(item)}"/>
+					</p:column>
+					<p:column headerText="Tên gói" sortBy="#{item.planName}">
+						<strong>#{item.planName}</strong>
+						<h:panelGroup rendered="#{insuranceController.expiringSoon(item)}">
+							<small class="text-danger">Sắp hết hiệu lực trong 30 ngày</small>
+						</h:panelGroup>
+					</p:column>
+					<p:column headerText="Loại phí" sortBy="#{item.feeType}">
+						#{item.feeType} #{insuranceController.feeLabel(item)}
+					</p:column>
+					<p:column headerText="Phí" sortBy="#{item.feeAmount}">
+						#{item.feeAmount}
+					</p:column>
+					<p:column headerText="Độ tuổi">
+						#{item.minAge}-#{item.maxAge}
+					</p:column>
+					<p:column headerText="Hiệu lực">
+						#{item.validFrom} - #{item.validTo}
+						<small>#{insuranceController.effectiveStatus(item)}</small>
+					</p:column>
+					<p:column headerText="Ưu tiên" sortBy="#{item.priority}">
+						#{item.priority}
+					</p:column>
+					<p:column headerText="Đơn đã dùng">
+						#{insuranceController.usageCount(item)}
+					</p:column>
+					<p:column headerText="Trạng thái">
+						#{item.isHidden ? 'Đang ẩn' : 'Đang hiện'}
+					</p:column>
+					<p:column headerText="Hành động" style="width:13rem">
+						<p:commandButton value="Sửa"
+								action="#{insuranceController.preEdit(item)}"
+								process="@this" update="editPanel"/>
+						<p:commandButton value="Nhân bản"
+								action="#{insuranceController.clone(item)}"
+								process="@this" update="insuranceTable editPanel alerts"/>
+						<p:toggleSwitch value="#{item.isHidden}">
+							<p:ajax listener="#{insuranceController.changeHidden(item)}"
+									update="insuranceTable alerts"/>
+						</p:toggleSwitch>
+					</p:column>
+				</p:dataTable>
+
+				<h:panelGroup id="editPanel" layout="block">
+					<ui:include src="/UI_DM_CNInsurance.xhtml"/>
+				</h:panelGroup>
+			</h:form>
+		</main>
+	</ui:define>
+</ui:composition>

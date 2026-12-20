@@ -7,10 +7,10 @@
 //  Copyright	:	An Travel and Events
 
 //--------------------------- EDIT ---------------------------//
-//  Editor		:
-//  Edit date	:
-//  Content		:
-//  ChangedSign	:
+//  Editor		:	Nhóm event
+//  Edit date	:	14/12/2026
+//  Content		:	Thêm deleteTask
+//  ChangedSign	:	@event
 package com.antravel.event.service;
 
 import com.antravel.entity.EventTask;
@@ -27,12 +27,19 @@ import java.util.List;
 public interface EventTaskService {
 
 	/**
-	 * Thêm mốc vào timeline
+	 * Thêm mốc vào timeline (mã công việc rỗng) hoặc sửa mốc chưa xong
 	 * @author Project Team
 	 * @param task Công việc
 	 * @return EventTask tương ứng
 	 */
 	EventTask addTask(EventTask task);
+
+	/**
+	 * Xóa mốc chưa bắt đầu khỏi timeline
+	 * @author Project Team
+	 * @param taskId Mã công việc
+	 */
+	void deleteTask(Integer taskId);
 
 	/**
 	 * Phân công nhân viên

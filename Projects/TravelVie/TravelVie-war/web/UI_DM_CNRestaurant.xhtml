@@ -1,0 +1,127 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<h:panelGroup rendered="#{restaurantController.showEdit}" layout="block">
+		<p:panelGrid columns="2" layout="grid">
+			<div class="booking-field">
+				<h:outputLabel for="restaurantName" value="Tên nhà hàng *"/>
+				<p:inputText id="restaurantName"
+						value="#{restaurantController.updateRestaurant.placeName}"
+						placeholder="Tên nhà hàng"/>
+			</div>
+			<div class="booking-field">
+				<h:outputLabel for="restaurantPartner" value="Đối tác *"/>
+				<p:selectOneMenu id="restaurantPartner"
+						value="#{restaurantController.updateRestaurant.partnerId}"
+						filter="true" filterMatchMode="contains">
+					<f:selectItem itemLabel="Chọn đối tác"
+							itemValue="#{null}" noSelectionOption="true"/>
+					<f:selectItems value="#{restaurantController.restaurantPartners}"
+							var="partner" itemLabel="#{partner.partnerName}"
+							itemValue="#{partner.partnerId}"/>
+				</p:selectOneMenu>
+			</div>
+			<div class="booking-field">
+				<h:outputLabel for="restaurantProvince" value="Tỉnh/thành *"/>
+				<p:inputText id="restaurantProvince"
+						value="#{restaurantController.updateRestaurant.province}"
+						placeholder="Ví dụ: Đà Nẵng"/>
+			</div>
+			<div class="booking-field">
+				<h:outputLabel for="restaurantCountry" value="Quốc gia"/>
+				<p:inputText id="restaurantCountry"
+						value="#{restaurantController.updateRestaurant.country}"
+						placeholder="Việt Nam"/>
+			</div>
+			<div class="booking-field">
+				<h:outputLabel for="restaurantAddress" value="Địa chỉ"/>
+				<p:inputTextarea id="restaurantAddress"
+						value="#{restaurantController.updateRestaurant.address}"
+						rows="2" maxlength="500"/>
+			</div>
+			<div class="booking-field">
+				<h:outputLabel for="restaurantCuisine" value="Loại ẩm thực *"/>
+				<p:selectOneMenu id="restaurantCuisine"
+						value="#{restaurantController.updateRestaurant.cuisineType}">
+					<f:selectItem itemLabel="Chọn loại ẩm thực"
+							itemValue="#{null}" noSelectionOption="true"/>
+					<f:selectItem itemLabel="Đặc sản địa phương" itemValue="LOCAL"/>
+					<f:selectItem itemLabel="Á" itemValue="ASIAN"/>
+					<f:selectItem itemLabel="Âu" itemValue="EUROPEAN"/>
+					<f:selectItem itemLabel="Chay" itemValue="VEGETARIAN"/>
+					<f:selectItem itemLabel="Buffet" itemValue="BUFFET"/>
+				</p:selectOneMenu>
+			</div>
+			<div class="booking-field">
+				<h:outputLabel for="restaurantCapacity" value="Sức chứa *"/>
+				<p:inputNumber id="restaurantCapacity"
+						value="#{restaurantController.updateRestaurant.capacity}"
+						decimalPlaces="0" minValue="1"/>
+				<small>Cảnh báo nếu nhỏ hơn số chỗ chuyến khi chọn ở lịch trình.</small>
+			</div>
+			<div class="booking-field">
+				<h:outputLabel for="restaurantPhone" value="Số điện thoại"/>
+				<p:inputText id="restaurantPhone"
+						value="#{restaurantController.updateRestaurant.phone}"
+						placeholder="0xxxxxxxxx"/>
+				<small>Định dạng Việt Nam: 10-11 chữ số, có thể bắt đầu +84.</small>
+			</div>
+			<div class="booking-field">
+				<h:outputLabel for="restaurantLatitude" value="Vĩ độ"/>
+				<p:inputNumber id="restaurantLatitude"
+						value="#{restaurantController.updateRestaurant.latitude}"
+						decimalPlaces="6" minValue="-90" maxValue="90"/>
+			</div>
+			<div class="booking-field">
+				<h:outputLabel for="restaurantLongitude" value="Kinh độ"/>
+				<p:inputNumber id="restaurantLongitude"
+						value="#{restaurantController.updateRestaurant.longitude}"
+						decimalPlaces="6" minValue="-180" maxValue="180"/>
+			</div>
+			<div class="booking-field">
+				<h:outputLabel for="mealPrice" value="Đơn giá suất thường"/>
+				<p:inputNumber id="mealPrice"
+						value="#{restaurantController.updateRestaurant.mealPrice}"
+						decimalPlaces="0" minValue="0"/>
+			</div>
+			<div class="booking-field">
+				<h:outputLabel for="vegPrice" value="Đơn giá suất chay"/>
+				<p:inputNumber id="vegPrice"
+						value="#{restaurantController.updateRestaurant.vegPrice}"
+						decimalPlaces="0" minValue="0"/>
+			</div>
+			<div class="booking-field">
+				<h:outputLabel for="restaurantPriority" value="Mức ưu tiên"/>
+				<p:spinner id="restaurantPriority"
+						value="#{restaurantController.updateRestaurant.priority}"
+						min="1" max="5"/>
+			</div>
+			<div class="booking-field">
+				<h:outputLabel for="restaurantHidden" value="Trạng thái"/>
+				<p:selectBooleanCheckbox id="restaurantHidden"
+						value="#{restaurantController.updateRestaurant.isHidden}"
+						itemLabel="Ẩn nhà hàng"/>
+				<h:panelGroup rendered="#{restaurantController.itineraryUsage gt 0 or restaurantController.eventUsage gt 0}">
+					<small>
+						Đang dùng trong #{restaurantController.itineraryUsage} lịch trình
+						và #{restaurantController.eventUsage} sự kiện.
+					</small>
+				</h:panelGroup>
+			</div>
+		</p:panelGrid>
+		<h:panelGroup rendered="#{restaurantController.coordinatesValid}">
+			<p class="booking-badge">
+				Tọa độ:
+				#{restaurantController.updateRestaurant.latitude},
+				#{restaurantController.updateRestaurant.longitude}
+			</p>
+		</h:panelGroup>
+		<p:commandButton value="Lưu"
+				action="#{restaurantController.save}"
+				process="@form"
+				update="restaurantTable editPanel alerts"/>
+	</h:panelGroup>
+</ui:composition>

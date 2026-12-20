@@ -1,0 +1,36 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<ui:define name="title">Thông báo khẩn cho đoàn</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/sos.css"/>
+	</ui:define>
+	<ui:define name="content">
+		<h2>Thông báo khẩn cho đoàn</h2>
+		<h:form id="noticeForm">
+			<p:messages id="alerts" closable="true"/>
+			<h:panelGroup layout="block" styleClass="sos-empty"
+					rendered="#{empty sosController.tripList}">
+				Bạn chưa có chuyến nào đang diễn ra.
+			</h:panelGroup>
+			<h:panelGroup layout="block" styleClass="sos-box"
+					rendered="#{not empty sosController.tripList}">
+				<p:selectOneMenu value="#{sosController.departureId}">
+					<f:selectItem itemLabel="Chọn chuyến đi" itemValue="#{null}"
+							noSelectionOption="true"/>
+					<f:selectItems value="#{sosController.tripList}" var="trip"
+							itemLabel="#{sosController.tripLabel(trip)}"
+							itemValue="#{trip.departureId}"/>
+				</p:selectOneMenu>
+				<p:inputTextarea value="#{sosController.noticeContent}" rows="4"
+						maxlength="1000" placeholder="Nội dung thông báo khẩn..."/>
+				<p:commandButton value="Gửi cho cả đoàn" styleClass="sos-send"
+						action="#{sosController.actionSendNotice}" update="@form"
+						onclick="return confirm('Gửi thông báo khẩn cho toàn đoàn?');"/>
+			</h:panelGroup>
+		</h:form>
+	</ui:define>
+</ui:composition>

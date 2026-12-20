@@ -17,24 +17,41 @@ import com.antravel.account.util.PasswordUtil;
 import com.antravel.common.AbstractService;
 import com.antravel.common.BusinessException;
 import com.antravel.common.IConstants;
+import com.antravel.entity.AuthToken;
 import com.antravel.entity.UserAccount;
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.PersistenceException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Base64;
 import java.util.List;
 
 /**
  * Cài đặt AccountService: đăng ký, đăng nhập, khóa tạm, đổi mật khẩu,
- * quản lý tài khoản. Các hàm Google, xác thực số điện thoại và quên mật
- * khẩu chưa cài đặt vì cần dịch vụ bên ngoài (Google, SMS, email).
+ * quản lý tài khoản, quên mật khẩu bằng OTP. Mã OTP gửi email qua
+ * AuthCodeSender; tài khoản số điện thoại do Admin xác minh và cấp mã.
  * @author Project Team
  */
 @Stateless
 public class AccountServiceImpl extends AbstractService
 		implements AccountService {
 
+	// Mã OTP quên mật khẩu hiệu lực 5 phút
+	private static final int OTP_MINUTES = 5;
+	// Phiếu đặt lại mật khẩu sau khi nhập đúng OTP
+	private static final int TICKET_MINUTES = 10;
+	// Yêu cầu của tài khoản số điện thoại chờ Admin xử lý
+	private static final int ADMIN_REQUEST_HOURS = 24;
+	// Dùng thay cho tokenHash để đánh dấu yêu cầu chờ Admin cấp mã
+	private static final String ADMIN_REQUEST_MARK = "ADMIN_REQUEST";
+	private static final int RESEND_SECONDS = 60;
+	private static final String MODULE_NAME = "ACCOUNT";
+	private static final SecureRandom RANDOM = new SecureRandom();
 	private static final int MIN_PASSWORD_LENGTH = 8;
 	private static final String PHONE_PATTERN = "^0\\d{9}$";
 	private static final String EMAIL_PATTERN =
@@ -46,6 +63,12 @@ public class AccountServiceImpl extends AbstractService
 
 	@EJB
 	private LoginAttemptBean loginAttemptBean;
+
+	@EJB
+	private AuditService auditService;
+
+	@EJB
+	private AuthCodeSender codeSender;
 
 
 	// Methods ---------------------------------------------------
@@ -139,12 +162,6 @@ public class AccountServiceImpl extends AbstractService
 	}
 
 	@Override
-	public void verifyPhone(Integer userId, String code) {
-		// Implementation go here
-		throw notImplemented();
-	}
-
-	@Override
 	public void changePassword(Integer userId, String oldPassword,
 			String newPassword) {
 		UserAccount user = require(UserAccount.class, userId,
@@ -157,15 +174,153 @@ public class AccountServiceImpl extends AbstractService
 	}
 
 	@Override
-	public void requestReset(String account) {
-		// Implementation go here
-		throw notImplemented();
+	public String requestReset(String account) {
+		String text = account == null ? "" : account.trim();
+		boolean byEmail = text.contains("@");
+		String key = normalizeAccount(text);
+		UserAccount user = null;
+
+		check(!text.isEmpty(), "Hãy nhập email hoặc số điện thoại.");
+		if (byEmail) {
+			check(key != null && key.matches(EMAIL_PATTERN),
+					"Email không hợp lệ.");
+		} else {
+			check(key != null && key.matches(PHONE_PATTERN),
+					"Số điện thoại phải gồm 10 số và bắt đầu bằng 0.");
+		}
+		user = findByAccount(key);
+		// Không báo tài khoản có tồn tại hay không để người lạ không dò được
+		if (user != null && IConstants.USER_ACTIVE.equals(user.getStatus())) {
+			if (byEmail) {
+				sendEmailOtp(user);
+			} else {
+				createAdminRequest(user);
+			}
+		}
+		return byEmail ? RESET_VIA_EMAIL : RESET_VIA_ADMIN;
+	}
+
+	/** Sai quá số lần quy định thì khóa tạm giống đăng nhập. */
+	@Override
+	public String verifyResetCode(String account, String code) {
+		String message = "Mã không đúng hoặc đã hết hạn.";
+		String key = normalizeAccount(account);
+		String input = code == null ? "" : code.trim();
+		UserAccount user = key == null ? null : findByAccount(key);
+		AuthToken token = null;
+		LocalDateTime lockedUntil = null;
+		byte[] raw = new byte[32];
+		String ticket = null;
+
+		check(user != null && IConstants.USER_ACTIVE.equals(user.getStatus()),
+				message);
+		lockedUntil = user.getLockedUntil();
+		if (lockedUntil != null && lockedUntil.isAfter(LocalDateTime.now())) {
+			throw new BusinessException("Bạn nhập sai quá nhiều lần. Thử lại "
+					+ "sau " + lockedUntil.format(TIME_FORMAT) + ".");
+		}
+		token = latestOtp(user.getUserId());
+		check(token != null
+				&& token.getExpiresAt().isAfter(LocalDateTime.now()), message);
+		if (!input.matches("\\d{6}") || !sameHash(token.getTokenHash(),
+				hash(otpKey(user.getUserId(), input)))) {
+			int left = loginAttemptBean.recordFailure(user.getUserId());
+
+			throw new BusinessException(left > 0
+					? "Mã không đúng. Còn " + left + " lần thử."
+					: "Bạn nhập sai quá nhiều lần, tạm khóa "
+					+ IConstants.LOCK_MINUTES + " phút.");
+		}
+		// Mỗi mã chỉ dùng một lần
+		token.setUsedAt(LocalDateTime.now());
+		RANDOM.nextBytes(raw);
+		ticket = Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
+		issueToken(user.getUserId(), IConstants.TOKEN_RESET_PASSWORD,
+				hash(ticketKey(ticket)), TICKET_MINUTES);
+		return ticket;
 	}
 
 	@Override
-	public void resetPassword(String token, String newPassword) {
-		// Implementation go here
-		throw notImplemented();
+	public void resetPassword(String ticket, String newPassword) {
+		String message = "Phiên đặt lại mật khẩu không hợp lệ hoặc đã hết "
+				+ "hạn. Hãy thực hiện lại từ đầu.";
+		AuthToken found = null;
+		UserAccount user = null;
+		List<AuthToken> tokenList = null;
+
+		check(ticket != null && !ticket.trim().isEmpty(), message);
+		checkPassword(newPassword);
+		tokenList = em.createQuery("SELECT t FROM AuthToken t "
+				+ "WHERE t.tokenHash = :hash AND t.purpose = :purpose",
+				AuthToken.class)
+				.setParameter("hash", hash(ticketKey(ticket.trim())))
+				.setParameter("purpose", IConstants.TOKEN_RESET_PASSWORD)
+				.getResultList();
+		found = tokenList.isEmpty() ? null : tokenList.get(0);
+		check(found != null && found.getUsedAt() == null
+				&& found.getExpiresAt().isAfter(LocalDateTime.now()),
+				message);
+		user = require(UserAccount.class, found.getUserId(),
+				"Không tìm thấy tài khoản.");
+		check(!IConstants.USER_LOCKED.equals(user.getStatus()),
+				"Tài khoản đã bị khóa. Hãy liên hệ quản trị viên.");
+		user.setPasswordHash(PasswordUtil.hashPassword(newPassword));
+		user.setFailedCount(0);
+		user.setLockedUntil(null);
+		found.setUsedAt(LocalDateTime.now());
+	}
+
+	@Override
+	public List<ResetRequest> findResetRequests(Integer adminId) {
+		List<ResetRequest> result = new java.util.ArrayList<ResetRequest>();
+		List<AuthToken> tokenList = null;
+
+		requireAdmin(adminId);
+		tokenList = em.createQuery("SELECT t FROM AuthToken t "
+				+ "WHERE t.purpose = :purpose AND t.tokenHash = :mark "
+				+ "AND t.usedAt IS NULL AND t.expiresAt > :now "
+				+ "ORDER BY t.expiresAt", AuthToken.class)
+				.setParameter("purpose", IConstants.TOKEN_RESET_PASSWORD)
+				.setParameter("mark", ADMIN_REQUEST_MARK)
+				.setParameter("now", LocalDateTime.now())
+				.getResultList();
+		for (AuthToken token : tokenList) {
+			UserAccount user = em.find(UserAccount.class, token.getUserId());
+
+			if (user != null) {
+				result.add(new ResetRequest(token.getTokenId(),
+						user.getUserId(), user.getFullName(), user.getPhone(),
+						token.getExpiresAt().minusHours(ADMIN_REQUEST_HOURS)));
+			}
+		}
+		return result;
+	}
+
+	@Override
+	public String grantReset(Integer adminId, Integer requestId) {
+		AuthToken token = null;
+		String code = String.format("%06d", RANDOM.nextInt(1000000));
+
+		requireAdmin(adminId);
+		token = requirePendingRequest(requestId);
+		token.setTokenHash(hash(otpKey(token.getUserId(), code)));
+		token.setExpiresAt(LocalDateTime.now().plusMinutes(OTP_MINUTES));
+		auditService.writeLog(adminId, MODULE_NAME,
+				IConstants.ACTION_UPDATE, String.valueOf(token.getUserId()),
+				null, "{\"event\":\"grantPasswordReset\"}");
+		return code;
+	}
+
+	@Override
+	public void rejectReset(Integer adminId, Integer requestId) {
+		AuthToken token = null;
+
+		requireAdmin(adminId);
+		token = requirePendingRequest(requestId);
+		token.setUsedAt(LocalDateTime.now());
+		auditService.writeLog(adminId, MODULE_NAME,
+				IConstants.ACTION_UPDATE, String.valueOf(token.getUserId()),
+				null, "{\"event\":\"rejectPasswordReset\"}");
 	}
 
 	@Override
@@ -223,6 +378,58 @@ public class AccountServiceImpl extends AbstractService
 		user.setAddress(staff.getAddress());
 		user.setPasswordHash(PasswordUtil.hashPassword(password));
 		saveNew(user);
+		auditService.writeLog(adminId, MODULE_NAME,
+				IConstants.ACTION_INSERT, String.valueOf(user.getUserId()),
+				null, toJson(user));
+		return user;
+	}
+
+	/** Sửa thông tin và vai trò; không đổi mật khẩu, không sửa admin/khách. */
+	@Override
+	public UserAccount updateStaff(Integer adminId, UserAccount staff) {
+		String email = normalizeAccount(staff.getEmail());
+		String phone = normalizePhone(staff.getPhone());
+		UserAccount user = null;
+		String oldJson = null;
+
+		requireAdmin(adminId);
+		user = require(UserAccount.class, staff.getUserId(),
+				"Không tìm thấy tài khoản.");
+		check(isStaffRole(user.getRoleName()),
+				"Chỉ sửa được tài khoản nhân viên.");
+		check(isStaffRole(staff.getRoleName()),
+				"Vai trò nhân viên không hợp lệ.");
+		check(staff.getFullName() != null
+				&& !staff.getFullName().trim().isEmpty()
+				&& staff.getFullName().trim().length() <= 100,
+				"Họ tên không được để trống và tối đa 100 ký tự.");
+		check(email != null || phone != null,
+				"Cần có email hoặc số điện thoại.");
+		check(email == null || email.matches(EMAIL_PATTERN),
+				"Email không hợp lệ.");
+		check(phone == null || phone.matches(PHONE_PATTERN),
+				"Số điện thoại phải gồm 10 số và bắt đầu bằng 0.");
+		check(email == null || !existsOther("email", email, user.getUserId()),
+				"Email đã được sử dụng.");
+		check(phone == null || !existsOther("phone", phone, user.getUserId()),
+				"Số điện thoại đã được sử dụng.");
+		oldJson = toJson(user);
+		user.setRoleName(staff.getRoleName());
+		user.setFullName(staff.getFullName().trim());
+		user.setEmail(email);
+		user.setPhone(phone);
+		user.setBirthDate(staff.getBirthDate());
+		user.setGender(staff.getGender());
+		user.setAddress(staff.getAddress());
+		try {
+			em.flush();
+		} catch (PersistenceException e) {
+			throw new BusinessException(
+					"Email hoặc số điện thoại đã được sử dụng.");
+		}
+		auditService.writeLog(adminId, MODULE_NAME,
+				IConstants.ACTION_UPDATE, String.valueOf(user.getUserId()),
+				oldJson, toJson(user));
 		return user;
 	}
 
@@ -233,11 +440,17 @@ public class AccountServiceImpl extends AbstractService
 				"Không tìm thấy tài khoản.");
 
 		requireAdmin(adminId);
+		String oldJson = null;
+
 		check(!adminId.equals(userId), "Không thể tự khóa tài khoản mình.");
+		oldJson = toJson(user);
 		user.setStatus(locked ? IConstants.USER_LOCKED
 				: IConstants.USER_ACTIVE);
 		user.setFailedCount(0);
 		user.setLockedUntil(null);
+		auditService.writeLog(adminId, MODULE_NAME,
+				IConstants.ACTION_UPDATE, String.valueOf(userId), oldJson,
+				toJson(user));
 	}
 
 	@Override
@@ -291,6 +504,156 @@ public class AccountServiceImpl extends AbstractService
 				|| IConstants.ROLE_TOUR_CREATOR.equals(roleName)
 				|| IConstants.ROLE_GUIDE.equals(roleName)
 				|| IConstants.ROLE_ACCOUNTANT.equals(roleName);
+	}
+
+	/** Tạo token mới và vô hiệu các token cũ chưa dùng cùng mục đích. */
+	private void issueToken(Integer userId, String purpose, String tokenHash,
+			int minutes) {
+		AuthToken token = new AuthToken();
+
+		em.createQuery("UPDATE AuthToken t SET t.usedAt = :now "
+				+ "WHERE t.userId = :userId AND t.purpose = :purpose "
+				+ "AND t.usedAt IS NULL")
+				.setParameter("now", LocalDateTime.now())
+				.setParameter("userId", userId)
+				.setParameter("purpose", purpose)
+				.executeUpdate();
+		token.setUserId(userId);
+		token.setPurpose(purpose);
+		token.setTokenHash(tokenHash);
+		token.setExpiresAt(LocalDateTime.now().plusMinutes(minutes));
+		em.persist(token);
+	}
+
+	/** Token mới nhất chưa dùng, null nếu không có. */
+	private AuthToken latestToken(Integer userId, String purpose) {
+		List<AuthToken> tokenList = em.createQuery("SELECT t FROM AuthToken t "
+				+ "WHERE t.userId = :userId AND t.purpose = :purpose "
+				+ "AND t.usedAt IS NULL ORDER BY t.expiresAt DESC",
+				AuthToken.class)
+				.setParameter("userId", userId)
+				.setParameter("purpose", purpose)
+				.setMaxResults(1)
+				.getResultList();
+
+		return tokenList.isEmpty() ? null : tokenList.get(0);
+	}
+
+	/** Mã OTP mới nhất chưa dùng (bỏ qua yêu cầu đang chờ Admin). */
+	private AuthToken latestOtp(Integer userId) {
+		List<AuthToken> tokenList = em.createQuery("SELECT t FROM AuthToken t "
+				+ "WHERE t.userId = :userId AND t.purpose = :purpose "
+				+ "AND t.usedAt IS NULL AND t.tokenHash <> :mark "
+				+ "ORDER BY t.expiresAt DESC", AuthToken.class)
+				.setParameter("userId", userId)
+				.setParameter("purpose", IConstants.TOKEN_RESET_PASSWORD)
+				.setParameter("mark", ADMIN_REQUEST_MARK)
+				.setMaxResults(1)
+				.getResultList();
+
+		return tokenList.isEmpty() ? null : tokenList.get(0);
+	}
+
+	/** Gửi OTP qua email; gửi lại chỉ được sau 1 phút (im lặng bỏ qua). */
+	private void sendEmailOtp(UserAccount user) {
+		AuthToken last = latestOtp(user.getUserId());
+		String code = String.format("%06d", RANDOM.nextInt(1000000));
+
+		if (user.getEmail() == null || (last != null
+				&& last.getExpiresAt().isAfter(LocalDateTime.now()
+				.plusMinutes(OTP_MINUTES).minusSeconds(RESEND_SECONDS)))) {
+			return;
+		}
+		issueToken(user.getUserId(), IConstants.TOKEN_RESET_PASSWORD,
+				hash(otpKey(user.getUserId(), code)), OTP_MINUTES);
+		codeSender.sendResetCode(user, code, OTP_MINUTES);
+	}
+
+	/** Tạo yêu cầu chờ Admin; đã có yêu cầu hoặc mã còn hạn thì không tạo thêm. */
+	private void createAdminRequest(UserAccount user) {
+		AuthToken last = latestToken(user.getUserId(),
+				IConstants.TOKEN_RESET_PASSWORD);
+
+		if (last != null && last.getExpiresAt().isAfter(LocalDateTime.now())) {
+			return;
+		}
+		issueToken(user.getUserId(), IConstants.TOKEN_RESET_PASSWORD,
+				ADMIN_REQUEST_MARK, ADMIN_REQUEST_HOURS * 60);
+	}
+
+	private AuthToken requirePendingRequest(Integer requestId) {
+		AuthToken token = require(AuthToken.class, requestId,
+				"Không tìm thấy yêu cầu.");
+
+		check(IConstants.TOKEN_RESET_PASSWORD.equals(token.getPurpose())
+				&& ADMIN_REQUEST_MARK.equals(token.getTokenHash())
+				&& token.getUsedAt() == null
+				&& token.getExpiresAt().isAfter(LocalDateTime.now()),
+				"Yêu cầu đã được xử lý hoặc đã hết hạn.");
+		return token;
+	}
+
+	// Tiền tố khác nhau để mã OTP và phiếu không bao giờ trùng giá trị bằm,
+	// tránh dùng OTP trực tiếp ở bước đặt mật khẩu mà bỏ qua giới hạn nhập sai
+	private String otpKey(Integer userId, String code) {
+		return "otp:" + userId + ":" + code;
+	}
+
+	private String ticketKey(String ticket) {
+		return "ticket:" + ticket;
+	}
+
+	private boolean sameHash(String stored, String input) {
+		return MessageDigest.isEqual(
+				stored.getBytes(StandardCharsets.UTF_8),
+				input.getBytes(StandardCharsets.UTF_8));
+	}
+
+	private String hash(String text) {
+		try {
+			byte[] digest = MessageDigest.getInstance("SHA-256")
+					.digest(text.getBytes(StandardCharsets.UTF_8));
+			StringBuilder hex = new StringBuilder();
+
+			for (byte item : digest) {
+				hex.append(String.format("%02x", item));
+			}
+			return hex.toString();
+		} catch (NoSuchAlgorithmException e) {
+			throw new IllegalStateException("Không bằm được mã", e);
+		}
+	}
+
+	private boolean existsOther(String field, String value, Integer userId) {
+		String jpql = "SELECT COUNT(u) FROM UserAccount u WHERE u." + field
+				+ " = :value AND u.userId <> :userId";
+
+		return em.createQuery(jpql, Long.class)
+				.setParameter("value", value)
+				.setParameter("userId", userId)
+				.getSingleResult() > 0;
+	}
+
+	/** JSON để ghi nhật ký; KHÔNG chứa mật khẩu. */
+	private String toJson(UserAccount user) {
+		return "{\"userId\":" + user.getUserId()
+				+ ",\"roleName\":" + quote(user.getRoleName())
+				+ ",\"fullName\":" + quote(user.getFullName())
+				+ ",\"email\":" + quote(user.getEmail())
+				+ ",\"phone\":" + quote(user.getPhone())
+				+ ",\"birthDate\":" + quote(user.getBirthDate())
+				+ ",\"gender\":" + quote(user.getGender())
+				+ ",\"address\":" + quote(user.getAddress())
+				+ ",\"status\":" + quote(user.getStatus()) + "}";
+	}
+
+	private String quote(Object value) {
+		if (value == null) {
+			return "null";
+		}
+		return "\"" + value.toString().replace("\\", "\\\\")
+				.replace("\"", "\\\"").replace("\n", "\\n")
+				.replace("\r", "\\r") + "\"";
 	}
 
 	private UserAccount findByAccount(String key) {

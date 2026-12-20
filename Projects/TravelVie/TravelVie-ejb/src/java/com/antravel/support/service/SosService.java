@@ -93,4 +93,12 @@ public interface SosService {
 	 * @return Danh sách SosAlert
 	 */
 	List<SosAlert> findAlerts(LocalDateTime fromTime, LocalDateTime toTime);
+
+	/**
+	 * Cảnh báo SOS gắn với một phòng chat
+	 * @author Project Team
+	 * @param requestId Mã phòng chat
+	 * @return SosAlert hoặc null
+	 */
+	SosAlert findAlertByRequest(Integer requestId);
 }

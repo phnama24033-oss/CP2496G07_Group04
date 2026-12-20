@@ -11,7 +11,7 @@
 			<p:messages id="alerts" closable="true"/>
 			<p:selectOneMenu value="#{staffController.filterRole}">
 				<f:selectItem itemLabel="Tất cả nhân viên" itemValue=""/>
-				<f:selectItem itemLabel="Điều hành" itemValue="OPERATOR"/>				
+				<f:selectItem itemLabel="Điều hành" itemValue="OPERATOR"/>
 				<f:selectItem itemLabel="Hướng dẫn viên" itemValue="GUIDE"/>
 				<f:selectItem itemLabel="Kế toán" itemValue="ACCOUNTANT"/>
 				<p:ajax listener="#{staffController.actionChangeFilter}"
@@ -27,7 +27,7 @@
 					<h:outputText value="#{item.fullName}"/>
 				</p:column>
 				<p:column headerText="Vai trò">
-					<h:outputText value="#{item.roleName eq 'OPERATOR' ? 'Điều hành'							
+					<h:outputText value="#{item.roleName eq 'OPERATOR' ? 'Điều hành'
 							: item.roleName eq 'GUIDE' ? 'Hướng dẫn viên'
 							: 'Kế toán'}"/>
 				</p:column>
@@ -41,10 +41,13 @@
 					<h:outputText value="#{staffController.isLocked(item) ? 'Đã khóa' : 'Hoạt động'}"/>
 				</p:column>
 				<p:column>
+					<p:commandButton value="Sửa"
+							action="#{staffController.preEditStaff(item)}"
+							process="@this" update=":staffForm:editPanel"/>
 					<p:commandButton
 							value="#{staffController.isLocked(item) ? 'Mở khóa' : 'Khóa'}"
 							action="#{staffController.actionChangeLock(item)}"
-							process="@this" update="staffTable alerts">
+							process="@this" update=":staffForm:staffTable :staffForm:alerts">
 						<p:confirm header="Xác nhận" message="Đổi trạng thái khóa của tài khoản này?"/>
 					</p:commandButton>
 				</p:column>

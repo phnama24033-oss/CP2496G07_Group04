@@ -1,0 +1,58 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<f:metadata>
+		<f:viewAction action="#{reportController.initializeRevenue}"
+				onPostback="false"/>
+	</f:metadata>
+	<ui:define name="title">Báo cáo doanh thu</ui:define>
+	<ui:define name="head"><h:outputStylesheet name="css/booking.css"/></ui:define>
+	<ui:define name="content">
+		<main class="booking-page">
+			<header class="booking-heading">
+				<div><p class="booking-eyebrow">KẾ TOÁN / QUẢN TRỊ</p><h1>Báo cáo doanh thu</h1></div>
+				<div>
+					<p:commandButton value="Excel" ajax="false"><p:dataExporter type="xls" target="revenueTourTable" fileName="BaoCaoDoanhThu_#{reportController.formatDateFile(reportController.fromDate)}_#{reportController.formatDateFile(reportController.toDate)}"/></p:commandButton>
+					<p:commandButton value="PDF" ajax="false"><p:dataExporter type="pdf" target="revenueTourTable" fileName="BaoCaoDoanhThu_#{reportController.formatDateFile(reportController.fromDate)}_#{reportController.formatDateFile(reportController.toDate)}"/></p:commandButton>
+					<p:commandButton value="CSV" action="#{reportController.exportCsv('REVENUE')}" ajax="false"/>
+				</div>
+			</header>
+			<h:form id="revenueReportForm">
+				<p:growl id="growl" showDetail="true" life="5000"><p:autoUpdate/></p:growl>
+				<p:messages id="messages" showDetail="true" closable="true"/>
+				<section class="booking-card history-filter-card">
+					<div class="post-check-filter-grid">
+						<div class="booking-field"><h:outputLabel for="from" value="Từ ngày"/><p:datePicker id="from" value="#{reportController.fromDate}" pattern="dd/MM/yyyy" showIcon="true"/></div>
+						<div class="booking-field"><h:outputLabel for="to" value="Đến ngày"/><p:datePicker id="to" value="#{reportController.toDate}" pattern="dd/MM/yyyy" showIcon="true"/></div>
+						<div class="booking-field"><h:outputLabel for="group" value="Nhóm theo"/><p:selectOneMenu id="group" value="#{reportController.groupBy}"><f:selectItem itemLabel="Ngày" itemValue="DAY"/><f:selectItem itemLabel="Tháng" itemValue="MONTH"/><f:selectItem itemLabel="Quý" itemValue="QUARTER"/></p:selectOneMenu></div>
+						<div class="booking-field"><h:outputLabel for="tour" value="Tour"/><p:selectOneMenu id="tour" value="#{reportController.tourId}"><f:selectItem itemLabel="Tất cả" itemValue="#{null}"/><f:selectItems value="#{reportController.tourOptions}" var="tour" itemLabel="#{tour.tourName}" itemValue="#{tour.tourId}"/></p:selectOneMenu></div>
+						<div class="booking-field"><h:outputLabel for="category" value="Danh mục"/><p:selectOneMenu id="category" value="#{reportController.categoryId}"><f:selectItem itemLabel="Tất cả" itemValue="#{null}"/><f:selectItems value="#{reportController.categoryOptions}" var="category" itemLabel="#{category.categoryName}" itemValue="#{category.categoryId}"/></p:selectOneMenu></div>
+						<p:commandButton value="Tải lại" icon="pi pi-refresh" action="#{reportController.loadRevenue}" process="@form" update="revenueCards revenuePeriod revenueTourTable revenueCategoryTable growl"/>
+					</div>
+				</section>
+				<h:panelGroup id="revenueCards" layout="block" rendered="#{not empty reportController.revenueReport}">
+					<section class="booking-card"><p:panelGrid columns="3" layout="grid">
+						<strong>Tổng doanh thu: #{reportController.formatMoney(reportController.revenueReport.totalRevenue)}</strong>
+						<strong>Doanh thu bảo hiểm: #{reportController.formatMoney(reportController.revenueReport.insuranceRevenue)}</strong>
+						<strong>Kỳ trước: #{reportController.formatMoney(reportController.revenueReport.previousRevenue)} (#{reportController.revenueReport.differencePercent}%)</strong>
+					</p:panelGrid></section>
+				</h:panelGroup>
+				<p:dataTable id="revenuePeriod" value="#{reportController.revenueReport.periodRows}" var="row" paginator="true" rows="20" emptyMessage="Không có dữ liệu trong khoảng thời gian đã chọn.">
+					<p:column headerText="Thời gian">#{row.label}</p:column>
+					<p:column headerText="Doanh thu">#{reportController.formatMoney(row.amount)}</p:column>
+				</p:dataTable>
+				<p:dataTable id="revenueTourTable" value="#{reportController.revenueReport.tourRows}" var="row" paginator="true" rows="20" emptyMessage="Không có dữ liệu trong khoảng thời gian đã chọn.">
+					<p:column headerText="Tour" exportHeader="Tour">#{row.label}</p:column>
+					<p:column headerText="Doanh thu" exportHeader="Doanh thu">#{reportController.formatMoney(row.amount)}</p:column>
+				</p:dataTable>
+				<p:dataTable id="revenueCategoryTable" value="#{reportController.revenueReport.categoryRows}" var="row" paginator="true" rows="20" emptyMessage="Không có dữ liệu trong khoảng thời gian đã chọn.">
+					<p:column headerText="Danh mục">#{row.label}</p:column>
+					<p:column headerText="Doanh thu">#{reportController.formatMoney(row.amount)}</p:column>
+				</p:dataTable>
+			</h:form>
+		</main>
+	</ui:define>
+</ui:composition>
