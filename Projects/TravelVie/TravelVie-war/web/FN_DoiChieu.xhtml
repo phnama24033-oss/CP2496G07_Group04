@@ -49,11 +49,7 @@
 										styleClass="secondary-button"/>
 							</div>
 							<p:fileUpload mode="advanced" auto="true"
-									allowTypes="/(\\.csv)$/"
-									sizeLimit="5242880"
 									accept=".csv"
-									invalidFileMessage="Vui lòng chọn file sao kê (.csv)."
-									invalidSizeMessage="File vượt quá 5 MB."
 									label="Chọn file CSV"
 									listener="#{cashController.handleStatementUpload}"
 									update="@form"/>

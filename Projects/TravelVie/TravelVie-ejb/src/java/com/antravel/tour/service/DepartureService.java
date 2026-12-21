@@ -77,4 +77,12 @@ public interface DepartureService {
 	 * @return Danh sách Departure
 	 */
 	List<Departure> findRunningTrips(Integer customerId);
+
+	/**
+	 * Các chuyến sắp khởi hành hoặc đang chạy khách đã xác nhận đặt.
+	 * @author Project Team
+	 * @param customerId Mã khách hàng
+	 * @return Danh sách chuyến được phép chia sẻ
+	 */
+	List<Departure> findConfirmedDepartures(Integer customerId);
 }

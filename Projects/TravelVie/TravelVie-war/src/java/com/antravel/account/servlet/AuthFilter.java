@@ -39,7 +39,8 @@ public class AuthFilter implements Filter {
 	private static final Set<String> PUBLIC_PATH_SET = Set.of(
 			"/", "/index.xhtml", "/AC_Login.xhtml", "/AC_Register.xhtml",
 			"/AC_ForgotPassword.xhtml", "/AC_ResetOtp.xhtml",
-			"/AC_ResetPassword.xhtml", "/auth/google", "/payment/callback");
+			"/AC_ResetPassword.xhtml", "/auth/google", "/payment/callback",
+			"/TR_TheoDoiCongKhai.xhtml");
 	private static final String RESOURCE_PATH = "/jakarta.faces.resource/";
 
 
@@ -56,6 +57,12 @@ public class AuthFilter implements Filter {
 		boolean loggedIn = session != null
 				&& session.getAttribute("userId") != null;
 
+		if ("/TR_TheoDoiCongKhai.xhtml".equals(path)) {
+			response.setHeader("Cache-Control", "no-store");
+			response.setHeader("Pragma", "no-cache");
+			response.setHeader("Referrer-Policy", "no-referrer");
+			response.setHeader("X-Robots-Tag", "noindex, nofollow");
+		}
 		if (PUBLIC_PATH_SET.contains(path)
 				|| path.startsWith(RESOURCE_PATH)
 				|| path.startsWith("/resources/")) {

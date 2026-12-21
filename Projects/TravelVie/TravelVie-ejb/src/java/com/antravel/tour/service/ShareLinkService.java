@@ -14,7 +14,10 @@
 package com.antravel.tour.service;
 
 import com.antravel.entity.Departure;
+import com.antravel.entity.Notification;
 import com.antravel.entity.ShareLink;
+import com.antravel.entity.StopCheckin;
+import com.antravel.entity.TripLocation;
 import jakarta.ejb.Local;
 import java.util.List;
 
@@ -63,4 +66,28 @@ public interface ShareLinkService {
 	 * @return Departure tương ứng
 	 */
 	Departure findByCode(String secretCode);
+
+	/**
+	 * Tải đường GPS khi mã bảo mật còn hiệu lực.
+	 * @author Project Team
+	 * @param secretCode Mã bảo mật
+	 * @return Danh sách vị trí theo thời gian
+	 */
+	List<TripLocation> findTrackByCode(String secretCode);
+
+	/**
+	 * Tải tiến độ điểm dừng khi mã bảo mật còn hiệu lực.
+	 * @author Project Team
+	 * @param secretCode Mã bảo mật
+	 * @return Danh sách check-in
+	 */
+	List<StopCheckin> findCheckinsByCode(String secretCode);
+
+	/**
+	 * Tải thông báo chuyến khi mã bảo mật còn hiệu lực.
+	 * @author Project Team
+	 * @param secretCode Mã bảo mật
+	 * @return Danh sách thông báo mới nhất
+	 */
+	List<Notification> findNotificationsByCode(String secretCode);
 }

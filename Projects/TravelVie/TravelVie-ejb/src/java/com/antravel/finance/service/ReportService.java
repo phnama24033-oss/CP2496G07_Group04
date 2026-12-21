@@ -13,6 +13,8 @@
 //  ChangedSign	:
 package com.antravel.finance.service;
 
+import com.antravel.entity.DmCategory;
+import com.antravel.entity.Tour;
 import jakarta.ejb.Local;
 import java.time.LocalDate;
 import java.math.BigDecimal;
@@ -27,6 +29,12 @@ import java.util.List;
  */
 @Local
 public interface ReportService {
+
+	List<Tour> findTourOptions();
+
+	List<Tour> findToursByCreator(Integer creatorId);
+
+	List<DmCategory> findCategoryOptions();
 
 	/**
 	 * Báo cáo doanh thu

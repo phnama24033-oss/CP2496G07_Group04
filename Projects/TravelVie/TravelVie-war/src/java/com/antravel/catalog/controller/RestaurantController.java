@@ -11,8 +11,6 @@ import jakarta.annotation.PostConstruct;
 import jakarta.ejb.EJB;
 import jakarta.faces.view.ViewScoped;
 import jakarta.inject.Named;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -27,9 +25,6 @@ public class RestaurantController extends BaseController
 
 	@EJB
 	private PlaceService placeService;
-
-	@PersistenceContext(unitName = "AnTravelPU")
-	private EntityManager em;
 
 	private List<DmPlace> restaurantList = new ArrayList<>();
 	private DmPlace updateRestaurant = new DmPlace();
@@ -160,15 +155,7 @@ public class RestaurantController extends BaseController
 	}
 
 	public List<String> getProvinceOptions() {
-		return em.createQuery(
-				"SELECT DISTINCT p.province FROM DmPlace p "
-				+ "WHERE p.placeType = :placeType "
-				+ "AND p.province IS NOT NULL "
-				+ "ORDER BY p.province",
-				String.class)
-				.setParameter("placeType",
-						IConstants.PLACE_RESTAURANT)
-				.getResultList();
+		return placeService.findRestaurantProvinces();
 	}
 	public String partnerName(DmPlace place) {
 		if (place == null || place.getPartnerId() == null) {

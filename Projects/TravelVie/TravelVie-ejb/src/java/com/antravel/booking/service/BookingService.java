@@ -33,6 +33,13 @@ import java.util.List;
 public interface BookingService {
 
 	/**
+	 * Kiểm tra tour có đơn giữ chỗ, chờ xử lý hoặc đã xác nhận hay không.
+	 * @param tourId Mã tour
+	 * @return true nếu có ít nhất một đơn còn hiệu lực
+	 */
+	boolean hasActiveBookingsForTour(Integer tourId);
+
+	/**
 	 * Đặt tour và giữ chỗ theo chuyến đã chọn, khóa dòng chuyến chống bán lố.
 	 * @author Project Team
 	 * @param source Nguồn tạo đơn
@@ -329,6 +336,22 @@ public interface BookingService {
 
 	BookingView.DepartureSummary findOperatorDepartureSummary(
 			Integer departureId, Integer operatorId);
+
+	/**
+	 * Tóm tắt chỗ của chuyến thuộc tour do người tạo sở hữu.
+	 * @param departureId Mã chuyến
+	 * @param creatorId Mã người tạo tour
+	 * @return Tóm tắt chuyến và số chỗ
+	 */
+	BookingView.DepartureSummary findTourCreatorDepartureSummary(
+			Integer departureId, Integer creatorId);
+
+	/**
+	 * Số chỗ còn để module chuyến khởi hành xác thực sức chứa.
+	 * @param departureId Mã chuyến
+	 * @return Số chỗ còn
+	 */
+	int countFreeSeatsForDeparture(Integer departureId);
 
 	List<BookingView.DepartureBookingRow> findByDeparture(
 			Integer departureId, String status, String searchText,

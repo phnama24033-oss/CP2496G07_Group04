@@ -125,6 +125,21 @@ public final class RoleAccess {
 		rule("/EV_", ADMIN, OPERATOR);
 		rule("/UI_EV_", ADMIN, OPERATOR);
 
+		rule("/TR_DSTour", ADMIN, OPERATOR, CREATOR);
+		rule("/UI_TR_CNTour", OPERATOR, CREATOR);
+		rule("/TR_TimTour", CUSTOMER);
+		rule("/TR_ChiTietTour", CUSTOMER);
+		rule("/TR_DSChuyen", OPERATOR, CREATOR);
+		rule("/UI_TR_CNChuyen", OPERATOR, CREATOR);
+		rule("/TR_PhanCongNhanSu", OPERATOR, CREATOR);
+		rule("/TR_LichCaNhan", GUIDE);
+		rule("/TR_ThucHienTour", GUIDE);
+		rule("/TR_ChuyenDangChay", OPERATOR, CREATOR);
+		rule("/TR_TheoDoiTour", CUSTOMER);
+		rule("/TR_QuanLyLink", CUSTOMER);
+		rule("/TR_TheoDoiCongKhai", ALL_ROLES.toArray(new String[0]));
+		rule("/tour-image", ALL_ROLES.toArray(new String[0]));
+
 		// Module khác: thêm rule("/TiềnTố", VAI_TRÒ...) tại đây ----
 	}
 

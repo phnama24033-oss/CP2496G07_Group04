@@ -5,11 +5,24 @@
                 xmlns:ui="jakarta.faces.facelets"
                 xmlns:p="http://primefaces.org/ui">
     <ui:define name="title">Khách sạn và địa điểm</ui:define>
+    <ui:define name="head">
+        <h:outputStylesheet name="css/tour.css"/>
+    </ui:define>
     <ui:define name="content">
+        <main class="tour-page">
         <h:form id="mainForm">
             <p:growl id="alerts" showDetail="true" life="3000"/>
 
-            <div style="margin-bottom: 12px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+            <header class="tour-hero">
+                <div>
+                    <p class="tour-eyebrow">DANH MỤC TOUR</p>
+                    <h1>Kho địa điểm</h1>
+                    <p class="tour-subtitle">Quản lý địa điểm tham quan, lưu trú, nhà hàng và địa điểm tổ chức.</p>
+                </div>
+                <i class="pi pi-map-marker tour-hero-mark" aria-hidden="true"/>
+            </header>
+
+            <section class="tour-filter-card place-filter-toolbar">
                 <p:selectBooleanCheckbox value="#{placeController.showHidden}"
                                          itemLabel="Hiện cả mục đã ẩn"
                                          rendered="#{roleBean.hasRole('ADMIN')}">
@@ -35,14 +48,16 @@
                                  process="@this"
                                  update=":mainForm:edit"
                                  action="#{placeController.preAdd}"
-                                 rendered="#{roleBean.hasRole('ADMIN')}"/>
-            </div>
+                                 rendered="#{roleBean.hasRole('ADMIN')}"
+                                 styleClass="tour-primary-button"/>
+            </section>
 
             <h:panelGroup id="edit" layout="block" style="margin-bottom: 16px;"
                           rendered="#{roleBean.hasRole('ADMIN')}">
                 <p:panel header="#{placeController.current.placeId == null ? 'Thêm mới địa điểm / khách sạn' : 'Cập nhật địa điểm / khách sạn'}"
-                         rendered="#{placeController.showEdit}">
-                    <p:panelGrid columns="2" styleClass="ui-noborder">
+                         rendered="#{placeController.showEdit}"
+                         styleClass="place-edit-panel">
+                    <p:panelGrid columns="2" styleClass="ui-noborder place-edit-grid">
                         <p:outputLabel value="Loại *"/>
                         <p:selectOneMenu value="#{placeController.current.placeType}">
                             <f:selectItem itemLabel="-- Chọn --" itemValue="#{null}"/>
@@ -109,6 +124,7 @@
                          rows="10"
                          scrollable="true"
                          tableStyle="min-width: 1150px;"
+                         styleClass="place-table"
                          emptyMessage="Chưa có dữ liệu địa điểm.">
                 <p:column headerText="Tên" style="width: 180px;">
                     <h:outputText value="#{item.placeName}"/>
@@ -171,5 +187,6 @@
                 <p:commandButton value="Đồng ý" type="button" styleClass="ui-confirmdialog-yes ui-button-danger"/>
             </p:confirmDialog>
         </h:form>
+        </main>
     </ui:define>
 </ui:composition>

@@ -1,10 +1,23 @@
 <ui:composition
-	xmlns="http://www.w3.org/1999/xhtml"
-	xmlns:ui="jakarta.faces.facelets"
-	xmlns:p="http://primefaces.org/ui">
-	<p:submenu label="Danh mục"
-			rendered="#{roleBean.hasRole('ADMIN,OPERATOR,TOUR_CREATOR')}">
-		<p:menuitem value="Danh mục tour" outcome="/DM_DSCategory"
-				rendered="#{roleBean.canAccess('/DM_DSCategory.xhtml')}"/>
+    xmlns="http://www.w3.org/1999/xhtml"
+    xmlns:ui="jakarta.faces.facelets"
+    xmlns:p="http://primefaces.org/ui">
+    <p:submenu label="Danh mục"
+               rendered="#{roleBean.hasRole('ADMIN,OPERATOR,TOUR_CREATOR')}">
+        <p:menuitem value="Danh mục tour" outcome="/DM_DSCategory"
+                    rendered="#{roleBean.canAccess('/DM_DSCategory.xhtml')}"/>
+        <!-- Danh mục đối tác, phương tiện, khách sạn và địa điểm-Loan --> 
+        <p:menuitem value="Đối tác" outcome="/DM_DSPartner"
+                    rendered="#{roleBean.canAccess('/DM_DSPartner.xhtml')}"/>
+        <p:menuitem value="Phương tiện" outcome="/DM_DSVehicle"
+                    rendered="#{roleBean.canAccess('/DM_DSVehicle.xhtml')}"/>
+        <p:menuitem value="Khách sạn và địa điểm" outcome="/DM_DSPlace"
+                    rendered="#{roleBean.canAccess('/DM_DSPlace.xhtml')}"/>
+		<p:menuitem value="Bảo hiểm du lịch"
+				outcome="/DM_DSInsurance"
+				rendered="#{roleBean.canAccess('/DM_DSInsurance.xhtml')}"/>
+		<p:menuitem value="Nhà hàng"
+				outcome="/DM_DSRestaurant"
+				rendered="#{roleBean.canAccess('/DM_DSRestaurant.xhtml')}"/>
 	</p:submenu>
 </ui:composition>

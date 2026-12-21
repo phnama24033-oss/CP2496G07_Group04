@@ -1,0 +1,165 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<f:metadata>
+		<f:viewAction action="#{shareLinkController.initializeLinks}"
+				onPostback="false"/>
+	</f:metadata>
+	<ui:define name="title">Chia sẻ hành trình</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/tour.css"/>
+	</ui:define>
+	<ui:define name="content">
+		<main class="tour-page">
+			<h:form id="shareForm">
+				<p:growl id="growl" showDetail="true" life="5000">
+					<p:autoUpdate/>
+				</p:growl>
+				<header class="tour-hero">
+					<div>
+						<p class="tour-eyebrow">CHIA SẺ AN TOÀN</p>
+						<h1>Link theo dõi chuyến đi</h1>
+						<p class="tour-subtitle">
+							Tạo link riêng có thời hạn, xem danh sách và thu hồi bất cứ lúc nào.
+						</p>
+					</div>
+				</header>
+
+				<section class="tour-filter-card">
+					<div class="tour-filter-grid">
+						<div class="tour-field">
+							<h:outputLabel for="departure" value="Chuyến đã đặt"/>
+							<p:selectOneMenu id="departure"
+									value="#{shareLinkController.selectedDepartureId}"
+									disabled="#{empty shareLinkController.confirmedDepartures}">
+								<f:selectItems value="#{shareLinkController.confirmedDepartures}"
+										var="item"
+										itemValue="#{item.departureId}"
+										itemLabel="#{item.label}"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="tour-field">
+							<h:outputLabel for="recipient" value="Người nhận"/>
+							<p:inputText id="recipient"
+									value="#{shareLinkController.recipientLabel}"
+									maxlength="100"
+									placeholder="Ví dụ: Gia đình"/>
+						</div>
+						<div class="tour-field">
+							<h:outputLabel for="validHours" value="Thời hạn"/>
+							<p:selectOneMenu id="validHours"
+									value="#{shareLinkController.validHours}">
+								<f:selectItems value="#{shareLinkController.availableHours}"
+										var="hours"
+										itemValue="#{hours}"
+										itemLabel="#{hours} giờ"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="tour-field roster-action">
+							<p:commandButton value="Tạo link bảo mật"
+									icon="pi pi-link"
+									process="@form"
+									update="createdLink linkTable growl"
+									action="#{shareLinkController.actionCreateLink}"
+									disabled="#{empty shareLinkController.confirmedDepartures}"
+									styleClass="tour-primary-button"/>
+						</div>
+					</div>
+					<p class="tour-muted roster-hint">
+						Link có thời hạn từ 1 giờ đến tối đa 30 ngày. Người nhận không cần đăng nhập.
+					</p>
+					<h:panelGroup id="createdLink" layout="block"
+							styleClass="field-created-link"
+							rendered="#{not empty shareLinkController.createdPath}">
+						<label for="shareUrl">Link vừa tạo</label>
+						<div class="field-share-link-row">
+							<p:inputText id="shareUrl"
+									value="#{shareLinkController.createdPath}"
+									readonly="true"/>
+							<p:commandButton type="button" value="Sao chép"
+									icon="pi pi-copy"
+									onclick="copyTourShareLink();"/>
+							<h:outputLink value="#{shareLinkController.createdPath}"
+									target="_blank" rel="noopener">
+								Mở trang theo dõi
+							</h:outputLink>
+						</div>
+					</h:panelGroup>
+				</section>
+
+				<section class="tour-content-card">
+					<div class="tour-results-heading">
+						<div>
+							<h2>Link đã tạo</h2>
+							<p>Thu hồi có hiệu lực ngay ở lần truy cập tiếp theo.</p>
+						</div>
+					</div>
+					<h:panelGroup id="linkTable" layout="block">
+						<p:dataTable value="#{shareLinkController.links}" var="link"
+								paginator="true" rows="10"
+								emptyMessage="Bạn chưa tạo link theo dõi nào.">
+							<p:column headerText="Người nhận">
+								<strong>#{link.recipientLabel}</strong>
+							</p:column>
+							<p:column headerText="Hiệu lực đến">
+								#{shareLinkController.formatDateTime(link.expiresAt)}
+							</p:column>
+							<p:column headerText="Trạng thái">
+								<span class="tour-type-badge">
+									#{shareLinkController.linkStatus(link)}
+								</span>
+							</p:column>
+							<p:column headerText="Thao tác" style="width: 150px;">
+								<p:commandButton value="Thu hồi"
+										icon="pi pi-ban"
+										process="@this"
+										update="linkTable growl"
+										action="#{shareLinkController.actionRevoke(link)}"
+										rendered="#{shareLinkController.canRevoke(link)}">
+									<p:confirm header="Xác nhận"
+											message="Thu hồi link này ngay?"
+											icon="pi pi-exclamation-triangle"/>
+								</p:commandButton>
+							</p:column>
+						</p:dataTable>
+					</h:panelGroup>
+				</section>
+
+				<p:confirmDialog global="true" showEffect="fade"
+						hideEffect="fade" responsive="true" width="380">
+					<p:commandButton value="Hủy" type="button"
+							styleClass="ui-confirmdialog-no ui-button-flat"/>
+					<p:commandButton value="Thu hồi" type="button"
+							styleClass="ui-confirmdialog-yes ui-button-danger"/>
+				</p:confirmDialog>
+			</h:form>
+			<h:outputScript target="body">
+				function copyTourShareLink() {
+					var input = document.getElementById("shareForm:shareUrl");
+					if (!input) {
+						return;
+					}
+					var fullUrl = input.value.indexOf(window.location.origin) === 0
+							? input.value : window.location.origin + input.value;
+					function fallbackCopy() {
+						input.value = fullUrl;
+						input.select();
+						document.execCommand("copy");
+					}
+					if (navigator.clipboard) {
+						navigator.clipboard.writeText(fullUrl).then(function() {
+							window.alert("Đã sao chép link theo dõi.");
+						}).catch(function() {
+							fallbackCopy();
+						});
+					} else {
+						fallbackCopy();
+					}
+				}
+			</h:outputScript>
+		</main>
+	</ui:define>
+</ui:composition>

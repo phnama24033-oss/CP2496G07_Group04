@@ -68,6 +68,26 @@ public class NoticeServiceImpl extends AbstractService
 	}
 
 	@Override
+	public List<Notification> findDepartureNotifications(Integer departureId,
+			Integer userId, int limit) {
+		check(departureId != null && userId != null,
+				"Thông tin chuyến hoặc tài khoản không hợp lệ.");
+		check(limit >= 1 && limit <= 100,
+				"Số lượng thông báo phải từ 1 đến 100.");
+		check(bookingService.hasConfirmedBooking(userId, departureId),
+				"Bạn không có quyền xem thông báo của chuyến này.");
+		return em.createQuery("SELECT n FROM Notification n "
+				+ "WHERE n.departureId = :departureId "
+				+ "AND n.userId = :userId "
+				+ "ORDER BY n.createdAt DESC, n.notificationId DESC",
+				Notification.class)
+				.setParameter("departureId", departureId)
+				.setParameter("userId", userId)
+				.setMaxResults(limit)
+				.getResultList();
+	}
+
+	@Override
 	public long countUnread(Integer userId) {
 		// Implementation go here
 		throw notImplemented();

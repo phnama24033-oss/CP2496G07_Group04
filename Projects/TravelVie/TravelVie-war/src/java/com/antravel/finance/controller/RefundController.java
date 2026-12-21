@@ -12,8 +12,6 @@ import jakarta.ejb.EJB;
 import jakarta.faces.context.FacesContext;
 import jakarta.faces.view.ViewScoped;
 import jakarta.inject.Named;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import java.io.IOException;
 import java.io.Serializable;
 import java.math.BigDecimal;
@@ -38,9 +36,6 @@ public class RefundController extends BaseController
 
 	@EJB
 	private RefundService refundService;
-
-	@PersistenceContext(unitName = "AnTravelPU")
-	private EntityManager em;
 
 	private List<CashEntry> pending = new ArrayList<>();
 	private List<CashEntry> paid = new ArrayList<>();
@@ -163,7 +158,7 @@ public class RefundController extends BaseController
 			return booking.getContactName();
 	 }
 	 UserAccount customer = booking.getCustomerId() == null ? null
-				: em.find(UserAccount.class, booking.getCustomerId());
+				: refundService.findCustomer(booking.getCustomerId());
 	 return customer == null ? "-" : customer.getFullName();
 	}
 
@@ -176,7 +171,7 @@ public class RefundController extends BaseController
 	 if (booking == null || booking.getCustomerId() == null) {
 			return "-";
 	 }
-	 UserAccount customer = em.find(UserAccount.class,
+	 UserAccount customer = refundService.findCustomer(
 				booking.getCustomerId());
 	 return customer == null || customer.getPhone() == null
 				? "-" : customer.getPhone();
@@ -186,7 +181,7 @@ public class RefundController extends BaseController
 		if (entry == null || entry.getBookingId() == null) {
 			return null;
 	 }
-	 return em.find(Booking.class, entry.getBookingId());
+	 return refundService.findBooking(entry.getBookingId());
 	}
 
 	public long getAgeDays(CashEntry entry) {

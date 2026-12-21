@@ -130,6 +130,19 @@ public class PlaceServiceImpl extends AbstractCatalogImpl<DmPlace>
 	}
 
 	@Override
+	public List<String> findRestaurantProvinces() {
+		return em.createQuery(
+				"SELECT DISTINCT p.province FROM DmPlace p "
+				+ "WHERE p.placeType = :placeType "
+				+ "AND p.province IS NOT NULL "
+				+ "ORDER BY p.province",
+				String.class)
+				.setParameter("placeType",
+						IConstants.PLACE_RESTAURANT)
+				.getResultList();
+	}
+
+	@Override
 	public DmPlace saveRestaurant(Integer adminId, DmPlace restaurant) {
 		requireAdmin(adminId);
 		check(restaurant != null,

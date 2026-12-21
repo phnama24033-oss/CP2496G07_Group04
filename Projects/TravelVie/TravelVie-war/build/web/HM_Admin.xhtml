@@ -1,52 +1,73 @@
 <ui:composition template="/WEB-INF/templates/layout.xhtml"
-	xmlns="http://www.w3.org/1999/xhtml"
-	xmlns:h="jakarta.faces.html"
-	xmlns:f="jakarta.faces.core"
-	xmlns:ui="jakarta.faces.facelets"
-	xmlns:p="http://primefaces.org/ui">
-	<ui:define name="title">Trang quản trị</ui:define>
-	<ui:define name="content">
-		<div class="home-hero">
-			<h2>Xin chào, <h:outputText value="#{roleBean.fullName}"/></h2>
-			<p>Toàn quyền quản lý hệ thống, tài khoản, danh mục và báo cáo.</p>
-			<span class="home-role">Quản trị viên</span>
-		</div>
-		<div class="home-grid">
-			<div class="home-card">
-				<h3>Tài khoản &amp; nhân viên</h3>
-				<p>Tạo, khóa, phân vai trò tài khoản.</p>
-				<h:link value="Mở trang" outcome="/AC_DSStaff"/>
-			</div>
-			<div class="home-card">
-				<h3>Yêu cầu đặt lại mật khẩu</h3>
-				<p>Cấp mã cho khách đăng nhập bằng số điện thoại.</p>
-				<h:link value="Mở trang" outcome="/AC_DSResetRequest"/>
-			</div>
-			<div class="home-card">
-				<h3>Nhật ký hệ thống</h3>
-				<p>Theo dõi thay đổi dữ liệu.</p>
-				<h:link value="Mở trang" outcome="/AC_DSAudit"/>
-			</div>
-			<div class="home-card">
-				<h3>Danh mục tour</h3>
-				<p>Quản lý danh mục tour.</p>
-				<h:link value="Mở trang" outcome="/DM_DSCategory"/>
-			</div>
-			<div class="home-card">
-				<h3>Tour &amp; lịch khởi hành</h3>
-				<p>Duyệt tour, theo dõi các chuyến.</p>
-				<span class="soon">Đang phát triển</span>
-			</div>
-			<div class="home-card">
-				<h3>Tài chính &amp; báo cáo</h3>
-				<p>Doanh thu, công nợ, thuế.</p>
-				<span class="soon">Đang phát triển</span>
-			</div>
-			<div class="home-card">
-				<h3>Nội dung</h3>
-				<p>Duyệt bài viết, đánh giá, bình luận.</p>
-				<span class="soon">Đang phát triển</span>
-			</div>
-		</div>
-	</ui:define>
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="http://primefaces.org/ui">
+    <ui:define name="title">Trang quản trị</ui:define>
+    <ui:define name="content">
+        <div class="home-hero">
+            <h2>Xin chào, <h:outputText value="#{roleBean.fullName}"/></h2>
+            <p>Toàn quyền quản lý hệ thống, tài khoản, danh mục và báo cáo.</p>
+            <span class="home-role">Quản trị viên</span>
+        </div>
+        <div class="home-grid">
+            <div class="home-card">
+                <h3>Tài khoản &amp; nhân viên</h3>
+                <p>Tạo, khóa, phân vai trò tài khoản.</p>
+                <h:link value="Mở trang" outcome="/AC_DSStaff"/>
+            </div>
+            <div class="home-card">
+                <h3>Yêu cầu đặt lại mật khẩu</h3>
+                <p>Cấp mã cho khách đăng nhập bằng số điện thoại.</p>
+                <h:link value="Mở trang" outcome="/AC_DSResetRequest"/>
+            </div>
+            <div class="home-card">
+                <h3>Nhật ký hệ thống</h3>
+                <p>Theo dõi thay đổi dữ liệu.</p>
+                <h:link value="Mở trang" outcome="/AC_DSAudit"/>
+            </div>
+            <div class="home-card">
+                <h3>Danh mục tour</h3>
+                <p>Quản lý danh mục tour.</p>
+                <h:link value="Mở trang" outcome="/DM_DSCategory"/>
+            </div>
+            <!-- Loan đã thêm đối tác, phương tiện, khách sạn và địa điểm -->
+            <div class="home-card">
+                <h3>Đối tác</h3>
+                <p>Nhà xe, khách sạn, khu du lịch.</p>
+                <h:link value="Mở trang" outcome="/DM_DSPartner"/>
+            </div>
+            <div class="home-card">
+                <h3>Phương tiện</h3>
+                <p>Xe, biển số, số ghế.</p>
+                <h:link value="Mở trang" outcome="/DM_DSVehicle"/>
+            </div>
+            <div class="home-card">
+                <h3>Khách sạn và địa điểm</h3>
+                <p>Lưu trú, tham quan, sự kiện.</p>
+                <h:link value="Mở trang" outcome="/DM_DSPlace"/>
+            </div>
+            <div class="home-card">
+                <h3>Tour &amp; lịch khởi hành</h3>
+                <p>Duyệt tour, theo dõi các chuyến.</p>
+                <span class="soon">Đang phát triển</span>
+            </div>
+            <div class="home-card">
+                <h3>Tài chính &amp; báo cáo</h3>
+                <p>Doanh thu, công nợ, thuế.</p>
+                <span class="soon">Đang phát triển</span>
+            </div>
+            <div class="home-card">
+                <h3>Biểu mẫu</h3>
+                <p>Mẫu hợp đồng và email tự động.</p>
+                <h:link value="Mở trang" outcome="/DC_DSTemplate"/>
+            </div>
+            <div class="home-card">
+                <h3>Nội dung</h3>
+                <p>Duyệt bài viết, đánh giá, bình luận.</p>
+                <span class="soon">Đang phát triển</span>
+            </div>
+        </div>
+    </ui:define>
 </ui:composition>

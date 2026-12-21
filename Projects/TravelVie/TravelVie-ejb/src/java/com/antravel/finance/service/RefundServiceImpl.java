@@ -25,6 +25,16 @@ public class RefundServiceImpl extends AbstractService
 			ZoneId.of("Asia/Ho_Chi_Minh");
 
 	@Override
+	public Booking findBooking(Integer bookingId) {
+		return bookingId == null ? null : em.find(Booking.class, bookingId);
+	}
+
+	@Override
+	public UserAccount findCustomer(Integer userId) {
+		return userId == null ? null : em.find(UserAccount.class, userId);
+	}
+
+	@Override
 	public List<CashEntry> findPending(Integer accountantId) {
 		requireAccountant(accountantId);
 		return em.createQuery(

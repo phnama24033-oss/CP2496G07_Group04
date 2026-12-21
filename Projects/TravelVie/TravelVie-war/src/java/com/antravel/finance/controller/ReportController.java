@@ -24,8 +24,6 @@ import jakarta.ejb.EJB;
 import jakarta.faces.context.FacesContext;
 import jakarta.faces.view.ViewScoped;
 import jakarta.inject.Named;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -52,8 +50,6 @@ public class ReportController extends BaseController
 
 	@EJB
 	private ReportService reportService;
-	@PersistenceContext(unitName = "AnTravelPU")
-	private EntityManager em;
 	private LocalDate fromDate;
 	private LocalDate toDate;
 	private Integer tourId;
@@ -273,10 +269,11 @@ public class ReportController extends BaseController
 	}
 
 	public List<Tour> getMyTourOptions() {
-	 if (!IConstants.ROLE_TOUR_CREATOR.equals(getCurrentRole())) {
-		return java.util.List.of();	 }
-	 return em.createQuery(
-			"SELECT t FROM Tour t "			+ "WHERE t.creatorId = :creatorId "			+ "ORDER BY t.tourName",			Tour.class)			.setParameter("creatorId", getCurrentUserId())			.getResultList();	}
+		if (!IConstants.ROLE_TOUR_CREATOR.equals(getCurrentRole())) {
+			return java.util.List.of();
+		}
+		return reportService.findToursByCreator(getCurrentUserId());
+	}
 
 	public void loadFinance() {
 		if (!canView()) {
@@ -356,15 +353,10 @@ public class ReportController extends BaseController
 	 }
 	}
 	public List<Tour> getTourOptions() {
-		return em.createQuery(
-				"SELECT t FROM Tour t ORDER BY t.tourName",
-				Tour.class).getResultList();
+		return reportService.findTourOptions();
 	}
 	public List<DmCategory> getCategoryOptions() {
-		return em.createQuery(
-				"SELECT c FROM DmCategory c "
-				+ "WHERE c.isHidden = FALSE ORDER BY c.categoryName",
-				DmCategory.class).getResultList();
+		return reportService.findCategoryOptions();
 	}
 	public void exportCsv(String reportType) {
 		try {

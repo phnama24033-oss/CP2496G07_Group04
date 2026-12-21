@@ -46,6 +46,35 @@ public class ReportServiceImpl extends AbstractService
 	// Methods ---------------------------------------------------
 
 	@Override
+	public List<Tour> findTourOptions() {
+		return em.createQuery(
+				"SELECT t FROM Tour t ORDER BY t.tourName",
+				Tour.class)
+				.getResultList();
+	}
+
+	@Override
+	public List<Tour> findToursByCreator(Integer creatorId) {
+		return em.createQuery(
+				"SELECT t FROM Tour t "
+				+ "WHERE t.creatorId = :creatorId "
+				+ "ORDER BY t.tourName",
+				Tour.class)
+				.setParameter("creatorId", creatorId)
+				.getResultList();
+	}
+
+	@Override
+	public List<DmCategory> findCategoryOptions() {
+		return em.createQuery(
+				"SELECT c FROM DmCategory c "
+				+ "WHERE c.isHidden = FALSE "
+				+ "ORDER BY c.categoryName",
+				DmCategory.class)
+				.getResultList();
+	}
+
+	@Override
 	public List<Object[]> findRevenueReport(LocalDate fromDate,
 			LocalDate toDate) {
 		// Implementation go here

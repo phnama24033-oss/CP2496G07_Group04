@@ -285,6 +285,7 @@
 
 .booking-field {
 	display: grid;
+	min-width: 0;
 	gap: 8px;
 }
 
@@ -299,6 +300,18 @@
 	width: 100%;
 	min-height: 48px;
 	border-radius: 8px;
+	box-sizing: border-box;
+}
+
+.booking-field .ui-selectonemenu,
+.booking-field .ui-inputnumber {
+	width: 100%;
+	min-width: 0;
+	box-sizing: border-box;
+}
+
+.booking-field .ui-selectonemenu {
+	min-height: 48px;
 }
 
 .field-help {
@@ -1962,9 +1975,20 @@
 
 .post-check-filter-grid {
 	display: grid;
-	grid-template-columns: repeat(4, minmax(140px, 1fr)) auto;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
 	align-items: end;
 	gap: 16px;
+}
+
+.post-check-filter-grid > .ui-button,
+.post-check-filter-grid > .ui-button .ui-button-text {
+	white-space: nowrap;
+}
+
+.post-check-filter-grid > .ui-button {
+	width: 100%;
+	min-height: 48px;
+	box-sizing: border-box;
 }
 
 .post-check-actions {

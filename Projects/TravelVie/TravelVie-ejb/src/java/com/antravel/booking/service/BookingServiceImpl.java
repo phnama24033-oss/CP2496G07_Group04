@@ -44,6 +44,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -94,6 +95,28 @@ public class BookingServiceImpl extends AbstractService
 	private DepartureCancellationWorker departureCancellationWorker;
 
 	// Methods ---------------------------------------------------
+
+	/**
+	 * Kiểm tra đơn còn hiệu lực thông qua các chuyến thuộc tour.
+	 * @param tourId Mã tour
+	 * @return true nếu có đơn HOLDING, PENDING hoặc CONFIRMED
+	 */
+	@Override
+	public boolean hasActiveBookingsForTour(Integer tourId) {
+		check(tourId != null, "Mã tour không hợp lệ.");
+		Long count = em.createQuery(
+				"SELECT COUNT(b) FROM Booking b, Departure d "
+				+ "WHERE b.departureId = d.departureId "
+				+ "AND d.tourId = :tourId "
+				+ "AND b.status IN :activeStatuses", Long.class)
+				.setParameter("tourId", tourId)
+				.setParameter("activeStatuses", Arrays.asList(
+						IConstants.BOOKING_HOLDING,
+						IConstants.BOOKING_PENDING,
+						IConstants.BOOKING_CONFIRMED))
+				.getSingleResult();
+		return count > 0;
+	}
 
 	@Override
 	public Booking createBooking(BookingSource source, Integer customerId,
@@ -1457,6 +1480,37 @@ public class BookingServiceImpl extends AbstractService
 	public BookingView.DepartureSummary findOperatorDepartureSummary(
 			Integer departureId, Integer operatorId) {
 		requireOperatorOrAdmin(operatorId);
+		return loadDepartureSummary(departureId);
+	}
+
+	@Override
+	public BookingView.DepartureSummary findTourCreatorDepartureSummary(
+			Integer departureId, Integer creatorId) {
+		UserAccount creator = requireTourCreator(creatorId);
+		Departure departure = requireDeparture(departureId);
+		Tour tour = em.find(Tour.class, departure.getTourId());
+		check(tour != null
+				&& Objects.equals(tour.getCreatorId(), creator.getUserId()),
+				"Bạn không có quyền xem chuyến này.");
+		return loadDepartureSummary(departureId);
+	}
+
+	@Override
+	public int countFreeSeatsForDeparture(Integer departureId) {
+		check(departureId != null,
+				"Vui lòng chọn chuyến để xem số chỗ còn.");
+		@SuppressWarnings("unchecked")
+		List<Object[]> rows = em.createNativeQuery(
+				"SELECT soldCount, freeCount FROM vwDepartureSeat "
+				+ "WHERE departureId = ?")
+				.setParameter(1, departureId).getResultList();
+		check(!rows.isEmpty(),
+				"Không tìm thấy thông tin chỗ của chuyến.");
+		return ((Number) rows.get(0)[1]).intValue();
+	}
+
+	private BookingView.DepartureSummary loadDepartureSummary(
+			Integer departureId) {
 		check(departureId != null,
 				"Vui lòng chọn chuyến để xem danh sách.");
 		Departure departure = em.find(Departure.class, departureId);
@@ -1644,21 +1698,44 @@ public class BookingServiceImpl extends AbstractService
 
 	@Override
 	public List<Passenger> findPassengers(Integer departureId) {
-		// Implementation go here
-		throw notImplemented();
+		check(departureId != null, "Mã chuyến không hợp lệ.");
+		return em.createQuery("SELECT p FROM Passenger p "
+				+ "WHERE p.bookingId IN (SELECT b.bookingId FROM Booking b "
+				+ "WHERE b.departureId = :departureId "
+				+ "AND b.status = :status) ORDER BY p.fullName, p.passengerId",
+				Passenger.class)
+				.setParameter("departureId", departureId)
+				.setParameter("status", IConstants.BOOKING_CONFIRMED)
+				.getResultList();
 	}
 
 	@Override
 	public List<Integer> findCustomerIds(Integer departureId) {
-		// Implementation go here
-		throw notImplemented();
+		check(departureId != null, "Mã chuyến không hợp lệ.");
+		return em.createQuery("SELECT DISTINCT b.customerId FROM Booking b "
+				+ "WHERE b.departureId = :departureId "
+				+ "AND b.status = :status AND b.customerId IS NOT NULL "
+				+ "ORDER BY b.customerId", Integer.class)
+				.setParameter("departureId", departureId)
+				.setParameter("status", IConstants.BOOKING_CONFIRMED)
+				.getResultList();
 	}
 
 	@Override
 	public boolean hasConfirmedBooking(Integer customerId,
 			Integer departureId) {
-		// Implementation go here
-		throw notImplemented();
+		if (customerId == null || departureId == null) {
+			return false;
+		}
+		Long count = em.createQuery("SELECT COUNT(b) FROM Booking b "
+				+ "WHERE b.customerId = :customerId "
+				+ "AND b.departureId = :departureId "
+				+ "AND b.status = :status", Long.class)
+				.setParameter("customerId", customerId)
+				.setParameter("departureId", departureId)
+				.setParameter("status", IConstants.BOOKING_CONFIRMED)
+				.getSingleResult();
+		return count > 0;
 	}
 
 	@Override
@@ -1833,6 +1910,21 @@ public class BookingServiceImpl extends AbstractService
 		check(user != null && IConstants.USER_ACTIVE.equals(user.getStatus())
 				&& (IConstants.ROLE_OPERATOR.equals(user.getRoleName())
 				|| IConstants.ROLE_ADMIN.equals(user.getRoleName())),
+				"Bạn không có quyền thực hiện thao tác này.");
+		return user;
+	}
+
+	/**
+	 * Kiểm tra tài khoản người tạo tour đang hoạt động.
+	 * @param userId Mã người dùng
+	 * @return Tài khoản hợp lệ
+	 */
+	private UserAccount requireTourCreator(Integer userId) {
+		UserAccount user = userId == null
+				? null : em.find(UserAccount.class, userId);
+		check(user != null && IConstants.USER_ACTIVE.equals(user.getStatus())
+				&& (IConstants.ROLE_TOUR_CREATOR.equals(user.getRoleName())
+				|| IConstants.ROLE_OPERATOR.equals(user.getRoleName())),
 				"Bạn không có quyền thực hiện thao tác này.");
 		return user;
 	}

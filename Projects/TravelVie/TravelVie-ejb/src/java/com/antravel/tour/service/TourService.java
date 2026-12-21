@@ -32,16 +32,30 @@ import java.util.List;
 public interface TourService {
 
 	/**
-	 * Người tạo tour lưu nháp tour ghép cùng lịch trình
+	 * Chữ ký cũ không có mã người thực hiện; dùng overload có creatorId.
 	 * @author Project Team
 	 * @param tour Thông tin tour
 	 * @param dayList Danh sách ngày
 	 * @param stopList Danh sách điểm dừng
 	 * @param policyList Danh sách mốc hủy
-	 * @return Tour tương ứng
+	 * @return Không trả về vì không thể xác thực người thực hiện
+	 * @deprecated dùng {@link #saveTour(Integer, Tour, List, List, List)}
 	 */
+	@Deprecated
 	Tour saveTour(Tour tour, List<TourDay> dayList, List<TourStop> stopList,
 			List<CancelPolicy> policyList);
+
+	/**
+	 * Lưu tour khi đã xác định người thực hiện để service kiểm tra quyền sở hữu.
+	 * @param creatorId Mã người đang thao tác
+	 * @param tour Thông tin tour
+	 * @param dayList Danh sách ngày
+	 * @param stopList Danh sách điểm dừng
+	 * @param policyList Danh sách mốc hủy
+	 * @return Tour đã lưu
+	 */
+	Tour saveTour(Integer creatorId, Tour tour, List<TourDay> dayList,
+			List<TourStop> stopList, List<CancelPolicy> policyList);
 
 	/**
 	 * Gửi duyệt, chuyển từ Nháp sang Chờ duyệt
@@ -111,12 +125,27 @@ public interface TourService {
 	List<Tour> findToursOf(Integer creatorId);
 
 	/**
+	 * Tìm toàn bộ tour cho quản trị viên xem, gồm cả tour đã xóa mềm.
+	 * @param adminId Mã quản trị viên
+	 * @return Danh sách tour
+	 */
+	List<Tour> findAllToursForAdmin(Integer adminId);
+
+	/**
 	 * Chi tiết một tour
 	 * @author Project Team
 	 * @param tourId Mã tour
 	 * @return Tour tương ứng
 	 */
 	Tour findTour(Integer tourId);
+
+	/**
+	 * Tìm tour đang được phép sửa của đúng người tạo.
+	 * @param tourId Mã tour
+	 * @param creatorId Mã người tạo tour
+	 * @return Tour có thể sửa
+	 */
+	Tour findEditableTour(Integer tourId, Integer creatorId);
 
 	/**
 	 * Hành trình từng ngày

@@ -30,7 +30,7 @@
 				<p:column>
 					<p:commandButton value="Sửa"
 							action="#{categoryController.preEditCategory(item)}"
-							process="@this" update="editPanel"/>
+							process="@this" update=":categoryForm:editPanel"/>
 					<p:commandButton value="Ẩn/Hiện"
 							action="#{categoryController.actionChangeHidden(item)}"
 							process="@this" update="categoryTable alerts"/>

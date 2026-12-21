@@ -14,6 +14,7 @@
 package com.antravel.tour.service;
 
 import com.antravel.entity.Departure;
+import com.antravel.entity.Attendance;
 import com.antravel.entity.StopCheckin;
 import com.antravel.entity.TripLocation;
 import jakarta.ejb.Local;
@@ -85,6 +86,29 @@ public interface FieldService {
 	void markAttendance(Integer passengerId, Integer stopId, boolean present);
 
 	/**
+	 * Điểm danh khách sau khi xác thực hướng dẫn viên của chuyến.
+	 * @author Project Team
+	 * @param departureId Mã chuyến
+	 * @param passengerId Mã hành khách
+	 * @param stopId Mã điểm dừng
+	 * @param present true nếu có mặt
+	 * @param guideId Mã hướng dẫn viên
+	 */
+	void markAttendance(Integer departureId, Integer passengerId,
+			Integer stopId, boolean present, Integer guideId);
+
+	/**
+	 * Danh sách điểm danh tại điểm dừng, chỉ cho hướng dẫn viên được giao hoặc chủ tour.
+	 * @author Project Team
+	 * @param departureId Mã chuyến
+	 * @param stopId Mã điểm dừng
+	 * @param actorId Mã người đang đăng nhập
+	 * @return Danh sách Attendance
+	 */
+	List<Attendance> findAttendance(Integer departureId, Integer stopId,
+			Integer actorId);
+
+	/**
 	 * Kết thúc tour, nhắc khách đánh giá
 	 * @author Project Team
 	 * @param departureId Mã chuyến
@@ -101,12 +125,50 @@ public interface FieldService {
 	List<StopCheckin> findCheckins(Integer departureId);
 
 	/**
+	 * Tiến độ điểm dừng sau khi xác thực người xem.
+	 * @author Project Team
+	 * @param departureId Mã chuyến
+	 * @param actorId Mã người đang đăng nhập
+	 * @return Danh sách StopCheckin
+	 */
+	List<StopCheckin> findCheckins(Integer departureId, Integer actorId);
+
+	/**
+	 * Tiến độ điểm dừng dành cho khách đã xác nhận đặt chuyến.
+	 * @author Project Team
+	 * @param departureId Mã chuyến
+	 * @param customerId Mã khách hàng
+	 * @return Danh sách StopCheckin
+	 */
+	List<StopCheckin> findCustomerCheckins(Integer departureId,
+			Integer customerId);
+
+	/**
 	 * Đường đã đi của đoàn
 	 * @author Project Team
 	 * @param departureId Mã chuyến
 	 * @return Danh sách TripLocation
 	 */
 	List<TripLocation> findTrack(Integer departureId);
+
+	/**
+	 * Lịch sử GPS sau khi xác thực người xem.
+	 * @author Project Team
+	 * @param departureId Mã chuyến
+	 * @param actorId Mã người đang đăng nhập
+	 * @return Danh sách TripLocation
+	 */
+	List<TripLocation> findTrack(Integer departureId, Integer actorId);
+
+	/**
+	 * Lịch sử GPS dành cho khách đã xác nhận đặt chuyến.
+	 * @author Project Team
+	 * @param departureId Mã chuyến
+	 * @param customerId Mã khách hàng
+	 * @return Danh sách TripLocation
+	 */
+	List<TripLocation> findCustomerTrack(Integer departureId,
+			Integer customerId);
 
 	/**
 	 * Dashboard các chuyến đang chạy

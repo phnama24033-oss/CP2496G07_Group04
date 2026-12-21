@@ -60,6 +60,17 @@ public interface NoticeService {
 	List<Notification> findNotifications(Integer userId, int limit);
 
 	/**
+	 * Thông báo của chuyến dành riêng cho khách đã xác nhận đặt chuyến.
+	 * @author Project Team
+	 * @param departureId Mã chuyến
+	 * @param userId Mã khách hàng
+	 * @param limit Số dòng tối đa, từ 1 đến 100
+	 * @return Danh sách thông báo mới nhất
+	 */
+	List<Notification> findDepartureNotifications(Integer departureId,
+			Integer userId, int limit);
+
+	/**
 	 * Số thông báo chưa đọc
 	 * @author Project Team
 	 * @param userId Mã người dùng

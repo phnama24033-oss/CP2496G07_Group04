@@ -1,0 +1,99 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<f:metadata>
+		<f:viewAction action="#{fieldController.initializeDashboard}"
+				onPostback="false"/>
+	</f:metadata>
+	<ui:define name="title">Dashboard chuyến đang chạy</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/tour.css"/>
+	</ui:define>
+	<ui:define name="content">
+		<main class="tour-page">
+			<h:form id="runningForm">
+				<p:growl id="growl" showDetail="true" life="4000"/>
+				<header class="tour-hero">
+					<div>
+						<p class="tour-eyebrow">ĐIỀU HÀNH TOUR</p>
+						<h1>Chuyến đang chạy</h1>
+						<p class="tour-subtitle">
+							Bản đồ GPS, tiến độ điểm dừng và cảnh báo trễ được làm mới định kỳ.
+						</p>
+					</div>
+				</header>
+				<p:poll interval="30"
+						listener="#{fieldController.refreshDashboard}"
+						update="dashboardPanel growl"/>
+				<h:panelGroup id="dashboardPanel" layout="block"
+						styleClass="field-dashboard-grid">
+					<p:outputPanel styleClass="tour-empty-state"
+							rendered="#{empty fieldController.dashboardRows}">
+						<h3>Không có chuyến đang chạy</h3>
+						<p>Dashboard sẽ tự cập nhật khi có chuyến bắt đầu.</p>
+					</p:outputPanel>
+					<ui:repeat value="#{fieldController.dashboardRows}" var="row">
+						<section class="tour-content-card field-dashboard-card">
+							<div class="tour-results-heading">
+								<div>
+									<p class="tour-eyebrow">#{fieldController.statusLabel(row.departure.status)}</p>
+									<h2>#{row.tourName}</h2>
+									<p class="tour-muted">
+										Khởi hành #{fieldController.formatDateTime(row.departure.startedAt)}
+									</p>
+								</div>
+								<span class="tour-type-badge">
+									#{row.checkedCount}/#{row.stopCount} điểm
+								</span>
+							</div>
+							<div class="field-progress-track">
+								<div class="field-progress-value"
+										style="width: #{row.progressPercent}%;"/>
+							</div>
+							<p class="tour-muted">Tiến độ #{row.progressPercent}%</p>
+							<h:panelGroup layout="block"
+									styleClass="field-delay-banner"
+									rendered="#{row.delayCount gt 0}">
+								<i class="pi pi-exclamation-triangle"
+										aria-hidden="true"/>
+								#{row.delayCount} điểm dừng trễ; trễ nhiều nhất
+								#{row.maxDelayMinutes} phút.
+							</h:panelGroup>
+							<h:panelGroup layout="block"
+									styleClass="field-on-time-banner"
+									rendered="#{row.delayCount eq 0}">
+								<i class="pi pi-check-circle" aria-hidden="true"/>
+								Chưa ghi nhận điểm dừng trễ trên 10 phút.
+							</h:panelGroup>
+							<svg class="tour-track-map" viewBox="0 0 100 100"
+									xmlns="http://www.w3.org/2000/svg"
+									role="img" aria-label="Bản đồ GPS chuyến đang chạy">
+								<rect x="1" y="1" width="98" height="98" rx="8"
+										class="tour-track-background"/>
+								<polyline points="#{row.polylinePoints}"
+										class="tour-track-line"/>
+								<ui:repeat value="#{row.trackPoints}" var="point">
+									<circle cx="#{point.x}" cy="#{point.y}" r="2.4"
+											class="tour-track-point">
+										<title>#{point.coordinateLabel}</title>
+									</circle>
+								</ui:repeat>
+							</svg>
+							<h:panelGroup rendered="#{not empty row.latestPoint}">
+								<p class="tour-muted">
+									Cập nhật gần nhất: #{row.latestPoint.coordinateLabel}
+								</p>
+							</h:panelGroup>
+							<h:panelGroup rendered="#{empty row.latestPoint}">
+								<p class="tour-muted">Chưa nhận vị trí GPS từ hướng dẫn viên.</p>
+							</h:panelGroup>
+						</section>
+					</ui:repeat>
+				</h:panelGroup>
+			</h:form>
+		</main>
+	</ui:define>
+</ui:composition>
