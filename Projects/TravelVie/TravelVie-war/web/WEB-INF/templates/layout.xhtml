@@ -1,39 +1,151 @@
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml"
-	xmlns:h="jakarta.faces.html"
-	xmlns:f="jakarta.faces.core"
-	xmlns:ui="jakarta.faces.facelets"
-	xmlns:p="http://primefaces.org/ui">
+    xmlns:h="jakarta.faces.html"
+    xmlns:f="jakarta.faces.core"
+    xmlns:ui="jakarta.faces.facelets"
+    xmlns:p="http://primefaces.org/ui">
 <h:head>
-	<title><ui:insert name="title">An Travel and Events</ui:insert></title>
-	<h:outputStylesheet name="css/home.css"/>
-	<ui:insert name="head"/>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title><ui:insert name="title">An Travel and Events</ui:insert></title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="crossorigin"/>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;display=swap"/>
+    <h:outputStylesheet name="css/theme.css"/>
+    <h:outputStylesheet name="css/layout.css"/>
+    <h:outputStylesheet name="css/home.css"/>
+    <h:outputScript name="js/layout.js" target="head"/>
+    <ui:insert name="head"/>
 </h:head>
-<h:body>
-	<h:form id="layoutForm">
-		<p:menubar>
-			<p:menuitem value="Trang chủ" outcome="#{roleBean.homeOutcome}"/>
-			<ui:include src="/WEB-INF/templates/UI_MenuAccount.xhtml"/>
-			<ui:include src="/WEB-INF/templates/UI_MenuSupport.xhtml"/>
-			<ui:include src="/WEB-INF/templates/UI_MenuCatalog.xhtml"/>
-			<ui:include src="/WEB-INF/templates/UI_MenuTour.xhtml"/>
-			<ui:include src="/WEB-INF/templates/UI_MenuBooking.xhtml"/>
-			<ui:include src="/WEB-INF/templates/UI_MenuFinance.xhtml"/>
-			<ui:include src="/WEB-INF/templates/UI_MenuDocument.xhtml"/>
-			<ui:include src="/WEB-INF/templates/UI_MenuEvent.xhtml"/>
-			<ui:include src="/WEB-INF/templates/UI_MenuContent.xhtml"/>
-		</p:menubar>
-	</h:form>
-	<div class="page-content">
-		<ui:insert name="content"/>
-	</div>
-	<!-- Bong bóng chat: hiện trên mọi trang sau khi đăng nhập -->
-	<ui:fragment rendered="#{roleBean.hasRole('CUSTOMER,OPERATOR,ADMIN,GUIDE')}">
-		<div id="chatWidget" data-user="#{sessionScope.userId}"
-				data-role="#{sessionScope.roleName}"
-				data-context="#{request.contextPath}"></div>
-		<h:outputStylesheet name="css/chat.css"/>
-		<h:outputScript name="js/chat.js" target="body"/>
-	</ui:fragment>
+<h:body styleClass="app-body">
+    <div class="app-shell" id="appShell">
+        <aside class="side" id="appSide">
+            <a class="side-brand" href="#{request.contextPath}/index.xhtml">
+                <span class="logo"><i class="pi pi-send"></i></span>
+                <span class="brand-text"><strong>An Travel</strong></span>
+           </a>
+
+            <div class="side-caption">KHÔNG GIAN LÀM VIỆC</div>
+            <h:form id="layoutForm" styleClass="side-form">
+                <p:panelMenu styleClass="side-menu">
+                <p:menuitem value="Trang chủ"
+                icon="pi pi-home"
+                outcome="#{roleBean.homeOutcome}"/>
+
+                    <ui:include src="/WEB-INF/templates/UI_MenuSupport.xhtml"/>
+
+                    <ui:include src="/WEB-INF/templates/UI_MenuCatalog.xhtml"/>
+
+                    <ui:include src="/WEB-INF/templates/UI_MenuEvent.xhtml"/>
+
+                    <ui:include
+                            src="/WEB-INF/templates/UI_MenuCustomerEvent.xhtml"/>
+
+                    <ui:include src="/WEB-INF/templates/UI_MenuContent.xhtml"/>
+
+                   </p:panelMenu>
+                <div class="side-foot">
+                    <div class="account-menu" id="accountMenu">
+                        <h:panelGroup layout="block" styleClass="side-user"
+                                      rendered="#{roleBean.loggedIn}">
+                            <button type="button" class="side-user-trigger"
+                                    aria-expanded="false"
+                                    aria-controls="accountActions"
+                                    aria-label="Mở menu tài khoản">
+                                <span class="avatar-lg">
+                                    <i class="pi pi-user"></i>
+                                </span>
+                                <span class="who">
+                                    <strong>#{roleBean.fullName}</strong>
+                                    <small>#{roleBean.roleLabel}</small>
+                                </span>
+                                <i class="pi pi-chevron-up account-chevron"></i>
+                            </button>
+                        </h:panelGroup>
+
+                        <div class="account-actions" id="accountActions"
+                             aria-label="Thao tác tài khoản" aria-hidden="true">
+                            <h:link outcome="/AC_Profile"
+                                    styleClass="account-action account-action-profile"
+                                    rendered="#{roleBean.loggedIn}"
+                                    title="Thông tin cá nhân">
+                                <i class="pi pi-user-edit"></i>
+                                <span>Thông tin cá nhân</span>
+                            </h:link>
+                            <h:link outcome="/AC_CNPassword"
+                                    styleClass="account-action account-action-password"
+                                    rendered="#{roleBean.loggedIn}"
+                                    title="Đổi mật khẩu">
+                                <i class="pi pi-lock"></i>
+                                <span>Đổi mật khẩu</span>
+                            </h:link>
+                            <h:commandLink
+                                    action="#{accountController.actionLogout}"
+                                    styleClass="account-action account-action-logout"
+                                    rendered="#{roleBean.loggedIn}"
+                                    title="Đăng xuất">
+                                <i class="pi pi-sign-out"></i>
+                                <span>Đăng xuất</span>
+                            </h:commandLink>
+                        </div>
+
+                        <div class="account-admin-links">
+                            <h:link outcome="/AC_DSAudit"
+                                    styleClass="account-link"
+                                    rendered="#{roleBean.canAccess('/AC_DSAudit.xhtml')}">
+                                <i class="pi pi-history"></i>
+                                <span>Nhật ký hệ thống</span>
+                            </h:link>
+                            <h:link outcome="/AC_DSResetRequest"
+                                    styleClass="account-link"
+                                    rendered="#{roleBean.canAccess('/AC_DSResetRequest.xhtml')}">
+                                <i class="pi pi-key"></i>
+                                <span>Yêu cầu đặt lại mật khẩu</span>
+                            </h:link>
+                            <h:link outcome="/AC_DSStaff"
+                                    styleClass="account-link"
+                                    rendered="#{roleBean.canAccess('/AC_DSStaff.xhtml')}">
+                                <i class="pi pi-users"></i>
+                                <span>Tài khoản nhân viên</span>
+                            </h:link>
+                            <h:link outcome="/AC_Login"
+                                    styleClass="account-link"
+                                    rendered="#{not roleBean.loggedIn}">
+                                <i class="pi pi-sign-in"></i>
+                                <span>Đăng nhập</span>
+                            </h:link>
+                        </div>
+                    </div>
+                </div>
+            </h:form>
+        </aside>
+
+        <button type="button" class="side-mask"
+                aria-label="Đóng menu" onclick="AppNav.close()"></button>
+
+        <div class="app-main">
+            <button type="button" class="nav-toggle"
+                    aria-label="Mở menu" aria-expanded="false"
+                    aria-controls="appSide" onclick="AppNav.toggle()">
+                <i class="pi pi-bars"></i>
+            </button>
+
+            <main class="page-content">
+    <ui:insert name="content"/>
+</main>
+            <footer class="app-footer">
+                <span>© An Travel and Events</span>
+                <span>Đồng hành trên mọi hành trình</span>
+            </footer>
+        </div>
+    </div>
+
+    <ui:fragment rendered="#{roleBean.hasRole('CUSTOMER,OPERATOR,ADMIN,GUIDE')}">
+        <div id="chatWidget" data-user="#{sessionScope.userId}"
+             data-role="#{sessionScope.roleName}"
+             data-context="#{request.contextPath}"></div>
+        <h:outputStylesheet name="css/chat.css"/>
+        <h:outputScript name="js/chat.js" target="body"/>
+    </ui:fragment>
 </h:body>
 </html>

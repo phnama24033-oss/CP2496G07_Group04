@@ -1,0 +1,28 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:ui="jakarta.faces.facelets">
+	<!-- Biểu đồ tròn: tham số sliceList (List<ChartSlice>), centerText -->
+	<div class="ev-donut-wrap">
+		<div class="ev-donut">
+			<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 42"
+					aria-hidden="true">
+				<circle class="track" cx="21" cy="21" r="15.9155"/>
+				<ui:repeat var="slice" value="#{sliceList}">
+					<ui:fragment rendered="#{slice.positive}">
+						<circle class="arc #{slice.styleName}" cx="21" cy="21"
+								r="15.9155" stroke-dasharray="#{slice.dashText}"
+								stroke-dashoffset="#{slice.offsetText}"/>
+					</ui:fragment>
+				</ui:repeat>
+			</svg>
+			<div class="mid"><h:outputText value="#{centerText}"/></div>
+		</div>
+		<ul class="ev-legend">
+			<ui:repeat var="slice" value="#{sliceList}">
+				<li class="#{slice.styleName}"><span class="sw"></span>
+					#{slice.label} <small>#{slice.value}</small></li>
+			</ui:repeat>
+		</ul>
+	</div>
+</ui:composition>

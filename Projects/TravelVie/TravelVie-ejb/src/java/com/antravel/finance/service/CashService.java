@@ -18,6 +18,7 @@ import jakarta.ejb.Local;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Thanh toán, hoàn tiền, sổ thu chi. Module: finance. Được gọi bởi: Module
@@ -111,4 +112,38 @@ public interface CashService {
 	 * @return Danh sách CashEntry
 	 */
 	List<CashEntry> findPending();
+
+	/**
+	 * Các khoản thu đã nhận nhưng chưa được kế toán đối chiếu.
+	 * @param accountantId Mã kế toán hoặc quản trị viên
+	 * @return Danh sách khoản thu chưa đối chiếu
+	 */
+	List<CashEntry> findUnreconciledIncome(Integer accountantId);
+
+	/**
+	 * Yêu cầu hoàn tiền PENDING cho Kế toán xử lý.
+	 */
+	List<CashEntry> findPendingRefundRequests(Integer accountantId);
+
+	List<CashEntry> findLedgerEntries(Integer accountantId,
+			LocalDateTime fromTime, LocalDateTime toTime);
+
+	/**
+	 * Paid event outflows for one event. Admin/accountant or its operator may
+	 * view the total; booking and other ledger entries are excluded.
+	 */
+	BigDecimal sumPaidEventExpenses(Integer actorId, Integer eventId);
+
+	/** Paid event outflows grouped by event for finance analytics. */
+	Map<Integer, BigDecimal> findPaidEventExpenseTotals(Integer accountantId);
+
+	List<com.antravel.entity.TaxRate> findTaxRates(Integer accountantId);
+
+	CashEntry recordLedgerEntry(Integer accountantId, CashEntry entry);
+
+	CashEntry updatePendingEntryNote(Integer accountantId,
+			Integer entryId, String note);
+
+	CashEntry createOffsetEntry(Integer accountantId,
+			Integer entryId, String reason);
 }

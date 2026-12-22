@@ -19,7 +19,8 @@ import java.time.LocalDateTime;
 
 /**
  * Một dòng kết quả AI đề xuất. Tùy tác vụ mà dùng các trường khác nhau:
- * dự toán dùng amount, timeline dùng startAt/endAt, rủi ro dùng priority.
+ * dự toán dùng amount, timeline dùng startAt/endAt/assigneeId, rủi ro dùng
+ * priority.
  * @author Project Team
  */
 public class AiItem implements Serializable {
@@ -33,6 +34,7 @@ public class AiItem implements Serializable {
 	private String groupName = "";
 	private String partnerName = "";
 	private int priority = 3;
+	private Integer assigneeId;
 	private BigDecimal amount;
 	private LocalDateTime startAt;
 	private LocalDateTime endAt;
@@ -85,6 +87,14 @@ public class AiItem implements Serializable {
 
 	public void setPriority(int priority) {
 		this.priority = priority;
+	}
+
+	public Integer getAssigneeId() {
+		return assigneeId;
+	}
+
+	public void setAssigneeId(Integer assigneeId) {
+		this.assigneeId = assigneeId;
 	}
 
 	public BigDecimal getAmount() {

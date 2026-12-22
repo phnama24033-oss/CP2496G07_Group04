@@ -1,0 +1,239 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<f:metadata>
+		<f:viewAction action="#{ledgerController.loadLedger}"
+				onPostback="false"/>
+	</f:metadata>
+	<ui:define name="title">Sổ thu chi</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/booking.css"/>
+	</ui:define>
+	<ui:define name="content">
+		<main class="booking-page">
+			<header class="booking-heading">
+				<div>
+					<p class="booking-eyebrow">KẾ TOÁN</p>
+					<h1>Sổ thu chi</h1>
+				</div>
+				<div>
+					<p:commandButton value="In sổ"
+							icon="pi pi-print" type="button"
+							onclick="window.print()"/>
+					<p:commandButton value="Xuất Excel"
+							icon="pi pi-file-excel"
+							action="#{ledgerController.exportLedger}"
+							ajax="false"/>
+					<p:commandButton value="Thêm khoản"
+							icon="pi pi-plus"
+							action="#{ledgerController.resetForm}"
+							process="@this" update="ledgerDialog"
+							oncomplete="PF('ledgerDialog').show()"/>
+				</div>
+			</header>
+			<h:form id="ledgerForm">
+				<p:growl id="growl" showDetail="true" life="5000">
+					<p:autoUpdate/>
+				</p:growl>
+				<p:messages id="messages" showDetail="true" closable="true"/>
+
+				<section class="booking-card">
+					<div class="post-check-filter-grid">
+						<div class="booking-field">
+							<h:outputLabel for="ledgerFrom" value="Từ ngày"/>
+							<p:datePicker id="ledgerFrom"
+									value="#{ledgerController.fromDate}"
+									pattern="dd/MM/yyyy" showIcon="true"/>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="ledgerTo" value="Đến ngày"/>
+							<p:datePicker id="ledgerTo"
+									value="#{ledgerController.toDate}"
+									pattern="dd/MM/yyyy" showIcon="true"/>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="ledgerDirectionFilter" value="Hướng"/>
+							<p:selectOneMenu id="ledgerDirectionFilter"
+									value="#{ledgerController.directionFilter}">
+								<f:selectItem itemLabel="Tất cả" itemValue=""/>
+								<f:selectItem itemLabel="Thu" itemValue="IN"/>
+								<f:selectItem itemLabel="Chi" itemValue="OUT"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="ledgerTypeFilter" value="Loại"/>
+							<p:selectOneMenu id="ledgerTypeFilter"
+									value="#{ledgerController.entryTypeFilter}">
+								<f:selectItem itemLabel="Tất cả" itemValue=""/>
+								<f:selectItem itemLabel="Đặt tour" itemValue="BOOKING"/>
+								<f:selectItem itemLabel="Hoàn tiền" itemValue="REFUND"/>
+								<f:selectItem itemLabel="Đối tác" itemValue="PARTNER"/>
+								<f:selectItem itemLabel="Hoa hồng" itemValue="COMMISSION"/>
+								<f:selectItem itemLabel="Thuế" itemValue="TAX"/>
+								<f:selectItem itemLabel="Sự kiện" itemValue="EVENT"/>
+								<f:selectItem itemLabel="Khác" itemValue="OTHER"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="ledgerStatusFilter" value="Trạng thái"/>
+							<p:selectOneMenu id="ledgerStatusFilter"
+									value="#{ledgerController.statusFilter}">
+								<f:selectItem itemLabel="Tất cả" itemValue=""/>
+								<f:selectItem itemLabel="Đã thanh toán" itemValue="PAID"/>
+								<f:selectItem itemLabel="Chờ xử lý" itemValue="PENDING"/>
+								<f:selectItem itemLabel="Lỗi" itemValue="FAILED"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="ledgerMethodFilter" value="Phương thức"/>
+							<p:selectOneMenu id="ledgerMethodFilter"
+									value="#{ledgerController.methodFilter}">
+								<f:selectItem itemLabel="Tất cả" itemValue=""/>
+								<f:selectItem itemLabel="Tiền mặt" itemValue="CASH"/>
+								<f:selectItem itemLabel="Chuyển khoản" itemValue="BANK_TRANSFER"/>
+								<f:selectItem itemLabel="Thẻ" itemValue="CARD"/>
+								<f:selectItem itemLabel="Ví điện tử" itemValue="EWALLET"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="ledgerCreator" value="Người tạo"/>
+							<p:inputNumber id="ledgerCreator"
+									value="#{ledgerController.creatorFilter}"
+									decimalPlaces="0"/>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="ledgerRecon" value="Đối chiếu"/>
+							<p:selectOneMenu id="ledgerRecon"
+									value="#{ledgerController.reconciliationFilter}">
+								<f:selectItem itemLabel="Tất cả" itemValue=""/>
+								<f:selectItem itemLabel="Đã đối chiếu" itemValue="YES"/>
+								<f:selectItem itemLabel="Chưa đối chiếu" itemValue="NO"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="ledgerSearch" value="Mã hoặc ghi chú"/>
+							<p:inputText id="ledgerSearch"
+									value="#{ledgerController.searchText}"/>
+						</div>
+						<p:commandButton value="Lọc"
+								icon="pi pi-filter"
+								action="#{ledgerController.loadLedger}"
+								process="@form"
+								update="ledgerTable ledgerSummary growl"/>
+					</div>
+				</section>
+
+				<section class="booking-card" id="ledgerSummary">
+					<p:panelGrid columns="4" layout="grid">
+						<strong>Tổng thu: #{ledgerController.formatMoney(ledgerController.totalIn)}</strong>
+						<strong>Tổng chi: #{ledgerController.formatMoney(ledgerController.totalOut)}</strong>
+						<strong>Chênh lệch: #{ledgerController.formatMoney(ledgerController.difference)}</strong>
+						<strong>Tổng thuế: #{ledgerController.formatMoney(ledgerController.totalTax)}</strong>
+					</p:panelGrid>
+				</section>
+
+				<p:dataTable id="ledgerTable"
+						value="#{ledgerController.filteredEntries}"
+						var="entry" paginator="true" rows="20"
+						rowsPerPageTemplate="10,20,50"
+						sortMode="multiple" reflow="true"
+						emptyMessage="Không có dòng thu chi.">
+					<p:column headerText="Mã tham chiếu" sortBy="#{entry.referenceCode}">
+						<strong>#{entry.referenceCode}</strong>
+					</p:column>
+					<p:column headerText="Đơn" sortBy="#{entry.bookingId}">
+						<h:outputText rendered="#{entry.bookingId != null}"
+								value="##{entry.bookingId}"/>
+					</p:column>
+					<p:column headerText="Hướng" sortBy="#{entry.direction}">
+						#{ledgerController.getDirectionLabel(entry.direction)}
+					</p:column>
+					<p:column headerText="Loại" sortBy="#{entry.entryType}">
+						#{entry.entryType}
+					</p:column>
+					<p:column headerText="Số tiền" sortBy="#{entry.amount}">
+						<strong>#{ledgerController.formatMoney(entry.amount)}</strong>
+					</p:column>
+					<p:column headerText="Thuế suất" sortBy="#{entry.taxRate}">
+						#{entry.taxRate}%
+					</p:column>
+					<p:column headerText="Phương thức" sortBy="#{entry.payMethod}">
+						#{entry.payMethod}
+					</p:column>
+					<p:column headerText="Trạng thái" sortBy="#{entry.status}">
+						#{entry.status}
+					</p:column>
+					<p:column headerText="Người tạo" sortBy="#{entry.createdBy}">
+						#{entry.createdBy}
+					</p:column>
+					<p:column headerText="Ngày giờ" sortBy="#{entry.entryAt}">
+						#{ledgerController.formatDateTime(entry.entryAt)}
+					</p:column>
+					<p:column headerText="Ghi chú">
+						#{entry.note}
+					</p:column>
+					<p:column headerText="Hành động" style="width:12rem">
+						<p:commandButton value="Chi tiết"
+								type="button"
+								onclick="alert('Đơn ##{entry.bookingId}; chuyến ##{entry.departureId}; công nợ ##{entry.debtId}; sự kiện ##{entry.eventId}')"/>
+						<p:commandButton rendered="#{entry.status eq 'PAID'}"
+								value="Tạo dòng bù trừ"
+								styleClass="ui-button-danger"
+								action="#{ledgerController.openOffset(entry.entryId)}"
+								process="@this" update="offsetDialog"
+								oncomplete="PF('offsetDialog').show()"/>
+						<p:commandButton rendered="#{entry.status eq 'PENDING'}"
+								value="Sửa ghi chú"
+								action="#{ledgerController.openPendingEdit(entry.entryId)}"
+								process="@this" update="pendingDialog"
+								oncomplete="PF('pendingDialog').show()"/>
+					</p:column>
+				</p:dataTable>
+
+				<p:dialog id="ledgerDialog" widgetVar="ledgerDialog"
+						header="Thêm khoản thu/chi" modal="true" width="760">
+					<ui:include src="/UI_FN_CNThuChi.xhtml"/>
+					<p:commandButton value="Ghi sổ"
+							action="#{ledgerController.recordEntry}"
+							process="ledgerDialog"
+							update="ledgerTable ledgerSummary growl messages"
+							oncomplete="if(!args.validationFailed) PF('ledgerDialog').hide()"/>
+				</p:dialog>
+
+				<p:dialog id="offsetDialog" widgetVar="offsetDialog"
+						header="Tạo dòng bù trừ" modal="true">
+					<div class="booking-field">
+						<h:outputLabel for="offsetReason" value="Lý do/Lưu ý"/>
+						<p:inputTextarea id="offsetReason"
+								value="#{ledgerController.offsetReason}"
+								rows="3" maxlength="500"/>
+					</div>
+					<p:commandButton value="Tạo dòng bù trừ"
+							styleClass="ui-button-danger"
+							action="#{ledgerController.createOffset}"
+							process="offsetDialog"
+							update="ledgerTable ledgerSummary growl messages"
+							oncomplete="PF('offsetDialog').hide()"/>
+				</p:dialog>
+
+				<p:dialog id="pendingDialog" widgetVar="pendingDialog"
+						header="Sửa ghi chú dòng chờ" modal="true">
+					<div class="booking-field">
+						<h:outputLabel for="pendingNote" value="Ghi chú"/>
+						<p:inputTextarea id="pendingNote"
+								value="#{ledgerController.pendingNote}"
+								rows="3" maxlength="500"/>
+					</div>
+					<p:commandButton value="Lưu ghi chú"
+							action="#{ledgerController.updatePendingNote}"
+							process="pendingDialog"
+							update="ledgerTable ledgerSummary growl messages"
+							oncomplete="PF('pendingDialog').hide()"/>
+				</p:dialog>
+			</h:form>
+		</main>
+	</ui:define>
+</ui:composition>

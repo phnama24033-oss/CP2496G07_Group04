@@ -1,0 +1,150 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<ui:define name="title">Sự kiện của tôi | An Travel and Events</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/customer-event.css"/>
+	</ui:define>
+	<ui:define name="content">
+		<main class="customer-events">
+			<header class="customer-events-hero">
+				<div>
+					<p class="customer-events-eyebrow">KHÔNG GIAN SỰ KIỆN</p>
+					<h1>Sự kiện của tôi</h1>
+					<p>Theo dõi những sự kiện được nhà tổ chức chia sẻ với bạn.</p>
+				</div>
+				<span class="customer-events-hero-icon" aria-hidden="true">
+					<i class="pi pi-calendar"></i>
+				</span>
+			</header>
+
+			<h:form id="customerEventsForm">
+				<p:growl id="growl" showDetail="true" life="5000">
+					<p:autoUpdate/>
+				</p:growl>
+				<p:messages id="messages" showDetail="true" closable="true"
+						severity="warn,error,fatal"/>
+
+				<h:panelGroup id="invitationList" layout="block">
+					<ui:fragment
+							rendered="#{not empty customerEventController.invitationList}">
+						<section class="customer-events-section">
+							<div class="customer-events-section-heading">
+								<div>
+									<span>LỜI MỜI</span>
+									<h2>Nhà tổ chức đang chờ bạn xác nhận</h2>
+								</div>
+								<span class="customer-events-count">
+									#{customerEventController.invitationList.size()}
+								</span>
+							</div>
+							<div class="customer-event-grid">
+								<ui:repeat var="invitation"
+										value="#{customerEventController.invitationList}">
+									<article class="customer-event-card invitation-card">
+										<div class="customer-event-card-top">
+											<span class="customer-event-icon">
+												<i class="pi pi-envelope"></i>
+											</span>
+											<span class="customer-event-badge invited">
+												Chờ xác nhận
+											</span>
+										</div>
+										<h3>#{invitation.eventName}</h3>
+										<p class="customer-event-type">
+											#{invitation.eventType}
+										</p>
+										<div class="customer-event-meta">
+											<span><i class="pi pi-calendar"></i>
+												<h:outputText value="#{invitation.startAt}">
+													<f:convertDateTime type="localDateTime"
+															pattern="dd/MM/yyyy HH:mm"/>
+												</h:outputText>
+											</span>
+											<span><i class="pi pi-users"></i>
+												#{invitation.guestCount} khách dự kiến
+											</span>
+										</div>
+										<p:commandButton value="Xác nhận lời mời"
+												icon="pi pi-check"
+												styleClass="customer-event-primary"
+												action="#{customerEventController.accept(invitation.accessId)}"
+												process="@this"
+												update=":customerEventsForm:messages :customerEventsForm:growl :customerEventsForm:invitationList :customerEventsForm:eventList"/>
+									</article>
+								</ui:repeat>
+							</div>
+						</section>
+					</ui:fragment>
+					<h:panelGroup layout="block"
+							rendered="#{empty customerEventController.invitationList}"
+							styleClass="customer-events-note">
+						<i class="pi pi-check-circle"></i>
+						Chưa có lời mời nào đang chờ xác nhận.
+					</h:panelGroup>
+				</h:panelGroup>
+
+				<section class="customer-events-section">
+					<div class="customer-events-section-heading">
+						<div>
+							<span>ĐÃ XÁC NHẬN</span>
+							<h2>Các sự kiện được chia sẻ với bạn</h2>
+						</div>
+						<span class="customer-events-count">
+							#{customerEventController.eventList.size()}
+						</span>
+					</div>
+					<h:panelGroup id="eventList" layout="block">
+						<h:panelGroup layout="block"
+								rendered="#{empty customerEventController.eventList}"
+								styleClass="customer-events-empty">
+							<span><i class="pi pi-calendar-times"></i></span>
+							<strong>Chưa có sự kiện nào được xác nhận</strong>
+							<p>Khi bạn được mời và xác nhận, sự kiện sẽ xuất hiện
+								tại đây.</p>
+						</h:panelGroup>
+						<h:panelGroup layout="block"
+								styleClass="customer-event-grid"
+								rendered="#{not empty customerEventController.eventList}">
+							<ui:repeat var="item"
+									value="#{customerEventController.eventList}">
+								<h:link outcome="/CUS_XemEvent"
+										styleClass="customer-event-card">
+									<f:param name="eventId" value="#{item.eventId}"/>
+									<div class="customer-event-card-top">
+										<span class="customer-event-icon">
+											<i class="pi pi-sparkles"></i>
+										</span>
+										<span class="customer-event-badge">
+											#{item.statusLabel}
+										</span>
+									</div>
+									<h3>#{item.eventName}</h3>
+									<p class="customer-event-type">#{item.eventType}</p>
+									<div class="customer-event-meta">
+										<span><i class="pi pi-calendar"></i>
+											<h:outputText value="#{item.startAt}">
+												<f:convertDateTime type="localDateTime"
+														pattern="dd/MM/yyyy HH:mm"/>
+											</h:outputText>
+										</span>
+										<span><i class="pi pi-users"></i>
+											#{item.guestCount} khách dự kiến
+										</span>
+									</div>
+									<span class="customer-event-open">
+										Xem thông tin
+										<i class="pi pi-arrow-up-right"></i>
+									</span>
+								</h:link>
+							</ui:repeat>
+						</h:panelGroup>
+					</h:panelGroup>
+				</section>
+			</h:form>
+		</main>
+	</ui:define>
+</ui:composition>

@@ -1,0 +1,182 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<!-- Khung nổi thêm / sửa báo giá và ghi nhận đối tác từ chối -->
+	<p:dialog id="costDialog" widgetVar="costDialog" modal="true"
+			visible="#{eventCostController.showEdit}" width="560"
+			responsive="true" draggable="false" resizable="false"
+			closeOnEscape="true" styleClass="ev-dialog"
+			header="#{eventCostController.updateCost.costId == null
+					? 'Thêm báo giá' : 'Sửa báo giá'}">
+		<p:ajax event="close" listener="#{eventCostController.actionCancelEdit}"
+				process="@this"/>
+		<div class="ev-dialog-body">
+			<p:messages id="costDialogAlerts" closable="true"
+					rendered="#{eventCostController.showEdit}"/>
+			<p class="ev-dialog-hint">
+				<i class="pi pi-info-circle"></i>
+				Các báo giá cùng hạng mục được xếp cạnh nhau để so sánh.
+			</p>
+			<div class="ev-field">
+				<p:outputLabel for="costItem" value="Hạng mục"/>
+				<p:selectOneMenu id="costItem" editable="true" required="true"
+						value="#{eventCostController.updateCost.itemName}"
+						requiredMessage="Hãy chọn hoặc nhập hạng mục.">
+					<f:selectItem itemLabel="Địa điểm" itemValue="Địa điểm"/>
+					<f:selectItem itemLabel="Âm thanh, ánh sáng"
+							itemValue="Âm thanh, ánh sáng"/>
+					<f:selectItem itemLabel="Trang trí" itemValue="Trang trí"/>
+					<f:selectItem itemLabel="Tiệc, ăn uống"
+							itemValue="Tiệc, ăn uống"/>
+					<f:selectItem itemLabel="MC và chương trình"
+							itemValue="MC và chương trình"/>
+					<f:selectItem itemLabel="Vận chuyển" itemValue="Vận chuyển"/>
+					<f:selectItem itemLabel="Truyền thông" itemValue="Truyền thông"/>
+				</p:selectOneMenu>
+			</div>
+			<div class="ev-field">
+				<p:outputLabel for="costPartner" value="Đối tác báo giá"/>
+				<p:selectOneMenu id="costPartner" filter="true"
+						filterMatchMode="contains"
+						value="#{eventCostController.updateCost.partnerId}">
+					<f:selectItem itemLabel="-- Chọn đối tác --"
+							itemValue="#{null}" noSelectionOption="true"/>
+					<f:selectItems value="#{eventCostController.partnerList}"
+							var="partner" itemValue="#{partner.partnerId}"
+							itemLabel="#{partner.partnerName}"/>
+				</p:selectOneMenu>
+			</div>
+			<div class="ev-field">
+				<p:outputLabel for="costAmount" value="Số tiền (đồng)"/>
+				<p:inputNumber id="costAmount"
+						value="#{eventCostController.updateCost.amount}"
+						decimalPlaces="0" thousandSeparator="."
+						decimalSeparator="," minValue="0" required="true"
+						requiredMessage="Hãy nhập số tiền."/>
+			</div>
+			<div class="ev-field">
+				<p:outputLabel for="costNote" value="Ghi chú"/>
+				<p:inputText id="costNote"
+						value="#{eventCostController.updateCost.note}"
+						maxlength="500"/>
+			</div>
+			<h:panelGroup layout="block" styleClass="ev-field"
+					rendered="#{eventController.event.placeId != null}">
+				<p:selectBooleanCheckbox id="costVenue"
+						value="#{eventCostController.venueLine}"
+						itemLabel="Đây là chi phí thuê địa điểm đã chọn"/>
+			</h:panelGroup>
+			<div class="ev-dialog-actions">
+				<p:commandButton value="Hủy" icon="pi pi-times"
+						styleClass="ui-button-flat"
+						action="#{eventCostController.actionCancelEdit}"
+						process="@this" update="@form" immediate="true"
+						oncomplete="PF('costDialog').hide()"/>
+				<p:commandButton value="Lưu" icon="pi pi-check"
+						action="#{eventCostController.actionSaveQuote}"
+						process="@this costDialog" update="@form"/>
+			</div>
+		</div>
+	</p:dialog>
+
+	<p:dialog id="partnerRejectDialog" widgetVar="partnerRejectDialog"
+			modal="true" visible="#{eventCostController.showReject}"
+			width="520" responsive="true" draggable="false" resizable="false"
+			closeOnEscape="true" styleClass="ev-dialog"
+			header="Ghi nhận đối tác từ chối">
+		<p:ajax event="close"
+				listener="#{eventCostController.actionCancelReject}"
+				process="@this"/>
+		<div class="ev-dialog-body">
+			<p:messages id="partnerRejectAlerts" closable="true"
+					rendered="#{eventCostController.showReject}"/>
+			<p class="ev-dialog-hint">
+				<i class="pi pi-info-circle"></i>
+				Dịch vụ
+				<strong>#{eventCostController.rejectCost.itemName}</strong>
+				sẽ bị bỏ chọn, kế hoạch quay lại bước soạn để chọn đối tác khác
+				rồi gửi duyệt lại.
+			</p>
+			<div class="ev-field">
+				<p:outputLabel for="rejectChannel" value="Đối tác báo qua"/>
+				<p:selectOneMenu id="rejectChannel" required="true"
+						requiredMessage="Hãy chọn kênh đối tác đã báo."
+						value="#{eventCostController.rejectChannel}">
+					<f:selectItem itemLabel="-- Chọn kênh --" itemValue="#{null}"
+							noSelectionOption="true"/>
+					<f:selectItems value="#{eventCostController.channelList}"/>
+				</p:selectOneMenu>
+			</div>
+			<div class="ev-field">
+				<p:outputLabel for="rejectReason" value="Lý do đối tác từ chối"/>
+				<p:inputTextarea id="rejectReason" rows="3" maxlength="400"
+						value="#{eventCostController.rejectReason}"
+						required="true"
+						requiredMessage="Hãy ghi lý do đối tác từ chối."/>
+			</div>
+			<div class="ev-dialog-actions">
+				<p:commandButton value="Hủy" icon="pi pi-times"
+						styleClass="ui-button-flat"
+						action="#{eventCostController.actionCancelReject}"
+						process="@this" update="@form" immediate="true"
+						oncomplete="PF('partnerRejectDialog').hide()"/>
+				<p:commandButton value="Ghi nhận" icon="pi pi-check"
+						action="#{eventCostController.actionReject}"
+						process="@this partnerRejectDialog" update="@form"/>
+			</div>
+		</div>
+	</p:dialog>
+
+	<!-- Đối tác không có tài khoản: điều hành ghi lại bằng chứng xác nhận -->
+	<p:dialog id="partnerConfirmDialog" widgetVar="partnerConfirmDialog"
+			modal="true" visible="#{eventCostController.showConfirm}"
+			width="520" responsive="true" draggable="false" resizable="false"
+			closeOnEscape="true" styleClass="ev-dialog"
+			header="Ghi nhận xác nhận từ đối tác">
+		<p:ajax event="close"
+				listener="#{eventCostController.actionCancelConfirm}"
+				process="@this"/>
+		<div class="ev-dialog-body">
+			<p:messages id="partnerConfirmAlerts" closable="true"
+					rendered="#{eventCostController.showConfirm}"/>
+			<p class="ev-dialog-hint">
+				<i class="pi pi-info-circle"></i>
+				Sau khi liên hệ và nhận phản hồi từ đối tác bên ngoài hệ thống,
+				hãy ghi nhận việc xác nhận của họ
+				<strong>#{eventCostController.confirmCost.itemName}</strong>
+				để sau này đối chiếu được.
+			</p>
+			<div class="ev-field">
+				<p:outputLabel for="confirmChannel" value="Đã liên hệ qua"/>
+				<p:selectOneMenu id="confirmChannel" required="true"
+						requiredMessage="Hãy chọn kênh đã liên hệ."
+						value="#{eventCostController.confirmChannel}">
+					<f:selectItem itemLabel="-- Chọn kênh --" itemValue="#{null}"
+							noSelectionOption="true"/>
+					<f:selectItems value="#{eventCostController.channelList}"/>
+				</p:selectOneMenu>
+			</div>
+			<div class="ev-field">
+				<p:outputLabel for="confirmReference"
+						value="Mã hoặc ghi chú bằng chứng"/>
+				<p:inputText id="confirmReference" maxlength="200" required="true"
+						placeholder="Số hợp đồng, email, người xác nhận..."
+						requiredMessage="Hãy ghi mã hoặc nội dung bằng chứng xác nhận."
+						value="#{eventCostController.confirmReference}"/>
+			</div>
+			<div class="ev-dialog-actions">
+				<p:commandButton value="Hủy" icon="pi pi-times"
+						styleClass="ui-button-flat"
+						action="#{eventCostController.actionCancelConfirm}"
+						process="@this" update="@form" immediate="true"
+						oncomplete="PF('partnerConfirmDialog').hide()"/>
+				<p:commandButton value="Ghi nhận" icon="pi pi-check"
+						action="#{eventCostController.actionConfirm}"
+						process="@this partnerConfirmDialog" update="@form"/>
+			</div>
+		</div>
+	</p:dialog>
+</ui:composition>

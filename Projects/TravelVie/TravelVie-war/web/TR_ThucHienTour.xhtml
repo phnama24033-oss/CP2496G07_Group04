@@ -1,0 +1,290 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<f:metadata>
+		<f:viewAction action="#{fieldController.initializeField}"
+				onPostback="false"/>
+	</f:metadata>
+	<ui:define name="title">Thực hiện tour</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/tour.css"/>
+	</ui:define>
+	<ui:define name="content">
+		<main class="tour-page">
+			<h:form id="fieldForm">
+				<p:growl id="growl" showDetail="true" life="5000">
+					<p:autoUpdate/>
+				</p:growl>
+				<header class="tour-hero">
+					<div>
+						<p class="tour-eyebrow">HƯỚNG DẪN VIÊN</p>
+						<h1>Thực hiện tour</h1>
+						<p class="tour-subtitle">
+							Check-in điểm dừng, cập nhật GPS và thông báo tình hình chuyến đi.
+						</p>
+					</div>
+				</header>
+
+				<section class="tour-filter-card">
+					<div class="tour-field">
+						<h:outputLabel for="departure" value="Chuyến được phân công"/>
+						<p:selectOneMenu id="departure"
+								value="#{fieldController.selectedDepartureId}"
+								disabled="#{empty fieldController.departureOptions}">
+							<f:selectItems value="#{fieldController.departureOptions}"
+									var="option"
+									itemValue="#{option.departureId}"
+									itemLabel="#{option.label}"/>
+							<p:ajax process="@this"
+									listener="#{fieldController.onDepartureChange}"
+									update="fieldPanel growl"/>
+						</p:selectOneMenu>
+					</div>
+				</section>
+
+				<h:panelGroup id="fieldPanel" layout="block">
+					<h:panelGroup layout="block"
+							rendered="#{not empty fieldController.currentDeparture}">
+						<section class="tour-content-card field-trip-status">
+							<div>
+								<p class="tour-eyebrow">TRẠNG THÁI CHUYẾN</p>
+								<h2>#{fieldController.statusLabel(fieldController.currentDeparture.status)}</h2>
+								<p class="tour-muted">
+									Khởi hành:
+									#{fieldController.formatDateTime(fieldController.currentDeparture.startAt)}
+								</p>
+							</div>
+							<div class="field-trip-actions">
+								<p:commandButton value="Bắt đầu tour"
+										icon="pi pi-play"
+										process="@this"
+										update="fieldPanel growl"
+										action="#{fieldController.actionStartTour}"
+										rendered="#{fieldController.currentDeparture.status eq 'SCHEDULED'}"
+										styleClass="ui-button-success">
+									<p:confirm header="Xác nhận"
+											message="Bắt đầu chuyến này?"
+											icon="pi pi-question-circle"/>
+								</p:commandButton>
+								<p:commandButton value="Kết thúc tour"
+										icon="pi pi-stop"
+										process="@this"
+										update="fieldPanel growl"
+										action="#{fieldController.actionFinishTour}"
+										rendered="#{fieldController.running}"
+										styleClass="ui-button-danger">
+									<p:confirm header="Xác nhận"
+											message="Kết thúc chuyến này?"
+											icon="pi pi-exclamation-triangle"/>
+								</p:commandButton>
+							</div>
+						</section>
+
+						<div class="field-work-grid">
+							<section class="tour-content-card">
+								<div class="tour-results-heading">
+									<div>
+										<h2>Lịch trình và điểm dừng</h2>
+										<p>Tiến độ được cập nhật sau mỗi lần check-in.</p>
+									</div>
+									<p:commandButton type="button"
+											value="Gửi vị trí GPS"
+											icon="pi pi-map-marker"
+											onclick="requestTourLocation();"
+											disabled="#{not fieldController.running}"
+											styleClass="tour-primary-button"/>
+								</div>
+								<h:panelGroup id="stopPanel" layout="block">
+									<p:dataTable value="#{fieldController.stopRows}"
+											var="row"
+											emptyMessage="Tour này chưa có điểm dừng.">
+										<p:column headerText="Ngày" style="width: 75px;">
+											#{row.stop.dayNumber}
+										</p:column>
+										<p:column headerText="Địa điểm">
+											<strong>#{row.placeName}</strong>
+											<h:outputText value=" - #{row.stop.activity}"
+													rendered="#{not empty row.stop.activity}"/>
+										</p:column>
+										<p:column headerText="Giờ dự kiến" style="width: 115px;">
+											<h:outputText value="#{row.stop.plannedTime}">
+												<f:convertDateTime type="localTime" pattern="HH:mm"/>
+											</h:outputText>
+										</p:column>
+										<p:column headerText="Check-in">
+											<h:outputText value="Chưa đến"
+													rendered="#{empty row.checkin}"/>
+											<h:panelGroup rendered="#{not empty row.checkin}">
+												<h:outputText value="#{fieldController.formatDateTime(row.checkin.checkedAt)}"/>
+												<h:outputText value=" · Trễ #{row.checkin.delayMinutes} phút"
+														rendered="#{row.checkin.delayMinutes gt 10}"
+														styleClass="field-delay"/>
+											</h:panelGroup>
+										</p:column>
+									</p:dataTable>
+								</h:panelGroup>
+
+								<div class="field-stop-actions">
+									<div class="tour-field">
+										<h:outputLabel for="stop" value="Điểm dừng cần check-in / điểm danh"/>
+										<p:selectOneMenu id="stop"
+												value="#{fieldController.selectedStopId}"
+												disabled="#{empty fieldController.stopRows}">
+											<f:selectItems value="#{fieldController.stopRows}"
+													var="row"
+													itemValue="#{row.stop.stopId}"
+													itemLabel="#{row.stop.dayNumber}. #{row.placeName}"/>
+											<p:ajax process="@this"
+													listener="#{fieldController.onStopChange}"
+													update="attendancePanel growl"/>
+										</p:selectOneMenu>
+									</div>
+									<p:commandButton type="button"
+											value="Check-in điểm dừng"
+											icon="pi pi-check-circle"
+											onclick="requestStopCheckIn();"
+											disabled="#{not fieldController.running or empty fieldController.stopRows}"
+											styleClass="tour-primary-button"/>
+									<p:commandButton value="Check-in không dùng GPS"
+											icon="pi pi-check"
+											process="@this"
+											update="stopPanel attendancePanel growl"
+											action="#{fieldController.actionCheckIn}"
+											disabled="#{not fieldController.running or empty fieldController.stopRows}"
+											styleClass="ui-button-secondary"/>
+								</div>
+
+								<h:panelGroup id="attendancePanel" layout="block"
+										styleClass="field-attendance">
+									<h3>Điểm danh khách</h3>
+									<p:dataTable value="#{fieldController.passengerRows}"
+											var="row"
+											emptyMessage="Không có hành khách đã xác nhận cho chuyến này."
+											disabledSelection="true">
+										<p:column headerText="Hành khách">
+											#{row.passenger.fullName}
+										</p:column>
+										<p:column headerText="Có mặt">
+											<p:selectBooleanCheckbox value="#{row.present}"
+													disabled="#{not fieldController.running}"/>
+										</p:column>
+										<p:column headerText="Lưu">
+											<p:commandButton value="Lưu"
+													icon="pi pi-save"
+													process="@form"
+													update="attendancePanel growl"
+													action="#{fieldController.actionMarkAttendance(row)}"
+													disabled="#{not fieldController.running}"/>
+										</p:column>
+									</p:dataTable>
+								</h:panelGroup>
+							</section>
+
+							<aside class="tour-content-card">
+								<div class="tour-results-heading">
+									<div>
+										<h2>Bản đồ hành trình</h2>
+										<p>Vị trí GPS chỉ được ghi khi tour đang chạy.</p>
+									</div>
+								</div>
+								<h:panelGroup id="trackPanel" layout="block">
+									<svg class="tour-track-map" viewBox="0 0 100 100"
+											xmlns="http://www.w3.org/2000/svg"
+											role="img" aria-label="Đường đi GPS của chuyến">
+										<rect x="1" y="1" width="98" height="98" rx="8"
+												class="tour-track-background"/>
+										<polyline points="#{fieldController.trackPolyline}"
+												class="tour-track-line"/>
+										<ui:repeat value="#{fieldController.trackPoints}"
+												var="point">
+											<circle cx="#{point.x}" cy="#{point.y}" r="2.4"
+													class="tour-track-point">
+												<title>#{point.coordinateLabel}</title>
+											</circle>
+										</ui:repeat>
+									</svg>
+									<h:panelGroup layout="block" styleClass="tour-muted"
+											rendered="#{empty fieldController.trackPoints}">
+										Chưa có vị trí GPS. Nhấn “Gửi vị trí GPS” khi tour đang chạy.
+									</h:panelGroup>
+								</h:panelGroup>
+								<p:selectOneMenu value="#{fieldController.selectedNoticeType}"
+										style="width: 100%;">
+									<f:selectItems value="#{fieldController.noticeOptions}"
+											var="notice"
+											itemValue="#{notice.value}"
+											itemLabel="#{notice.label}"/>
+								</p:selectOneMenu>
+								<p:inputTextarea value="#{fieldController.noticeContent}"
+										rows="3" maxlength="1000"
+										placeholder="Nội dung gửi đến khách"
+										style="width: 100%; margin-top: 10px;"
+										disabled="#{not fieldController.running}"/>
+								<p:commandButton value="Gửi thông báo"
+										icon="pi pi-bell"
+										process="@form"
+										update="growl"
+										action="#{fieldController.actionReportChange}"
+										disabled="#{not fieldController.running}"
+										styleClass="tour-primary-button"/>
+							</aside>
+						</div>
+					</h:panelGroup>
+					<h:panelGroup layout="block" styleClass="tour-empty-state"
+							rendered="#{empty fieldController.currentDeparture}">
+						<h3>Chưa có chuyến được phân công</h3>
+						<p>Các chuyến sắp khởi hành sẽ xuất hiện tại đây.</p>
+					</h:panelGroup>
+				</h:panelGroup>
+
+				<p:remoteCommand name="recordTourLocation"
+						actionListener="#{fieldController.actionRecordLocation}"
+						process="@this" update="trackPanel growl"/>
+				<p:remoteCommand name="checkInStop"
+						actionListener="#{fieldController.actionCheckIn}"
+						process="@this"
+						update="stopPanel attendancePanel trackPanel growl"/>
+				<p:confirmDialog global="true" showEffect="fade"
+						hideEffect="fade" responsive="true" width="380">
+					<p:commandButton value="Hủy" type="button"
+							styleClass="ui-confirmdialog-no ui-button-flat"/>
+					<p:commandButton value="Xác nhận" type="button"
+							styleClass="ui-confirmdialog-yes"/>
+				</p:confirmDialog>
+			</h:form>
+			<h:outputScript target="body">
+				function requestTourLocation() {
+					if (!navigator.geolocation) {
+						window.alert("Trình duyệt không hỗ trợ lấy vị trí GPS.");
+						return;
+					}
+					navigator.geolocation.getCurrentPosition(function(position) {
+						recordTourLocation([
+							{name: "latitude", value: position.coords.latitude},
+							{name: "longitude", value: position.coords.longitude}
+						]);
+					}, function() {
+						window.alert("Không lấy được GPS. Hãy kiểm tra quyền vị trí của trình duyệt.");
+					}, {enableHighAccuracy: true, timeout: 10000});
+				}
+				function requestStopCheckIn() {
+					if (!navigator.geolocation) {
+						checkInStop();
+						return;
+					}
+					navigator.geolocation.getCurrentPosition(function(position) {
+						checkInStop([
+							{name: "latitude", value: position.coords.latitude},
+							{name: "longitude", value: position.coords.longitude}
+						]);
+					}, function() {
+						checkInStop();
+					}, {enableHighAccuracy: true, timeout: 10000});
+				}
+			</h:outputScript>
+		</main>
+	</ui:define>
+</ui:composition>

@@ -15,7 +15,10 @@ package com.antravel.document.service;
 
 import com.antravel.entity.BookingDocument;
 import jakarta.ejb.Local;
+import java.util.Map;
 import java.util.List;
+import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 /**
  * Hợp đồng, hóa đơn điện tử, gửi email. Module: document. Được gọi bởi: Module
@@ -36,12 +39,27 @@ public interface DocumentService {
 	BookingDocument createContract(Integer bookingId);
 
 	/**
+	 * Phát hành hợp đồng cho đơn đã xác nhận, không tạo trùng.
+	 */
+	BookingDocument issueContract(Integer bookingId);
+
+	void cancelDocumentsForBooking(Integer bookingId, Integer actorId,
+			String reason);
+
+	/**
 	 * Xuất hóa đơn điện tử
 	 * @author Project Team
 	 * @param bookingId Mã đơn đặt tour
 	 * @return BookingDocument tương ứng
 	 */
 	BookingDocument createInvoice(Integer bookingId);
+
+	/**
+	 * Phát hành hóa đơn, không tạo trùng hóa đơn cho cùng một đơn.
+	 * @param bookingId Mã đơn đặt tour
+	 * @return Hóa đơn đã phát hành
+	 */
+	BookingDocument issueInvoice(Integer bookingId);
 
 	/**
 	 * Chứng từ của một đơn
@@ -74,4 +92,46 @@ public interface DocumentService {
 	 * @param bookingId Mã đơn đặt tour
 	 */
 	void sendMail(String templateType, Integer bookingId);
+
+	/**
+	 * Điền mẫu bằng các trường được hệ thống cung cấp.
+	 * Nếu còn placeholder chưa thay thế thì ném BusinessException.
+	 */
+	String render(String template, Map<String, String> fields);
+
+	List<DocumentView.CustomerContractRow> findContractsByCustomer(
+			Integer customerId, String status, String searchText,
+			int first, int pageSize);
+
+	long countContractsByCustomer(Integer customerId, String status,
+			String searchText);
+
+	DocumentView.CustomerContractDetail getContract(
+			Integer documentId, Integer customerId);
+
+	List<DocumentView.ManagementContractRow> searchContracts(
+			Integer userId, String status, LocalDate fromDate,
+			LocalDate toDate, String searchText, int first, int pageSize,
+			String sortField, boolean ascending);
+
+	long countContracts(Integer userId, String status, LocalDate fromDate,
+			LocalDate toDate, String searchText);
+
+	Map<String, Long> countContractsByStatus(Integer userId);
+
+	DocumentView.ManagementContractDetail getManagementDetail(
+			Integer documentId, Integer userId);
+
+	void cancelContract(Integer documentId, Integer accountantId,
+			String reason);
+
+	List<DocumentView.InvoiceRow> searchInvoices(Integer accountantId,
+			String status, LocalDate fromDate, LocalDate toDate,
+			String searchText);
+
+	BookingDocument cancelInvoice(Integer documentId,
+			Integer accountantId, String reason);
+
+	BookingDocument reissueInvoice(Integer documentId,
+			Integer accountantId);
 }

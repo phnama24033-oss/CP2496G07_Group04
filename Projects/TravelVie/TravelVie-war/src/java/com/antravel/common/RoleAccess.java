@@ -11,6 +11,12 @@
 //  Edit date	:	14/12/2026
 //  Content		:	Thêm quyền chat, quản lý sự kiện
 //  ChangedSign	:
+
+//--------------------------- EDIT ---------------------------//
+//  Editor		:	Nhóm event
+//  Edit date	:	20/12/2026
+//  Content		:	Mở trang sự kiện cho Guide, Accountant theo từng mục
+//  ChangedSign	:	@event
 package com.antravel.common;
 
 import java.util.LinkedHashMap;
@@ -62,8 +68,54 @@ public final class RoleAccess {
 		rule("/UI_AC_XemAudit", ADMIN);
 
 		// Danh mục -------------------------------------------------
+		rule("/DM_DSInsurance", ADMIN);
+		rule("/UI_DM_CNInsurance", ADMIN);
+		rule("/DM_DSPartner", ADMIN);
+		rule("/UI_DM_CNPartner", ADMIN);
+		rule("/DM_DSRestaurant", ADMIN);
+		rule("/UI_DM_CNRestaurant", ADMIN);
 		rule("/DM_", ADMIN, OPERATOR, CREATOR);
 		rule("/UI_DM_", ADMIN, OPERATOR, CREATOR);
+
+		// Đặt tour và xử lý đơn -----------------------------------
+		rule("/BK_DatTour", CUSTOMER);
+		rule("/BK_DatHo", OPERATOR);
+		rule("/BK_PhieuGiuCho", OPERATOR);
+		rule("/BK_InHoaDon", OPERATOR);
+		rule("/UI_BK_GhiNhanTT", OPERATOR);
+		rule("/BK_ThanhToan", CUSTOMER);
+		rule("/BK_KetQuaThanhToan", CUSTOMER);
+		rule("/BK_GiaoDichCuaToi", CUSTOMER);
+		rule("/PAY_Gateway", CUSTOMER);
+		rule("/BK_DSTheoChuyen", ADMIN, OPERATOR);
+		rule("/BK_DonChoXuLy", OPERATOR);
+		rule("/BK_LichSu", CUSTOMER);
+
+		// Hợp đồng và hóa đơn -------------------------------------
+		rule("/DC_HopDongCuaToi", CUSTOMER);
+		rule("/DC_DSHopDong", ADMIN, ACCOUNTANT);
+		rule("/DC_DSHoaDon", ADMIN, ACCOUNTANT);
+
+		// Tài chính, đối chiếu và kê khai -------------------------
+		rule("/FN_DoiChieu", ADMIN, ACCOUNTANT);
+		rule("/FN_DonThanhToan", ADMIN, ACCOUNTANT);
+		rule("/FN_XacNhanThanhToan", ACCOUNTANT);
+		rule("/FN_GiaoDichLoi", ACCOUNTANT);
+		rule("/FN_HoanTien", ACCOUNTANT);
+		rule("/FN_SoThuChi", ADMIN, ACCOUNTANT);
+		rule("/FN_CongNo", ADMIN, ACCOUNTANT);
+		rule("/FN_KeKhaiThue", ACCOUNTANT);
+		rule("/FN_ThueSuat", ACCOUNTANT);
+		rule("/FN_ChinhSachHuy", ACCOUNTANT);
+		rule("/FN_HoaHong", ACCOUNTANT);
+		rule("/FN_BaoCaoTaiChinh", ADMIN, ACCOUNTANT);
+		rule("/FN_BaoCaoDoanhThu", ADMIN, ACCOUNTANT);
+
+		// Báo cáo quản trị và hướng dẫn viên ----------------------
+		rule("/RP_DoanhThuTourCuaToi", CREATOR);
+		rule("/RP_", ADMIN);
+		rule("/TR_HoaHongCuaToi", GUIDE);
+		rule("/TR_LichSuDanTour", GUIDE);
 
 		// Chat hỗ trợ ----------------------------------------------
 		rule("/ws/chat", CUSTOMER, OPERATOR, GUIDE);
@@ -74,8 +126,17 @@ public final class RoleAccess {
 		rule("/HT_ThongBaoKhan", GUIDE);
 		rule("/HT_BaoCaoSOS", ADMIN);
 		// Quản lý sự kiện --------------------------------------------
-		rule("/EV_", ADMIN, OPERATOR);
-		rule("/UI_EV_", ADMIN, OPERATOR);
+		rule("/EV_", ADMIN, OPERATOR, GUIDE, ACCOUNTANT);
+		rule("/EV_NgayDienRa", ADMIN, OPERATOR, GUIDE);
+		rule("/EV_CongViecCuaToi", ADMIN, OPERATOR, GUIDE, ACCOUNTANT,
+				CREATOR);
+		rule("/EV_LichNhanSu", ADMIN, OPERATOR);
+		rule("/UI_EV_", ADMIN, OPERATOR, GUIDE, ACCOUNTANT);
+		rule("/EV_DSCost", ADMIN, OPERATOR, ACCOUNTANT);
+		rule("/EV_DSTask", ADMIN, OPERATOR, GUIDE);
+		rule("/EV_DSIncident", ADMIN, OPERATOR, GUIDE);
+		rule("/EV_XemAi", ADMIN, OPERATOR);
+		rule("/CUS_", CUSTOMER);
 
 		// Module khác: thêm rule("/TiềnTố", VAI_TRÒ...) tại đây ----
 	}

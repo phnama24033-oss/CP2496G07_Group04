@@ -1,0 +1,133 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<f:metadata>
+		<f:viewAction action="#{operatorBookingController.initializeReceipt}"
+				onPostback="false"/>
+	</f:metadata>
+
+	<ui:define name="title">Phiếu giữ chỗ | An Travel and Events</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/booking.css"/>
+		<style type="text/css">
+			@media print {
+				body { background: #fff !important; }
+				.page-content { margin: 0 !important; padding: 0 !important; }
+				.hold-receipt { box-shadow: none !important; border: 0 !important; }
+				.hold-receipt-actions, #layoutForm { display: none !important; }
+			}
+		</style>
+	</ui:define>
+	<ui:define name="content">
+		<main class="booking-page">
+			<p:messages id="messages" showDetail="true"/>
+			<h:panelGroup layout="block"
+					styleClass="booking-card hold-receipt"
+					rendered="#{not empty operatorBookingController.receipt}">
+				<header class="booking-heading">
+					<div>
+						<p class="booking-eyebrow">AN TRAVEL AND EVENTS</p>
+						<h1>Phiếu giữ chỗ</h1>
+						<p>Mã đơn:
+							<strong>#<h:outputText
+									value="#{operatorBookingController.receipt.booking.bookingId}"/></strong>
+						</p>
+					</div>
+					<span class="booking-badge badge-open">GIỮ CHỖ</span>
+				</header>
+
+				<section class="operator-receipt-section">
+					<h2>Thông tin chuyến đi</h2>
+					<p><strong>Tour:</strong>
+						<h:outputText value="#{operatorBookingController.receipt.tourName}"/>
+					</p>
+					<p><strong>Khởi hành:</strong>
+						<h:outputText value="#{operatorBookingController.receipt.startAt}">
+							<f:convertDateTime pattern="dd/MM/yyyy HH:mm"/>
+						</h:outputText>
+					</p>
+					<p><strong>Kết thúc:</strong>
+						<h:outputText value="#{operatorBookingController.receipt.endAt}">
+							<f:convertDateTime pattern="dd/MM/yyyy HH:mm"/>
+						</h:outputText>
+					</p>
+					<p><strong>Hạn giữ chỗ:</strong>
+						<h:outputText
+								value="#{operatorBookingController.receipt.booking.holdUntil}">
+							<f:convertDateTime pattern="dd/MM/yyyy HH:mm"/>
+						</h:outputText>
+					</p>
+				</section>
+
+				<section class="operator-receipt-section">
+					<h2>Người liên hệ</h2>
+					<p><strong>Họ tên:</strong>
+						<h:outputText
+								value="#{operatorBookingController.receipt.booking.contactName}"/>
+					</p>
+					<p><strong>Số điện thoại:</strong>
+						<h:outputText
+								value="#{operatorBookingController.receipt.booking.contactPhone}"/>
+					</p>
+					<h:panelGroup rendered="#{not empty operatorBookingController.receipt.booking.contactEmail}">
+						<p><strong>Email:</strong>
+							<h:outputText
+									value="#{operatorBookingController.receipt.booking.contactEmail}"/>
+						</p>
+					</h:panelGroup>
+				</section>
+
+				<section class="operator-receipt-section">
+					<h2>Hành khách</h2>
+					<p:dataTable value="#{operatorBookingController.receipt.passengers}"
+							var="passenger" rowIndexVar="rowIndex">
+						<p:column headerText="#">
+							<h:outputText value="#{rowIndex + 1}"/>
+						</p:column>
+						<p:column headerText="Họ tên">
+							<h:outputText value="#{passenger.fullName}"/>
+						</p:column>
+						<p:column headerText="Ngày sinh">
+							<h:outputText value="#{passenger.birthDate}">
+								<f:convertDateTime pattern="dd/MM/yyyy"/>
+							</h:outputText>
+						</p:column>
+						<p:column headerText="Số điện thoại">
+							<h:outputText value="#{passenger.phone}"/>
+						</p:column>
+					</p:dataTable>
+				</section>
+
+				<section class="operator-receipt-section">
+					<h2>Chi phí</h2>
+					<p><strong>Số người lớn:</strong>
+						<h:outputText
+								value="#{operatorBookingController.receipt.booking.adultCount}"/>
+					</p>
+					<p><strong>Số trẻ em:</strong>
+						<h:outputText
+								value="#{operatorBookingController.receipt.booking.childCount}"/>
+					</p>
+					<p><strong>Tổng tiền:</strong>
+						<h:outputText
+								value="#{operatorBookingController.receipt.booking.totalAmount}">
+							<f:convertNumber locale="vi_VN" maxFractionDigits="0"/>
+						</h:outputText> ₫
+					</p>
+				</section>
+
+				<p class="field-help">Đây là phiếu giữ chỗ tạm, không phải hợp đồng hoặc hóa đơn.</p>
+				<div class="hold-receipt-actions">
+					<button type="button"
+							class="ui-button ui-widget ui-state-default"
+							onclick="window.print()">In phiếu</button>
+					<h:link outcome="BK_DatHo" value="Quay lại đặt tour"
+							styleClass="secondary-button"/>
+				</div>
+			</h:panelGroup>
+		</main>
+	</ui:define>
+</ui:composition>

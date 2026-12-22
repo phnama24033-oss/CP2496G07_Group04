@@ -45,4 +45,18 @@ public interface InsuranceService extends CatalogService<DmInsurance> {
 	 * @return Số tiền
 	 */
 	BigDecimal calculateFee(Integer insuranceId, int personCount, int dayCount);
+
+	List<DmInsurance> search(Integer partnerId, String feeType,
+			String effectiveStatus, String searchText,
+			boolean includeHidden);
+
+	List<com.antravel.entity.DmPartner> findInsurancePartners();
+
+	DmInsurance save(Integer adminId, DmInsurance insurance);
+
+	void hide(Integer adminId, Integer insuranceId, boolean hidden);
+
+	DmInsurance cloneInsurance(Integer adminId, Integer insuranceId);
+
+	long countUsedBookings(Integer insuranceId);
 }

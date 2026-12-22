@@ -125,9 +125,11 @@ public class AiGateway {
 				throw new BusinessException("Yêu cầu AI bị gián đoạn.");
 			}
 		}
-		throw new BusinessException("AI chưa phản hồi được ("
-				+ String.join("; ", failList)
-				+ "). Hãy thử lại sau ít phút.");
+		// Chi tiết từng model chỉ ghi log, không hiện cho người dùng
+		LOG.log(Level.WARNING, "Gemini không phản hồi được: {0}",
+				String.join("; ", failList));
+		throw new BusinessException("AI chưa phản hồi được, hãy thử lại sau "
+				+ "ít phút.");
 	}
 
 

@@ -5,7 +5,6 @@
 //  Author		:	Project Team
 //  Version		:	1.0
 //  Copyright	:	An Travel and Events
-
 //--------------------------- EDIT ---------------------------//
 //  Editor		:
 //  Edit date	:
@@ -14,48 +13,208 @@
 package com.antravel.document.service;
 
 import com.antravel.common.AbstractService;
+import com.antravel.common.IConstants;
 import com.antravel.entity.FormTemplate;
 import jakarta.ejb.Stateless;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Cài đặt TemplateService. Người phụ trách module document viết code trong file
  * này.
+ *
  * @author Project Team
  */
 @Stateless
-public class TemplateServiceImpl extends AbstractService
-		implements TemplateService {
+public class TemplateServiceImpl extends AbstractService implements TemplateService {
 
-	// Methods ---------------------------------------------------
+    private static final String TEMPLATE_PARTNER_CONTRACT = "PARTNER_CONTRACT";
 
-	@Override
-	public List<FormTemplate> findTemplates(String templateType) {
-		// Implementation go here
-		throw notImplemented();
-	}
+    private static final Set<String> TYPES = Set.of(
+            IConstants.TEMPLATE_CONTRACT, TEMPLATE_PARTNER_CONTRACT,
+            IConstants.TEMPLATE_CONFIRM_MAIL, IConstants.TEMPLATE_REMIND_MAIL,
+            IConstants.TEMPLATE_CANCEL_MAIL, IConstants.TEMPLATE_REFUND_MAIL);
 
-	@Override
-	public FormTemplate saveTemplate(FormTemplate template) {
-		// Implementation go here
-		throw notImplemented();
-	}
+    private static final Set<String> CUSTOMER_FIELDS = Set.of(
+            "customerName", "tourName", "startDate", "amount");
 
-	@Override
-	public void changeActive(Integer templateId, boolean active) {
-		// Implementation go here
-		throw notImplemented();
-	}
+    private static final Set<String> PARTNER_FIELDS = Set.of(
+            "partnerName", "partnerTaxCode", "partnerAddress",
+            "partnerPhone", "partnerEmail", "partnerField");
 
-	@Override
-	public String previewTemplate(Integer templateId) {
-		// Implementation go here
-		throw notImplemented();
-	}
+    private static final Pattern FIELD = Pattern.compile("\\{\\{(\\w+)\\}\\}");
 
-	@Override
-	public String fillTemplate(Integer templateId, Integer bookingId) {
-		// Implementation go here
-		throw notImplemented();
-	}
+    private static final Map<String, String> CUSTOMER_SAMPLE = Map.of(
+            "customerName", "Nguyễn Văn A",
+            "tourName", "Phú Quốc 3 ngày 2 đêm",
+            "startDate", "20/01/2027",
+            "amount", "5.400.000 đ");
+
+    private static final Map<String, String> PARTNER_SAMPLE = Map.of(
+            "partnerName", "Công ty TNHH Vận Tải Du Lịch Phương Nam",
+            "partnerTaxCode", "1801234567",
+            "partnerAddress", "123 Đường 30/4, Ninh Kiều, Cần Thơ",
+            "partnerPhone", "0292 3888 999",
+            "partnerEmail", "hopdong@phuongnamtravel.vn",
+            "partnerField", "Vận chuyển / Xe du lịch");
+
+    @Override
+    public List<FormTemplate> findTemplates(String templateType) {
+        boolean all = templateType == null || templateType.isEmpty();
+        String jpql = all
+                ? "SELECT t FROM FormTemplate t ORDER BY t.templateType, t.templateId"
+                : "SELECT t FROM FormTemplate t WHERE t.templateType = :type ORDER BY t.templateType, t.templateId";
+        var query = em.createQuery(jpql, FormTemplate.class);
+        if (!all) {
+            query.setParameter("type", templateType);
+        }
+        return query.getResultList();
+    }
+
+    @Override
+    public FormTemplate saveTemplate(FormTemplate t) {
+        t.setTemplateName(trim(t.getTemplateName()));
+        t.setSubject(trim(t.getSubject()));
+        t.setContent(trim(t.getContent()));
+
+        String type = t.getTemplateType();
+        check(type != null && TYPES.contains(type), "Hãy chọn loại biểu mẫu.");
+        check(t.getTemplateName() != null, "Hãy nhập tên biểu mẫu.");
+        check(t.getContent() != null, "Nội dung không được để trống.");
+
+        boolean isPartner = TEMPLATE_PARTNER_CONTRACT.equals(type);
+        boolean isContract = IConstants.TEMPLATE_CONTRACT.equals(type) || isPartner;
+
+        check(isContract || t.getSubject() != null, "Thư email cần có tiêu đề.");
+        if (isContract) {
+            t.setSubject(null);
+        }
+
+        checkFields(t.getSubject(), isPartner);
+        checkFields(t.getContent(), isPartner);
+
+        FormTemplate saved = em.merge(t);
+        em.flush();
+        if (Boolean.TRUE.equals(saved.getIsActive())) {
+            deactivateOthers(saved.getTemplateType(), saved.getTemplateId());
+        }
+        return saved;
+    }
+
+    @Override
+    public void changeActive(Integer templateId, boolean active) {
+        FormTemplate t = require(FormTemplate.class, templateId, "Không tìm thấy biểu mẫu.");
+        t.setIsActive(active);
+        if (active) {
+            deactivateOthers(t.getTemplateType(), templateId);
+        }
+    }
+
+    @Override
+    public void deleteTemplate(Integer templateId) {
+        FormTemplate t = require(FormTemplate.class, templateId, "Không tìm thấy biểu mẫu.");
+        check(!Boolean.TRUE.equals(t.getIsActive()),
+                "Không thể xóa biểu mẫu đang sử dụng. Vui lòng tắt trạng thái trước khi xóa.");
+
+        Long usedCount = em.createQuery(
+                "SELECT COUNT(d) FROM BookingDocument d WHERE d.templateId = :id", Long.class)
+                .setParameter("id", templateId)
+                .getSingleResult();
+        check(usedCount == 0,
+                "Biểu mẫu đã được dùng để xuất tài liệu cho khách hàng nên không thể xóa. Hãy giữ ở trạng thái Tắt.");
+
+        em.remove(t);
+        em.flush();
+    }
+
+    @Override
+    public String previewTemplate(Integer templateId) {
+        FormTemplate t = require(FormTemplate.class, templateId, "Không tìm thấy biểu mẫu.");
+        Map<String, String> sample = TEMPLATE_PARTNER_CONTRACT.equals(t.getTemplateType())
+                ? PARTNER_SAMPLE : CUSTOMER_SAMPLE;
+        String body = render(t.getContent(), sample);
+        return t.getSubject() == null ? body
+                : "Tiêu đề: " + render(t.getSubject(), sample) + "\n\n" + body;
+    }
+
+    @Override
+    public String fillTemplate(Integer templateId, Integer bookingId) {
+        throw notImplemented();
+    }
+
+    @Override
+    public String fillTemplate(Integer templateId, Map<String, String> values) {
+        FormTemplate t = require(FormTemplate.class, templateId, "Không tìm thấy biểu mẫu.");
+        Map<String, String> safeValues = (values == null) ? Map.of() : values;
+        String body = render(t.getContent(), safeValues);
+        return t.getSubject() == null
+                ? body
+                : "Tiêu đề: " + render(t.getSubject(), safeValues) + "\n\n" + body;
+    }
+    // Thêm ngay dưới hàm fillTemplate(Integer templateId, Map<String, String> values)
+
+    @Override
+    public FormTemplate getActiveTemplateByType(String templateType) {
+        if (templateType == null || templateType.trim().isEmpty()) {
+            return null;
+        }
+        List<FormTemplate> list = em.createQuery(
+                "SELECT t FROM FormTemplate t "
+                + "WHERE t.templateType = :type AND t.isActive = true "
+                + "ORDER BY t.templateId DESC", FormTemplate.class)
+                .setParameter("type", templateType.trim())
+                .setMaxResults(1)
+                .getResultList();
+        return list.isEmpty() ? null : list.get(0);
+    }
+
+    @Override
+    public String fillActiveTemplate(String templateType, Map<String, String> values) {
+        FormTemplate active = getActiveTemplateByType(templateType);
+        if (active == null) {
+            return null;
+        }
+        return fillTemplate(active.getTemplateId(), values);
+    }
+
+    private void deactivateOthers(String type, Integer keepId) {
+        em.createQuery("UPDATE FormTemplate t SET t.isActive = false WHERE t.templateType = :type AND t.templateId <> :id")
+                .setParameter("type", type)
+                .setParameter("id", keepId)
+                .executeUpdate();
+    }
+
+    private void checkFields(String text, boolean isPartner) {
+        if (text == null) {
+            return;
+        }
+        Set<String> allowed = isPartner ? PARTNER_FIELDS : CUSTOMER_FIELDS;
+        Set<String> unknown = new LinkedHashSet<>();
+        Matcher m = FIELD.matcher(text);
+        while (m.find()) {
+            if (!allowed.contains(m.group(1))) {
+                unknown.add("{{" + m.group(1) + "}}");
+            }
+        }
+        String hint = isPartner
+                ? "{{partnerName}}, {{partnerTaxCode}}, {{partnerAddress}}, {{partnerPhone}}, {{partnerEmail}}, {{partnerField}}"
+                : "{{customerName}}, {{tourName}}, {{startDate}}, {{amount}}";
+        check(unknown.isEmpty(), "Trường không hợp lệ: " + unknown + ". Chỉ dùng " + hint + ".");
+    }
+
+    private String render(String text, Map<String, String> values) {
+        String result = text;
+        for (Map.Entry<String, String> e : values.entrySet()) {
+            result = result.replace("{{" + e.getKey() + "}}", e.getValue());
+        }
+        return result;
+    }
+
+    private String trim(String text) {
+        return text == null || text.trim().isEmpty() ? null : text.trim();
+    }
 }

@@ -101,6 +101,20 @@ public class AuditServiceImpl extends AbstractService
 		return query.setMaxResults(MAX_RESULT).getResultList();
 	}
 
+	/** Mới nhất trước, tối đa 200 dòng */
+	@Override
+	public List<AuditLog> findLogsByRecord(String moduleName,
+			String recordId) {
+		check(moduleName != null && recordId != null,
+				"Thiếu module hoặc mã bản ghi.");
+		return em.createQuery("SELECT l FROM AuditLog l "
+				+ "WHERE l.moduleName = :moduleName AND l.recordId = :recordId "
+				+ "ORDER BY l.createdAt DESC, l.logId DESC", AuditLog.class)
+				.setParameter("moduleName", moduleName.trim())
+				.setParameter("recordId", recordId.trim())
+				.setMaxResults(200).getResultList();
+	}
+
 	@Override
 	public AuditLog findLog(Long logId) {
 		return require(AuditLog.class, logId,

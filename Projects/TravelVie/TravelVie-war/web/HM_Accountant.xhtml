@@ -6,37 +6,60 @@
 	xmlns:p="http://primefaces.org/ui">
 	<ui:define name="title">Trang kế toán</ui:define>
 	<ui:define name="content">
-		<div class="home-hero">
-			<h2>Xin chào, <h:outputText value="#{roleBean.fullName}"/></h2>
-			<p>Quản lý thu chi, công nợ đối tác, thuế và chứng từ.</p>
-			<span class="home-role">Kế toán</span>
+		<ui:include src="/UI_HM_Hero.xhtml">
+			<ui:param name="roleLabel" value="Kế toán"/>
+			<ui:param name="text" value="Quản lý thu chi, công nợ đối tác, thuế, chứng từ và ngân sách sự kiện."/>
+		</ui:include>
+		<div class="hm-section-head">
+			<div>
+				<span>YOUR WORKSPACE</span>
+				<h2>Trung tâm tài chính</h2>
+			</div>
+			<p>Theo dõi giao dịch, công nợ và báo cáo tài chính.</p>
 		</div>
-		<div class="home-grid">
-			<div class="home-card">
-				<h3>Sổ quỹ</h3>
-				<p>Các khoản thu chi theo booking và đối tác.</p>
-				<span class="soon">Đang phát triển</span>
-			</div>
-			<div class="home-card">
-				<h3>Công nợ đối tác</h3>
-				<p>Theo dõi và đối chiếu công nợ.</p>
-				<span class="soon">Đang phát triển</span>
-			</div>
-			<div class="home-card">
-				<h3>Thuế</h3>
-				<p>Kê khai và thuế suất.</p>
-				<span class="soon">Đang phát triển</span>
-			</div>
-			<div class="home-card">
-				<h3>Chi trả &amp; báo cáo</h3>
-				<p>Chi trả đối tác, báo cáo tài chính.</p>
-				<span class="soon">Đang phát triển</span>
-			</div>
-			<div class="home-card">
-				<h3>Chứng từ</h3>
-				<p>Hợp đồng, hóa đơn của booking.</p>
-				<span class="soon">Đang phát triển</span>
-			</div>
+		<div class="hm-grid">
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-calendar"/>
+				<ui:param name="tone" value="green"/>
+				<ui:param name="title" value="Ngân sách sự kiện"/>
+				<ui:param name="text" value="Xem báo giá, dự toán và chi phí các sự kiện."/>
+				<ui:param name="outcome" value="/EV_DSEvent"/>
+			</ui:include>
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-wallet"/>
+				<ui:param name="tone" value="teal"/>
+				<ui:param name="title" value="Sổ quỹ"/>
+				<ui:param name="text" value="Các khoản thu chi theo booking và đối tác."/>
+				<ui:param name="outcome" value=""/>
+			</ui:include>
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-credit-card"/>
+				<ui:param name="tone" value="orange"/>
+				<ui:param name="title" value="Công nợ đối tác"/>
+				<ui:param name="text" value="Theo dõi và đối chiếu công nợ."/>
+				<ui:param name="outcome" value=""/>
+			</ui:include>
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-percentage"/>
+				<ui:param name="tone" value="purple"/>
+				<ui:param name="title" value="Thuế"/>
+				<ui:param name="text" value="Kê khai và thuế suất."/>
+				<ui:param name="outcome" value=""/>
+			</ui:include>
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-chart-bar"/>
+				<ui:param name="tone" value="blue"/>
+				<ui:param name="title" value="Chi trả và báo cáo"/>
+				<ui:param name="text" value="Chi trả đối tác, báo cáo tài chính."/>
+				<ui:param name="outcome" value=""/>
+			</ui:include>
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-file"/>
+				<ui:param name="tone" value="red"/>
+				<ui:param name="title" value="Chứng từ"/>
+				<ui:param name="text" value="Hợp đồng, hóa đơn của booking."/>
+				<ui:param name="outcome" value=""/>
+			</ui:include>
 		</div>
 	</ui:define>
 </ui:composition>

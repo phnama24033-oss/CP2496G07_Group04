@@ -26,12 +26,29 @@
 		+ '<button type="button" class="cw-tool cw-photo" aria-label="Gửi ảnh" title="Gửi ảnh">&#128247;</button>'
 		+ '<button type="button" class="cw-tool cw-place" aria-label="Gửi vị trí" title="Gửi vị trí">&#128205;</button>'
 		+ '<textarea rows="1" maxlength="2000" placeholder="Nhập tin nhắn..."></textarea>'
-		+ '<button type="button" class="cw-send" aria-label="Gửi">&#10148;</button></div></section>';
+		+ '<button type="button" class="cw-send" aria-label="Gửi">&#10148;</button></div></section>'
+		+ '<div class="cw-map-modal" hidden role="dialog" aria-modal="true"'
+		+ ' aria-label="Bản đồ vị trí đã chia sẻ"><div class="cw-map-card">'
+		+ '<div class="cw-map-head"><strong>Vị trí đã chia sẻ</strong>'
+		+ '<button type="button" class="cw-map-close" aria-label="Đóng">&#215;</button></div>'
+		+ '<div class="cw-map-canvas" aria-label="Bản đồ"></div>'
+		+ '<div class="cw-map-actions"><button type="button" class="cw-map-route">'
+		+ 'Chỉ đường từ vị trí hiện tại</button>'
+		+ '<p class="cw-map-status" role="status" aria-live="polite"></p>'
+		+ '<p class="cw-map-summary" hidden></p><ol class="cw-map-steps" hidden></ol>'
+		+ '<small>Để tính tuyến, vị trí GPS hiện tại và điểm đến sẽ được gửi tới '
+		+ 'dịch vụ định tuyến OSRM.</small></div></div></div>';
 
 	var q = function (s) { return root.querySelector(s); };
 	var bubble = q('.cw-bubble'), panel = q('.cw-panel'), box = q('.cw-msgs');
 	var list = q('.cw-list'), input = q('textarea'), inputRow = q('.cw-input');
 	var title = q('.cw-head strong'), sub = q('.cw-head small');
+	var mapModal = q('.cw-map-modal'), mapCanvas = q('.cw-map-canvas');
+	var mapStatus = q('.cw-map-status'), mapRouteButton = q('.cw-map-route');
+	var mapSummary = q('.cw-map-summary'), mapSteps = q('.cw-map-steps');
+	var destinationPoint = null, mapInstance = null, destinationMarker = null;
+	var viewerMarker = null, routeLayer = null, leafletPromise = null;
+	var routeRequestId = 0;
 	title.textContent = staff ? 'Khách cần hỗ trợ' : 'Điều hành An Travel';
 
 	function load(name) {
@@ -153,6 +170,225 @@
 		box.appendChild(line);
 	}
 
+	function parseLocation(value) {
+		var parts = String(value || '').split(',');
+		var latitude = parts.length === 2 ? Number(parts[0]) : NaN;
+		var longitude = parts.length === 2 ? Number(parts[1]) : NaN;
+
+		return isFinite(latitude) && isFinite(longitude)
+				&& Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180
+				? [latitude, longitude] : null;
+	}
+
+	function loadLeaflet() {
+		if (window.L) { return Promise.resolve(); }
+		if (leafletPromise) { return leafletPromise; }
+		leafletPromise = new Promise(function (resolve, reject) {
+			var stylesheet = document.querySelector(
+					'link[data-cw-leaflet="css"]');
+			var script = document.createElement('script');
+
+			if (!stylesheet) {
+				stylesheet = document.createElement('link');
+				stylesheet.rel = 'stylesheet';
+				stylesheet.href =
+						'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+				stylesheet.integrity =
+						'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';
+				stylesheet.crossOrigin = '';
+				stylesheet.dataset.cwLeaflet = 'css';
+				document.head.appendChild(stylesheet);
+			}
+			script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+			script.integrity =
+					'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';
+			script.crossOrigin = '';
+			script.onload = function () {
+				if (window.L) { resolve(); } else { reject(new Error()); }
+			};
+			script.onerror = function () { reject(new Error()); };
+			document.head.appendChild(script);
+		});
+		return leafletPromise;
+	}
+
+	function clearRoute() {
+		if (routeLayer && mapInstance) { mapInstance.removeLayer(routeLayer); }
+		if (viewerMarker && mapInstance) {
+			mapInstance.removeLayer(viewerMarker);
+		}
+		routeLayer = null;
+		viewerMarker = null;
+		mapSummary.hidden = true;
+		mapSummary.textContent = '';
+		mapSteps.hidden = true;
+		mapSteps.textContent = '';
+	}
+
+	function showLocation(value) {
+		routeRequestId++;
+		destinationPoint = parseLocation(value);
+		mapModal.hidden = false;
+		mapCanvas.hidden = !destinationPoint;
+		mapStatus.textContent = destinationPoint
+				? 'Đang tải bản đồ...' : 'Tọa độ vị trí không hợp lệ.';
+		mapRouteButton.disabled = !destinationPoint;
+		clearRoute();
+		q('.cw-map-close').focus();
+		if (!destinationPoint) { return; }
+
+		loadLeaflet().then(function () {
+			if (!mapInstance) {
+				mapInstance = window.L.map(mapCanvas, {
+					scrollWheelZoom: true
+				});
+				window.L.tileLayer(
+						'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+						{
+							maxZoom: 19,
+							attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>'
+						}).addTo(mapInstance);
+			}
+			if (destinationMarker) {
+				mapInstance.removeLayer(destinationMarker);
+			}
+			destinationMarker = window.L.marker(destinationPoint)
+					.addTo(mapInstance).bindPopup('Vị trí đã chia sẻ');
+			mapInstance.setView(destinationPoint, 15);
+			window.setTimeout(function () {
+				mapInstance.invalidateSize();
+			}, 100);
+			mapStatus.textContent = 'Đang xem vị trí đã chia sẻ.';
+		}).catch(function () {
+			leafletPromise = null;
+			mapStatus.textContent =
+					'Không tải được bản đồ. Hãy kiểm tra kết nối Internet rồi thử lại.';
+		});
+	}
+
+	function distanceText(meters) {
+		return meters >= 1000 ? (meters / 1000).toFixed(1) + ' km'
+				: Math.round(meters) + ' m';
+	}
+
+	function maneuverText(step) {
+		var maneuver = step.maneuver || {};
+		var labels = {
+			depart: 'Bắt đầu di chuyển',
+			arrive: 'Đến nơi',
+			turn: 'Rẽ',
+			'new name': 'Tiếp tục',
+			merge: 'Nhập vào đường',
+			'on ramp': 'Đi vào đường dẫn',
+			'off ramp': 'Ra khỏi đường dẫn',
+			fork: 'Chọn nhánh',
+			'end of road': 'Đến cuối đường',
+			continue: 'Đi thẳng',
+			roundabout: 'Đi vào vòng xuyến',
+			rotary: 'Đi vào vòng xuyến',
+			'roundabout turn': 'Qua vòng xuyến',
+			notification: 'Tiếp tục'
+		};
+		var modifiers = {
+			left: 'trái',
+			right: 'phải',
+			straight: 'thẳng',
+			'slight left': 'chếch trái',
+			'slight right': 'chếch phải',
+			'sharp left': 'gắt trái',
+			'sharp right': 'gắt phải',
+			uturn: 'quay đầu'
+		};
+		var label = labels[maneuver.type] || 'Tiếp tục';
+		var modifier = modifiers[maneuver.modifier];
+
+		if (modifier && maneuver.type !== 'arrive'
+				&& maneuver.type !== 'depart') {
+			label += ' ' + modifier;
+		}
+		if (step.name) { label += ' theo ' + step.name; }
+		if (step.distance > 0) {
+			label += ' (' + distanceText(step.distance) + ')';
+		}
+		return label;
+	}
+
+	function routeToLocation() {
+		if (!destinationPoint) { return; }
+		var destination = destinationPoint;
+		var requestId = ++routeRequestId;
+		if (!navigator.geolocation) {
+			mapStatus.textContent = 'Trình duyệt không hỗ trợ lấy vị trí hiện tại.';
+			return;
+		}
+		mapRouteButton.disabled = true;
+		mapStatus.textContent = 'Đang lấy vị trí hiện tại...';
+		navigator.geolocation.getCurrentPosition(function (position) {
+			if (requestId !== routeRequestId || mapModal.hidden) { return; }
+			var origin = [position.coords.latitude, position.coords.longitude];
+			var url = 'https://router.project-osrm.org/route/v1/driving/'
+					+ origin[1] + ',' + origin[0] + ';'
+					+ destination[1] + ',' + destination[0]
+					+ '?overview=full&geometries=geojson&steps=true';
+
+			mapStatus.textContent = 'Đang tính đường đi...';
+			fetch(url, {headers: {'Accept': 'application/json'}})
+				.then(function (response) {
+					if (!response.ok) { throw new Error(); }
+					return response.json();
+				})
+				.then(function (data) {
+					var route = data.routes && data.routes[0];
+					var steps;
+
+					if (requestId !== routeRequestId || mapModal.hidden) { return; }
+					if (data.code !== 'Ok' || !route || !route.geometry) {
+						throw new Error();
+					}
+					clearRoute();
+					viewerMarker = window.L.marker(origin)
+							.addTo(mapInstance).bindPopup('Vị trí hiện tại');
+					routeLayer = window.L.geoJSON(route.geometry, {
+						style: {color: '#087f8c', weight: 6, opacity: 0.85}
+					}).addTo(mapInstance);
+					mapInstance.fitBounds(routeLayer.getBounds(), {
+						padding: [24, 24]
+					});
+					mapSummary.textContent = 'Đường đi khoảng '
+							+ distanceText(route.distance) + ' · '
+							+ Math.max(1, Math.round(route.duration / 60))
+							+ ' phút lái xe.';
+					mapSummary.hidden = false;
+					mapSteps.textContent = '';
+					steps = route.legs && route.legs[0]
+							? route.legs[0].steps : [];
+					steps.forEach(function (step) {
+						var item = document.createElement('li');
+						item.textContent = maneuverText(step);
+						mapSteps.appendChild(item);
+					});
+					mapSteps.hidden = !steps.length;
+					mapStatus.textContent = 'Đã tìm thấy đường đi.';
+				})
+				.catch(function () {
+					if (requestId !== routeRequestId || mapModal.hidden) { return; }
+					mapStatus.textContent =
+							'Không tính được tuyến đường. Hãy thử lại hoặc kiểm tra kết nối.';
+				})
+				.then(function () {
+					if (requestId === routeRequestId) {
+						mapRouteButton.disabled = false;
+					}
+				});
+		}, function (error) {
+			if (requestId !== routeRequestId || mapModal.hidden) { return; }
+			mapRouteButton.disabled = false;
+			mapStatus.textContent = error.code === 1
+					? 'Bạn chưa cấp quyền vị trí. Hãy cho phép trình duyệt truy cập vị trí để chỉ đường.'
+					: 'Không lấy được vị trí hiện tại. Hãy thử lại ở nơi có tín hiệu GPS.';
+		}, {enableHighAccuracy: true, timeout: 15000, maximumAge: 60000});
+	}
+
 	function append(m) {
 		if (seen[m.id]) { return; }
 		seen[m.id] = true;
@@ -175,9 +411,14 @@
 			image.onload = function () { box.scrollTop = box.scrollHeight; };
 			row.appendChild(link(image.src, image));
 		} else if (m.messageType === 'LOCATION') {
-			row.appendChild(link('https://www.google.com/maps?q='
-					+ encodeURIComponent(m.content),
-					document.createTextNode('\uD83D\uDCCD Xem vị trí trên bản đồ')));
+			var locationButton = document.createElement('button');
+			locationButton.type = 'button';
+			locationButton.className = 'cw-location-link';
+			locationButton.textContent = '\uD83D\uDCCD Xem vị trí và chỉ đường';
+			locationButton.onclick = function () {
+				showLocation(m.content);
+			};
+			row.appendChild(locationButton);
 		} else {
 			row.textContent = m.content;
 		}
@@ -423,6 +664,16 @@
 		this.textContent = muted ? '\uD83D\uDD15' : '\uD83D\uDD14';
 	};
 	document.addEventListener('visibilitychange', markRead);
+	q('.cw-map-close').onclick = closeMap;
+	mapModal.onclick = function (event) {
+		if (event.target === mapModal) { closeMap(); }
+	};
+	mapRouteButton.onclick = routeToLocation;
+	document.addEventListener('keydown', function (event) {
+		if (event.key === 'Escape' && !mapModal.hidden) {
+			closeMap();
+		}
+	});
 
 	/* Trả lời nhanh cho điều hành viên: chèn vào ô nhập để sửa trước khi gửi */
 	var QUICK = [
@@ -508,6 +759,10 @@
 	q('.cw-x').onclick = function () { toggle(false); };
 	q('.cw-back').onclick = function () { select(0); renderList(); };
 	q('.cw-take').onclick = function () { send({type: 'take', requestId: current}); };
+	function closeMap() {
+		routeRequestId++;
+		mapModal.hidden = true;
+	}
 	root.querySelectorAll('.cw-tabs button').forEach(function (b) {
 		b.onclick = function () {
 			tab = b.dataset.tab;

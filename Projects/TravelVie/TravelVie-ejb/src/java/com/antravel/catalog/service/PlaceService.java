@@ -35,4 +35,23 @@ public interface PlaceService extends CatalogService<DmPlace> {
 	 * @return Danh sách DmPlace
 	 */
 	List<DmPlace> findByType(String placeType, boolean includeHidden);
+
+	List<DmPlace> findRestaurants(Integer partnerId,
+			String province, String cuisineType,
+			String searchText, boolean includeHidden);
+
+	List<com.antravel.entity.DmPartner> findRestaurantPartners();
+
+	DmPlace saveRestaurant(Integer adminId, DmPlace restaurant);
+
+	void hideRestaurant(Integer adminId, Integer placeId,
+			boolean hidden);
+
+	DmPlace cloneRestaurant(Integer adminId, Integer placeId);
+
+	long countUsedInItineraries(Integer placeId);
+
+	long countUsedInEvents(Integer placeId);
+
+	String checkCapacity(Integer placeId, Integer seatCount);
 }

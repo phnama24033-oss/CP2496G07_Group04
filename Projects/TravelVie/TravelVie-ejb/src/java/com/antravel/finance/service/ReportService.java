@@ -15,6 +15,7 @@ package com.antravel.finance.service;
 
 import jakarta.ejb.Local;
 import java.time.LocalDate;
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -95,4 +96,46 @@ public interface ReportService {
 	 */
 	byte[] exportReport(String reportName, LocalDate fromDate,
 			LocalDate toDate);
+
+	ReportView.FinanceReport loadFinanceReport(Integer actorId,
+			LocalDate fromDate, LocalDate toDate,
+			Integer tourId, Integer categoryId, String groupBy);
+
+	ReportView.RevenueReport loadRevenueReport(Integer actorId,
+			LocalDate fromDate, LocalDate toDate,
+			Integer tourId, Integer categoryId, String groupBy);
+
+	ReportView.AdminDashboard loadAdminDashboard(Integer adminId,
+			LocalDate fromDate, LocalDate toDate);
+
+	ReportView.BookingDetailPage findBookingDetails(
+			Integer adminId, LocalDate fromDate, LocalDate toDate,
+			String status, Integer tourId, Integer categoryId,
+			BigDecimal minAmount, BigDecimal maxAmount,
+			String searchText, int first, int pageSize,
+			String sortField, boolean ascending);
+
+	long countBookingDetails(Integer adminId, LocalDate fromDate,
+			LocalDate toDate, String status, Integer tourId,
+			Integer categoryId, BigDecimal minAmount,
+			BigDecimal maxAmount, String searchText);
+
+	java.util.List<ReportView.PendingAdminRow> findPendingAdmin(
+			Integer adminId);
+
+	java.util.List<ReportView.TourReportRow> findTourReport(
+			Integer adminId, LocalDate fromDate, LocalDate toDate);
+
+	java.util.List<ReportView.GuideReportRow> findGuideReport(
+			Integer adminId, LocalDate fromDate, LocalDate toDate);
+
+	java.util.List<ReportView.CategoryReportRow> findCategoryReport(
+			Integer adminId, LocalDate fromDate, LocalDate toDate);
+
+	java.util.List<ReportView.DelayReportRow> findDelayReport(
+			Integer adminId, LocalDate fromDate, LocalDate toDate);
+
+	ReportView.CreatorRevenueReport revenueByCreator(
+			Integer creatorUserId, LocalDate fromDate,
+			LocalDate toDate, Integer tourId);
 }

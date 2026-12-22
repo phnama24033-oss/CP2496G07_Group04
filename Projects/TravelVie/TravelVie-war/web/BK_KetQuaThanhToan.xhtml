@@ -1,0 +1,104 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<f:metadata>
+		<f:viewParam name="ref"
+				value="#{paymentController.referenceCode}"/>
+		<f:viewAction action="#{paymentController.initializeResult}"
+				onPostback="false"/>
+	</f:metadata>
+
+	<ui:define name="title">Kết quả thanh toán</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/booking.css"/>
+	</ui:define>
+	<ui:define name="content">
+		<main class="booking-page">
+			<h:form id="resultForm">
+				<p:growl id="growl" showDetail="true" life="5000">
+					<p:autoUpdate/>
+				</p:growl>
+				<p:messages id="messages" showDetail="true" closable="true"
+						severity="warn,error,fatal"/>
+				<h:panelGroup id="resultPanel" layout="block"
+						styleClass="payment-result-card"
+						rendered="#{not empty paymentController.transaction}">
+					<h:panelGroup layout="block"
+							styleClass="#{paymentController.transactionPaid ? 'result-icon result-icon-success' : paymentController.transactionFailed ? 'result-icon result-icon-failed' : 'result-icon result-icon-pending'}">
+						<span class="#{paymentController.transactionPaid ? 'pi pi-check' : paymentController.transactionFailed ? 'pi pi-times' : 'pi pi-clock'}"
+								aria-hidden="true"></span>
+					</h:panelGroup>
+					<p class="booking-eyebrow">KẾT QUẢ THANH TOÁN</p>
+					<h1>#{paymentController.resultMessage}</h1>
+					<p class="result-reference">
+						Mã giao dịch:
+						<strong>#{paymentController.transaction.referenceCode}</strong>
+					</p>
+					<div class="confirmation-card">
+						<div class="amount-row">
+							<span>Mã đơn</span>
+							<strong>##{paymentController.transaction.bookingId}</strong>
+						</div>
+						<div class="amount-row">
+							<span>Số tiền</span>
+							<strong>#{paymentController.formattedAmount}</strong>
+						</div>
+						<div class="amount-row">
+							<span>Trạng thái</span>
+							<strong class="#{paymentController.statusStyle(paymentController.transaction.status)}">
+								#{paymentController.statusLabel(paymentController.transaction.status)}
+							</strong>
+						</div>
+					</div>
+
+					<p:poll interval="5"
+							listener="#{paymentController.refreshResult}"
+							update="resultPanel messages"
+							rendered="#{paymentController.transactionPending}"/>
+					<div class="payment-actions">
+						<h:link outcome="BK_ThanhToan"
+								styleClass="payment-primary-link"
+								rendered="#{paymentController.transactionPaid}">
+							<f:param name="bookingId"
+									value="#{paymentController.transaction.bookingId}"/>
+							<h:outputText value="Xem đơn"/>
+						</h:link>
+						<h:link outcome="BK_GiaoDichCuaToi"
+								styleClass="payment-primary-link"
+								rendered="#{paymentController.transactionPaid}"
+								value="Xem giao dịch">
+							<f:param name="entryId"
+									value="#{paymentController.transaction.entryId}"/>
+						</h:link>
+						<h:link outcome="BK_GiaoDichCuaToi"
+								styleClass="payment-primary-link"
+								rendered="#{paymentController.transactionPaid and paymentController.invoiceAvailable}"
+								value="Xem hóa đơn">
+							<f:param name="invoiceBookingId"
+									value="#{paymentController.transaction.bookingId}"/>
+						</h:link>
+						<h:link outcome="BK_ThanhToan"
+								styleClass="payment-primary-link"
+								rendered="#{paymentController.transactionFailed and not paymentController.holdExpired}">
+							<f:param name="bookingId"
+									value="#{paymentController.transaction.bookingId}"/>
+							<h:outputText value="Thử lại"/>
+						</h:link>
+						<p:commandButton value="Làm mới trạng thái"
+								icon="pi pi-refresh"
+								action="#{paymentController.refreshResultAction}"
+								process="@this"
+								update="resultPanel messages"
+								rendered="#{paymentController.transactionPending}"/>
+						<h:link outcome="HM_Customer"
+								styleClass="payment-secondary-link"
+								value="Về trang khách hàng"/>
+					</div>
+				</h:panelGroup>
+			</h:form>
+		</main>
+	</ui:define>
+</ui:composition>

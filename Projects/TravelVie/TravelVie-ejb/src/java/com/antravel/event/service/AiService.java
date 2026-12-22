@@ -66,6 +66,20 @@ public interface AiService {
 	int acceptSuggestion(Integer suggestionId, Integer userId);
 
 	/**
+	 * Như acceptSuggestion nhưng lưu và áp dụng bản người dùng đã sửa trực
+	 * tiếp trên kết quả của AI (đổi tên, giờ, người phụ trách, số tiền, bỏ
+	 * hoặc thêm dòng). Bản sửa được kiểm tra lại, sai thì báo lỗi và không
+	 * lưu gì.
+	 * @author Project Team
+	 * @param suggestionId Mã đề xuất
+	 * @param userId Mã người dùng
+	 * @param edited Bản đã sửa (null nếu giữ nguyên bản của AI)
+	 * @return Số công việc đã tạo hoặc cập nhật
+	 */
+	int acceptSuggestion(Integer suggestionId, Integer userId,
+			AiResult edited);
+
+	/**
 	 * Từ chối đề xuất
 	 * @author Project Team
 	 * @param suggestionId Mã đề xuất

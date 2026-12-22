@@ -1,19 +1,19 @@
-# NetBeans private settings
-**/nbproject/private/
-
-# Build and deployment files
+# Java build output
 **/build/
 **/dist/
-**/gfdeploy/
+*.class
+*.jar
+*.war
 
-# Temporary files
-*.log
+# NetBeans private configuration
+**/nbproject/private/
 
-# Operating system files
+# Archives and backups
+*.zip
+*.rar
+*.7z
+
+# Operating system
 .DS_Store
 Thumbs.db
-
-/Projects/1/
-/Projects/2_chat/
-/Projects/quenmk_1/
-/Projects/TravelVie.zip
+$zip

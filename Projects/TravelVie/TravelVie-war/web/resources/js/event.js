@@ -1,57 +1,11 @@
-/* Quản lý sự kiện — hiệu ứng giao diện (đếm số, lớp phủ AI, sao chép) */
+/* Quản lý sự kiện — hiệu ứng giao diện (lớp phủ AI, sao chép) */
 (function () {
 	'use strict';
-	var lastValue = {};
 	var timerId = null;
 	var busyTimeout = null;
-	var reduce = window.matchMedia
-			&& window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-	var format = function (n) {
-		return new Intl.NumberFormat('vi-VN').format(Math.round(n));
-	};
-
-	/* Đếm số chạy từ giá trị cũ (hoặc 0) tới giá trị mới */
-	function countUp(el) {
-		var target = parseFloat(el.getAttribute('data-value'));
-		var key = el.getAttribute('data-key') || el.id;
-		var from = key && lastValue[key] !== undefined ? lastValue[key] : 0;
-		var begin = null;
-		var span = 900;
-
-		if (isNaN(target)) {
-			return;
-		}
-		if (key) {
-			lastValue[key] = target;
-		}
-		if (reduce || from === target) {
-			el.textContent = format(target);
-			return;
-		}
-		function step(now) {
-			var t;
-			if (begin === null) {
-				begin = now;
-			}
-			t = Math.min(1, (now - begin) / span);
-			t = 1 - Math.pow(1 - t, 3);
-			el.textContent = format(from + (target - from) * t);
-			if (t < 1) {
-				window.requestAnimationFrame(step);
-			}
-		}
-		window.requestAnimationFrame(step);
-	}
-
-	function run() {
-		var list = document.querySelectorAll('.ev-count');
-		for (var i = 0; i < list.length; i++) {
-			countUp(list[i]);
-		}
-	}
 
 	/* Lớp phủ khi chờ AI */
-	var messages = ['Đang đọc dữ liệu sự kiện...', 'Đang gửi yêu cầu cho Gemini...',
+	var messages = ['Đang đọc dữ liệu sự kiện...', 'Đang gửi yêu cầu cho AI...',
 		'AI đang phân tích và soạn nội dung...', 'Đang kiểm tra và chuẩn hóa kết quả...',
 		'Sắp xong, cảm ơn bạn đã chờ...'];
 
@@ -72,13 +26,13 @@
 	}
 
 	window.EvAi = {
-		start: function (label, model) {
+		start: function (label) {
 			var box = overlay();
 			var index = 0;
 			var stepEl = box.querySelector('.ai-busy-step');
 
 			box.querySelector('.ai-busy-title').textContent =
-					'AI đang soạn: ' + (label || 'gợi ý') + (model ? ' · ' + model : '');
+					'AI đang soạn: ' + (label || 'gợi ý');
 			stepEl.textContent = messages[0];
 			box.classList.add('on');
 			window.clearInterval(timerId);
@@ -98,7 +52,9 @@
 			}
 		},
 		copy: function (button) {
-			var source = button.parentNode.parentNode.querySelector('.ai-detail');
+			var box = button.closest('.ai-item') || button.closest('.ai-result');
+			var source = box && (box.querySelector('.ai-detail')
+					|| box.querySelector('.ai-summary'));
 			var text = source ? source.textContent : '';
 			var done = function () {
 				var old = button.textContent;
@@ -119,8 +75,91 @@
 		}
 	};
 
-	document.addEventListener('DOMContentLoaded', run);
+	var venueMap = null;
+	var venueMapContainer = null;
+	var venueMarker = null;
+
+	window.EventVenueMap = {
+		refresh: function () {
+			window.setTimeout(function () {
+				var container = document.getElementById('eventVenueMap');
+				var latitude = container
+						? Number(container.getAttribute('data-latitude')) : NaN;
+				var longitude = container
+						? Number(container.getAttribute('data-longitude')) : NaN;
+				var point = [latitude, longitude];
+
+				if (!container) {
+					return;
+				}
+				if (!window.L) {
+					container.textContent =
+							'Không tải được bản đồ. Hãy kiểm tra kết nối Internet.';
+					return;
+				}
+				if (!isFinite(latitude) || !isFinite(longitude)
+						|| Math.abs(latitude) > 90
+						|| Math.abs(longitude) > 180) {
+					container.textContent =
+							'Tọa độ địa điểm không hợp lệ để hiển thị bản đồ.';
+					return;
+				}
+				if (venueMap && venueMapContainer !== container) {
+					venueMap.remove();
+					venueMap = null;
+					venueMapContainer = null;
+					venueMarker = null;
+				}
+				if (!venueMap) {
+					venueMap = window.L.map(container, {
+						scrollWheelZoom: true
+					});
+					window.L.tileLayer(
+							'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+							{
+								maxZoom: 19,
+								attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>'
+							}).addTo(venueMap);
+					venueMarker = window.L.marker(point, {
+						title: 'Địa điểm sự kiện'
+					}).addTo(venueMap);
+					venueMapContainer = container;
+				} else {
+					venueMarker.setLatLng(point);
+				}
+				venueMap.setView(point, 16);
+				window.setTimeout(function () {
+					if (venueMap) {
+						venueMap.invalidateSize();
+					}
+				}, 150);
+			}, 100);
+		}
+	};
+
+	function updateCountdowns() {
+		document.querySelectorAll('.live-countdown[data-seconds]').forEach(
+				function (element) {
+			var seconds = Number(element.getAttribute('data-seconds'));
+			if (!isFinite(seconds) || seconds < 0) {
+				element.textContent = 'Không xác định';
+				return;
+			}
+			var days = Math.floor(seconds / 86400);
+			var hours = Math.floor((seconds % 86400) / 3600);
+			var minutes = Math.floor((seconds % 3600) / 60);
+			var remainingSeconds = seconds % 60;
+			element.textContent = days > 0
+					? days + ' ngày ' + hours + ' giờ'
+					: hours + ' giờ ' + minutes + ' phút '
+							+ remainingSeconds + ' giây';
+			element.setAttribute('data-seconds', Math.max(0, seconds - 1));
+		});
+	}
+
+	window.setInterval(updateCountdowns, 1000);
+	document.addEventListener('DOMContentLoaded', updateCountdowns);
 	if (window.jQuery) {
-		window.jQuery(document).on('pfAjaxComplete', run);
+		window.jQuery(document).on('pfAjaxComplete', updateCountdowns);
 	}
 })();

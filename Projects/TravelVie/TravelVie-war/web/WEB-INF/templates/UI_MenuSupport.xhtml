@@ -2,8 +2,9 @@
 	xmlns="http://www.w3.org/1999/xhtml"
 	xmlns:ui="jakarta.faces.facelets"
 	xmlns:p="http://primefaces.org/ui">
-	<p:submenu label="Hỗ trợ"
-			rendered="#{roleBean.hasRole('ADMIN,OPERATOR,TOUR_CREATOR,GUIDE,CUSTOMER')}">
+	<p:submenu label="Hỗ trợ" icon="pi pi-question-circle"
+			expanded="#{request.requestURI.contains('/HT_')}"
+			rendered="#{roleBean.hasRole('ADMIN,OPERATOR,GUIDE,CUSTOMER')}">
 		<p:menuitem value="Gửi SOS" outcome="/HT_GuiSOS"
 				rendered="#{roleBean.hasRole('CUSTOMER')}"/>
 		<p:menuitem value="Xử lý SOS" outcome="/HT_XuLySOS"

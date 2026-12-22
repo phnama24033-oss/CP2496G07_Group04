@@ -37,9 +37,12 @@ public final class AiParser {
 	private static final int MAX_NOTES = 10;
 	private static final long MAX_BEFORE_MIN = 10080;
 	private static final long AFTER_END_MIN = 180;
-	private static final long MIN_DURATION = 10;
+	private static final long MIN_DURATION = 15;
+	private static final long STEP_MIN = 15;
+	private static final long EDIT_RANGE_DAYS = 30;
 	private static final long MAX_DURATION = 480;
 	private static final long DEFAULT_DURATION = 60;
+	private static final int MAX_NAME = 100;
 	private static final BigDecimal MAX_AMOUNT =
 			new BigDecimal("1000000000000");
 
@@ -62,6 +65,25 @@ public final class AiParser {
 	 */
 	public static AiResult normalize(String text, AiFeature feature,
 			LocalDateTime startAt, LocalDateTime endAt) {
+		return normalize(text, feature, startAt, endAt,
+				new java.util.HashMap<String, Integer>());
+	}
+
+	/**
+	 * Chuẩn hóa câu trả lời của model, đổi tên người phụ trách AI chọn thành
+	 * mã người dùng (tên không có trong danh sách thì bỏ trống).
+	 * @author Project Team
+	 * @param text Nội dung model trả về
+	 * @param feature Tác vụ AI
+	 * @param startAt Giờ bắt đầu sự kiện (làm gốc cho số phút lệch)
+	 * @param endAt Giờ kết thúc sự kiện
+	 * @param assigneeMap Mã người dùng theo tên viết thường
+	 * @return AiResult đã chuẩn hóa
+	 * @throws BusinessException khi không đọc được hoặc kết quả rỗng
+	 */
+	public static AiResult normalize(String text, AiFeature feature,
+			LocalDateTime startAt, LocalDateTime endAt,
+			Map<String, Integer> assigneeMap) {
 		AiResult result = new AiResult();
 		Map<String, Object> root = null;
 		List<Object> rawList = null;
@@ -78,7 +100,7 @@ public final class AiParser {
 		rawList = AiJson.asList(root.get("items"));
 		for (Object raw : rawList) {
 			AiItem item = readItem(AiJson.asMap(raw), feature, startAt,
-					endAt);
+					endAt, assigneeMap);
 
 			if (item != null && result.getItemList().size() < MAX_ITEMS) {
 				result.getItemList().add(item);
@@ -108,6 +130,83 @@ public final class AiParser {
 	}
 
 	/**
+	 * Kiểm tra và chuẩn hóa bản người dùng đã sửa trước khi chấp nhận: bỏ
+	 * dòng không có tên, cắt độ dài, kiểm tra số tiền và giờ. Báo lỗi rõ
+	 * dòng nào sai để người dùng sửa tiếp.
+	 * @author Project Team
+	 * @param edited Bản người dùng đã sửa
+	 * @param feature Tác vụ AI của đề xuất (null nếu yêu cầu tự do)
+	 * @param startAt Giờ bắt đầu sự kiện (null nếu không gắn sự kiện)
+	 * @param endAt Giờ kết thúc sự kiện (null nếu không gắn sự kiện)
+	 * @return AiResult đã chuẩn hóa
+	 * @throws BusinessException khi có dòng không hợp lệ hoặc không còn dòng
+	 */
+	public static AiResult sanitize(AiResult edited, AiFeature feature,
+			LocalDateTime startAt, LocalDateTime endAt) {
+		AiResult result = new AiResult();
+		boolean taskProducer = feature != null && feature.isTaskProducer();
+		int line = 0;
+
+		check(edited != null, "Thiếu nội dung cần chấp nhận.");
+		result.setFeatureCode(feature == null ? edited.getFeatureCode()
+				: feature.getCode());
+		result.setSummary(limit(edited.getSummary() == null ? ""
+				: edited.getSummary().trim(), MAX_SUMMARY));
+		for (AiItem raw : edited.getItemList()) {
+			AiItem item = new AiItem();
+			String title = raw.getTitle() == null ? "" : raw.getTitle().trim();
+
+			line++;
+			if (title.isEmpty()) {
+				continue;
+			}
+			check(result.getItemList().size() < MAX_ITEMS,
+					"Tối đa " + MAX_ITEMS + " dòng.");
+			item.setTitle(limit(title, MAX_TITLE));
+			item.setDetail(limit(raw.getDetail() == null ? ""
+					: raw.getDetail().trim(), 1500));
+			// Ngoặc vuông dành cho tiền tố nhóm trong tên việc
+			item.setGroupName(limit(raw.getGroupName() == null ? ""
+					: raw.getGroupName().replace("[", "").replace("]", "")
+					.trim(), 60));
+			item.setPartnerName(limit(raw.getPartnerName() == null ? ""
+					: raw.getPartnerName().trim(), 200));
+			item.setPriority(Math.max(1, Math.min(5, raw.getPriority())));
+			check(raw.getAmount() == null || (raw.getAmount().signum() >= 0
+					&& raw.getAmount().compareTo(MAX_AMOUNT) <= 0),
+					"Dòng " + line + ": số tiền phải từ 0 trở lên.");
+			item.setAmount(raw.getAmount() == null ? null
+					: raw.getAmount().setScale(0,
+							java.math.RoundingMode.HALF_UP));
+			if (taskProducer) {
+				checkTime(raw, line, startAt, endAt);
+				item.setStartAt(raw.getStartAt().withSecond(0).withNano(0));
+				item.setEndAt(raw.getEndAt().withSecond(0).withNano(0));
+				item.setAssigneeId(raw.getAssigneeId());
+			}
+			result.getItemList().add(item);
+		}
+		if (taskProducer) {
+			result.getItemList().sort(Comparator.comparing(
+					AiItem::getStartAt));
+		}
+		for (String note : edited.getNoteList()) {
+			if (note != null && !note.trim().isEmpty()
+					&& result.getNoteList().size() < MAX_NOTES) {
+				result.getNoteList().add(limit(note.trim(), 500));
+			}
+		}
+		if (feature == AiFeature.SUMMARY) {
+			check(!result.getSummary().isEmpty(),
+					"Nội dung không được để trống.");
+		} else if (feature != null) {
+			check(!result.getItemList().isEmpty(),
+					"Không còn dòng nào để chấp nhận.");
+		}
+		return result;
+	}
+
+	/**
 	 * Ghi AiResult ra JSON để lưu.
 	 * @author Project Team
 	 * @param result Kết quả đã chuẩn hóa
@@ -127,6 +226,7 @@ public final class AiParser {
 			map.put("group", item.getGroupName());
 			map.put("partner", item.getPartnerName());
 			map.put("priority", item.getPriority());
+			map.put("assigneeId", item.getAssigneeId());
 			map.put("amount", item.getAmount() == null ? null
 					: item.getAmount().toPlainString());
 			map.put("startAt", item.getStartAt() == null ? null
@@ -167,6 +267,9 @@ public final class AiParser {
 			item.setGroupName(AiJson.text(map, "group"));
 			item.setPartnerName(AiJson.text(map, "partner"));
 			item.setPriority((int) AiJson.number(map, "priority", 3));
+			item.setAssigneeId(map.get("assigneeId") == null ? null
+					: Integer.valueOf((int) AiJson.number(map, "assigneeId",
+							0)));
 			item.setAmount(readAmount(map.get("amount")));
 			item.setStartAt(readTime(AiJson.text(map, "startAt")));
 			item.setEndAt(readTime(AiJson.text(map, "endAt")));
@@ -194,7 +297,8 @@ public final class AiParser {
 	}
 
 	private static AiItem readItem(Map<String, Object> map,
-			AiFeature feature, LocalDateTime startAt, LocalDateTime endAt) {
+			AiFeature feature, LocalDateTime startAt, LocalDateTime endAt,
+			Map<String, Integer> assigneeMap) {
 		AiItem item = new AiItem();
 		long eventMin = java.time.Duration.between(startAt, endAt)
 				.toMinutes();
@@ -218,10 +322,20 @@ public final class AiParser {
 							feature == AiFeature.CHECKLIST ? -1440 : 0)));
 			duration = Math.max(MIN_DURATION, Math.min(MAX_DURATION,
 					AiJson.number(map, "durationMin", DEFAULT_DURATION)));
+			// Làm tròn 15 phút để mốc giờ trông như người lập
+			offset = snap(offset);
+			duration = Math.max(MIN_DURATION, snap(duration));
 			item.setStartAt(startAt.plusMinutes(offset));
 			item.setEndAt(item.getStartAt().plusMinutes(duration));
+			item.setAssigneeId(assigneeMap.get(limit(AiJson.text(map,
+					"assignee"), MAX_NAME).trim().toLowerCase()));
 		}
 		return item;
+	}
+
+	/** Làm tròn số phút về bội số của 15 */
+	private static long snap(long minutes) {
+		return Math.round(minutes / (double) STEP_MIN) * STEP_MIN;
 	}
 
 	private static BigDecimal readAmount(Object value) {
@@ -256,6 +370,23 @@ public final class AiParser {
 
 	private static String limit(String value, int max) {
 		return value.length() > max ? value.substring(0, max) : value;
+	}
+
+	/** Giờ của một việc phải đủ, kết thúc sau bắt đầu, không quá xa sự kiện */
+	private static void checkTime(AiItem raw, int line,
+			LocalDateTime eventStart, LocalDateTime eventEnd) {
+		check(raw.getStartAt() != null && raw.getEndAt() != null,
+				"Dòng " + line + ": hãy nhập giờ bắt đầu và kết thúc.");
+		check(raw.getEndAt().isAfter(raw.getStartAt()),
+				"Dòng " + line + ": giờ kết thúc phải sau giờ bắt đầu.");
+		if (eventStart != null && eventEnd != null) {
+			check(!raw.getStartAt().isBefore(
+					eventStart.minusDays(EDIT_RANGE_DAYS))
+					&& !raw.getEndAt().isAfter(
+							eventEnd.plusDays(EDIT_RANGE_DAYS)),
+					"Dòng " + line + ": giờ lệch sự kiện quá "
+					+ EDIT_RANGE_DAYS + " ngày.");
+		}
 	}
 
 	private static void check(boolean valid, String message) {

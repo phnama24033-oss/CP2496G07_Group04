@@ -1,0 +1,65 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<p:panelGrid columns="2" layout="grid">
+		<div class="booking-field">
+			<h:outputLabel for="debtPartner" value="Đối tác *"/>
+			<p:selectOneMenu id="debtPartner"
+					value="#{debtController.formDebt.partnerId}">
+				<f:selectItem itemLabel="Chọn đối tác" itemValue="#{null}"
+						noSelectionOption="true"/>
+				<f:selectItems value="#{debtController.partners}"
+						var="partner" itemLabel="#{partner.partnerName}"
+						itemValue="#{partner.partnerId}"/>
+				<p:ajax process="@this"/>
+			</p:selectOneMenu>
+		</div>
+		<div class="booking-field">
+			<h:outputLabel for="debtDeparture" value="Chuyến"/>
+			<p:selectOneMenu id="debtDeparture"
+					value="#{debtController.formDebt.departureId}">
+				<f:selectItem itemLabel="Không áp dụng" itemValue="#{null}"/>
+				<f:selectItems value="#{debtController.finishedDepartures}"
+						var="departure" itemLabel="Chuyến ##{departure.departureId}"
+						itemValue="#{departure.departureId}"/>
+			</p:selectOneMenu>
+		</div>
+		<div class="booking-field">
+			<h:outputLabel for="debtAmount" value="Số tiền công nợ"/>
+			<p:inputNumber id="debtAmount"
+					value="#{debtController.formDebt.amount}"
+					decimalPlaces="0" minValue="0"/>
+		</div>
+		<div class="booking-field">
+			<h:outputLabel for="debtDue" value="Hạn thanh toán"/>
+			<p:datePicker id="debtDue"
+					value="#{debtController.formDebt.dueDate}"
+					pattern="dd/MM/yyyy" showIcon="true"/>
+		</div>
+		<div class="booking-field">
+			<h:outputLabel for="vegetarianCount" value="Số suất chay"/>
+			<p:inputNumber id="vegetarianCount"
+					value="#{debtController.vegetarianCount}"
+					decimalPlaces="0" minValue="0"/>
+		</div>
+		<div class="booking-field">
+			<h:outputLabel for="debtNote" value="Ghi chú"/>
+			<p:inputTextarea id="debtNote"
+					value="#{debtController.formDebt.note}"
+					rows="3" maxlength="500"/>
+		</div>
+	</p:panelGrid>
+	<div class="post-check-actions">
+		<p:commandButton value="Gợi ý bảo hiểm"
+				action="#{debtController.suggestInsurance}"
+				process="debtPartner debtDeparture"
+				update="debtAmount debtDue growl"/>
+		<p:commandButton value="Gợi ý nhà hàng"
+				action="#{debtController.suggestRestaurant}"
+				process="debtPartner debtDeparture vegetarianCount"
+				update="debtAmount debtDue growl"/>
+	</div>
+</ui:composition>

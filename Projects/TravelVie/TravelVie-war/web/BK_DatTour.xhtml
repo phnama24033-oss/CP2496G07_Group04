@@ -1,0 +1,489 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:booking="jakarta.faces.composite/components"
+	xmlns:p="http://primefaces.org/ui">
+	<f:metadata>
+		<f:viewParam name="tourId" value="#{bookingController.tourId}"/>
+		<f:viewAction action="#{bookingController.initialize}"
+				onPostback="false"/>
+	</f:metadata>
+
+	<ui:define name="title">Đặt tour | An Travel and Events</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/booking.css"/>
+	</ui:define>
+	<ui:define name="content">
+		<main class="booking-page">
+			<header class="booking-heading">
+				<div>
+					<p class="booking-eyebrow">ĐẶT TOUR GROUP</p>
+					<h1>Hoàn tất thông tin đặt tour</h1>
+					<p class="booking-breadcrumb">
+						<h:link outcome="HM_Customer" value="Trang khách hàng"/>
+						<span aria-hidden="true"> / </span>
+						<span>Đặt tour</span>
+					</p>
+				</div>
+				<p:ajaxStatus styleClass="booking-ajax-status">
+					<f:facet name="start">
+						<h:outputText value="Đang cập nhật..."/>
+					</f:facet>
+					<f:facet name="complete">
+						<h:outputText value=""/>
+					</f:facet>
+				</p:ajaxStatus>
+			</header>
+
+			<h:form id="bookingForm" styleClass="booking-form">
+				<p:growl id="growl" showDetail="true" life="5000">
+					<p:autoUpdate/>
+				</p:growl>
+				<p:messages id="messages" showDetail="true" closable="true"
+						severity="warn,error,fatal"/>
+				<h:inputHidden id="requestToken"
+						value="#{bookingController.submittedRequestToken}"/>
+
+				<div class="booking-layout">
+					<section class="booking-main" aria-label="Thông tin đặt tour">
+						<div class="booking-card wizard-card">
+							<p:steps id="bookingSteps"
+									activeIndex="#{bookingController.currentStep}"
+									readonly="true">
+								<p:menuitem value="Chuyến đi"/>
+								<p:menuitem value="Hành khách"/>
+								<p:menuitem value="Bảo hiểm"/>
+								<p:menuitem value="Xác nhận"/>
+							</p:steps>
+
+							<h:panelGroup id="wizardPanel" layout="block">
+								<h:panelGroup layout="block" styleClass="wizard-step"
+										rendered="#{bookingController.currentStep eq 0}">
+									<div class="step-heading">
+										<span class="step-number">01</span>
+										<div>
+											<h2>Chọn chuyến khởi hành</h2>
+											<p>Chỉ chuyến GROUP đã được duyệt mới có thể đặt.</p>
+										</div>
+									</div>
+									<div class="departure-list">
+										<ui:repeat value="#{bookingController.departureOptions}"
+												var="option">
+											<article class="departure-card #{bookingController.selectedDepartureId eq option.departureId ? 'is-selected' : ''} #{not option.bookable ? 'is-disabled' : ''}">
+												<div class="departure-card-header">
+													<div>
+														<h3>#{option.tourName}</h3>
+														<p class="departure-dates">
+															<h:outputText value="#{option.startAt}">
+																<f:convertDateTime pattern="dd/MM/yyyy HH:mm"/>
+															</h:outputText>
+															<span aria-hidden="true"> → </span>
+															<h:outputText value="#{option.endAt}">
+																<f:convertDateTime pattern="dd/MM/yyyy HH:mm"/>
+															</h:outputText>
+														</p>
+													</div>
+													<span class="booking-badge #{option.bookable ? 'badge-open' : 'badge-muted'}">
+														#{option.bookable ? 'Đang mở' : option.unavailableReason}
+													</span>
+												</div>
+												<div class="departure-prices">
+													<span>Người lớn: <strong><h:outputText
+															value="#{option.adultPrice}">
+														<f:convertNumber locale="vi_VN"
+																maxFractionDigits="0"/>
+													</h:outputText> ₫</strong></span>
+													<span>Trẻ em: <strong><h:outputText
+															value="#{option.childPrice}">
+														<f:convertNumber locale="vi_VN"
+																maxFractionDigits="0"/>
+													</h:outputText> ₫</strong>
+														<span class="child-rate"> (#{option.childRate}%)</span>
+													</span>
+												</div>
+												<div class="seat-progress-row">
+													<span>Còn #{option.freeCount}/#{option.seatCount} chỗ</span>
+													<h:outputText value="Sắp hết chỗ"
+															styleClass="almost-full"
+															rendered="#{option.freeCount le 5 and option.freeCount gt 0}"/>
+												</div>
+												<p:progressBar value="#{option.freePercent}"
+														displayOnly="true" styleClass="seat-progress"/>
+												<p:commandButton value="#{bookingController.selectedDepartureId eq option.departureId ? 'Đã chọn' : 'Chọn chuyến'}"
+														icon="pi pi-check"
+														styleClass="select-departure-button"
+														disabled="#{not option.bookable}"
+														action="#{bookingController.selectDeparture(option.departureId)}"
+														process="@this"
+														update="wizardPanel messages bookingSummary"/>
+											</article>
+										</ui:repeat>
+										<h:panelGroup layout="block"
+												styleClass="booking-empty"
+												rendered="#{empty bookingController.departureOptions}">
+											<span class="empty-icon" aria-hidden="true">✦</span>
+											<strong>Chưa có chuyến khởi hành</strong>
+											<p>Tour chưa có chuyến GROUP phù hợp để đặt.</p>
+										</h:panelGroup>
+									</div>
+									<div class="wizard-actions wizard-actions-end">
+										<p:commandButton id="nextDeparture"
+												value="Tiếp tục"
+												icon="pi pi-arrow-right"
+												iconPos="right"
+												action="#{bookingController.nextStep}"
+												process="@form"
+												update="wizardPanel messages bookingSummary"
+												oncomplete="scrollToBookingError()"
+												disableOnAjax="true"/>
+									</div>
+								</h:panelGroup>
+
+								<h:panelGroup layout="block" styleClass="wizard-step"
+										rendered="#{bookingController.currentStep eq 1}">
+									<div class="step-heading">
+										<span class="step-number">02</span>
+										<div>
+											<h2>Thông tin hành khách</h2>
+											<p>Tuổi được xác định tại ngày khởi hành.</p>
+										</div>
+									</div>
+									<div class="passenger-count-grid">
+										<div class="booking-field">
+											<h:outputLabel for="adultCount"
+													value="Người lớn *"/>
+											<p:spinner id="adultCount"
+													value="#{bookingController.adultCount}"
+													min="0" max="20" required="true">
+												<p:ajax event="change"
+														listener="#{bookingController.updatePassengerCount}"
+														process="@form"
+														update="passengerPanel bookingSummary messages"/>
+											</p:spinner>
+										</div>
+										<div class="booking-field">
+											<h:outputLabel for="childCount"
+													value="Trẻ em dưới 12 tuổi *"/>
+											<p:spinner id="childCount"
+													value="#{bookingController.childCount}"
+													min="0" max="20" required="true">
+												<p:ajax event="change"
+														listener="#{bookingController.updatePassengerCount}"
+														process="@form"
+														update="passengerPanel bookingSummary messages"/>
+											</p:spinner>
+										</div>
+									</div>
+									<p class="field-help">Tối đa 20 hành khách mỗi đơn. Trẻ em phải đi cùng ít nhất một người lớn.</p>
+
+									<div class="contact-section">
+										<div class="section-title-row">
+											<h3>Thông tin người liên hệ</h3>
+											<span>Được điền từ tài khoản của bạn</span>
+										</div>
+										<div class="contact-grid">
+											<div class="booking-field">
+												<h:outputLabel for="contactName"
+														value="Họ và tên *"/>
+												<p:inputText id="contactName"
+														value="#{bookingController.contactName}"
+														maxlength="200" autocomplete="name"/>
+											</div>
+											<div class="booking-field">
+												<h:outputLabel for="contactPhone"
+														value="Số điện thoại *"/>
+												<p:inputText id="contactPhone"
+														value="#{bookingController.contactPhone}"
+														maxlength="10" inputmode="numeric"
+														autocomplete="tel"
+														placeholder="0901234567"/>
+											</div>
+											<div class="booking-field contact-email">
+												<h:outputLabel for="contactEmail"
+														value="Email *"/>
+												<p:inputText id="contactEmail"
+														value="#{bookingController.contactEmail}"
+														maxlength="254" autocomplete="email"
+														placeholder="ban@email.com"/>
+											</div>
+										</div>
+									</div>
+
+									<div class="passenger-section">
+										<div class="section-title-row">
+											<h3>Danh sách hành khách</h3>
+											<p:commandButton value="Sao chép liên hệ vào khách đầu tiên"
+													icon="pi pi-copy"
+													styleClass="copy-contact-button"
+													action="#{bookingController.copyContactToFirstPassenger}"
+													process="@form"
+													update="passengerPanel bookingSummary"/>
+										</div>
+										<h:panelGroup id="passengerPanel" layout="block">
+											<booking:passengerList
+													passengerList="#{bookingController.passengerList}"
+													adultCount="#{bookingController.adultCount}"
+													selectedDepartureDate="#{bookingController.selectedDepartureDate}"
+													updateQuote="#{bookingController.updateQuote}"
+													ajaxUpdate=":bookingForm:bookingSummary"/>
+										</h:panelGroup>
+									</div>
+									<div class="wizard-actions">
+										<p:commandButton value="Quay lại"
+												icon="pi pi-arrow-left"
+												styleClass="secondary-button"
+												action="#{bookingController.previousStep}"
+												process="@form"
+												update="wizardPanel bookingSummary"/>
+										<p:commandButton value="Tiếp tục"
+												icon="pi pi-arrow-right"
+												iconPos="right"
+												action="#{bookingController.nextStep}"
+												process="@form"
+												update="wizardPanel messages bookingSummary"
+												oncomplete="scrollToBookingError()"
+												disableOnAjax="true"/>
+									</div>
+								</h:panelGroup>
+
+								<h:panelGroup layout="block" styleClass="wizard-step"
+										rendered="#{bookingController.currentStep eq 2}">
+									<div class="step-heading">
+										<span class="step-number">03</span>
+										<div>
+											<h2>Chọn bảo hiểm du lịch</h2>
+											<p>Phí được tính theo số ngày và số hành khách đủ điều kiện.</p>
+										</div>
+									</div>
+									<div class="insurance-list" id="insuranceCards">
+										<article class="insurance-card insurance-none">
+											<div>
+												<h3>Không mua bảo hiểm</h3>
+												<p>Tiếp tục đặt tour mà không chọn gói bảo hiểm.</p>
+											</div>
+											<p:commandButton value="#{empty bookingController.selectedInsuranceId ? 'Đang chọn' : 'Chọn'}"
+													action="#{bookingController.chooseInsurance(null)}"
+													process="@this"
+													update="wizardPanel bookingSummary messages"
+													styleClass="insurance-select-button"/>
+										</article>
+										<ui:repeat value="#{bookingController.insuranceOptions}"
+												var="insurance">
+											<article class="insurance-card #{insurance.eligible ? '' : 'is-disabled'} #{bookingController.selectedInsuranceId eq insurance.insuranceId ? 'is-selected' : ''}">
+												<div class="insurance-card-content">
+													<span class="insurance-provider">#{insurance.partnerName}</span>
+													<h3>#{insurance.planName}</h3>
+													<p class="insurance-benefits">
+														<h:outputText value="#{insurance.benefits}"/>
+													</p>
+													<h:outputText value="#{insurance.reason}"
+															rendered="#{not insurance.eligible}"
+															styleClass="insurance-reason"/>
+												</div>
+												<div class="insurance-card-action">
+													<strong>
+														<h:outputText value="#{insurance.fee}">
+															<f:convertNumber locale="vi_VN"
+																	maxFractionDigits="0"/>
+														</h:outputText> ₫
+													</strong>
+													<p:commandButton value="#{bookingController.selectedInsuranceId eq insurance.insuranceId ? 'Đang chọn' : 'Chọn gói'}"
+															disabled="#{not insurance.eligible}"
+															action="#{bookingController.chooseInsurance(insurance.insuranceId)}"
+															process="@this"
+															update="wizardPanel bookingSummary messages"
+															styleClass="insurance-select-button"/>
+												</div>
+											</article>
+										</ui:repeat>
+										<h:panelGroup layout="block"
+												styleClass="booking-empty"
+												rendered="#{empty bookingController.insuranceOptions}">
+											<strong>Chưa có gói bảo hiểm phù hợp</strong>
+											<p>Bạn vẫn có thể tiếp tục mà không mua bảo hiểm.</p>
+										</h:panelGroup>
+									</div>
+									<div class="wizard-actions">
+										<p:commandButton value="Quay lại"
+												icon="pi pi-arrow-left"
+												styleClass="secondary-button"
+												action="#{bookingController.previousStep}"
+												process="@form"
+												update="wizardPanel bookingSummary"/>
+										<p:commandButton value="Tiếp tục"
+												icon="pi pi-arrow-right"
+												iconPos="right"
+												action="#{bookingController.nextStep}"
+												process="@form"
+												update="wizardPanel messages bookingSummary"
+												oncomplete="scrollToBookingError()"
+												disableOnAjax="true"/>
+									</div>
+								</h:panelGroup>
+
+								<h:panelGroup layout="block" styleClass="wizard-step"
+										rendered="#{bookingController.currentStep eq 3}">
+									<div class="step-heading">
+										<span class="step-number">04</span>
+										<div>
+											<h2>Xác nhận đặt chỗ</h2>
+											<p>Kiểm tra kỹ thông tin trước khi tạo đơn giữ chỗ.</p>
+										</div>
+									</div>
+									<div class="confirmation-card">
+										<h3>Chi tiết tiền</h3>
+										<div class="amount-row">
+											<span>Vé người lớn (#{bookingController.adultCount} khách)</span>
+											<strong>#{bookingController.formattedAdultFare}</strong>
+										</div>
+										<div class="amount-row">
+											<span>Vé trẻ em (#{bookingController.childCount} khách)</span>
+											<strong>#{bookingController.formattedChildFare}</strong>
+										</div>
+										<div class="amount-row">
+											<span>Bảo hiểm</span>
+											<strong>#{bookingController.formattedInsuranceFee}</strong>
+										</div>
+										<div class="amount-row amount-total">
+											<span>Tổng thanh toán</span>
+											<strong>#{bookingController.formattedTotal}</strong>
+										</div>
+									</div>
+
+									<div class="policy-card">
+										<h3>Chính sách hủy và hoàn tiền</h3>
+										<h:panelGroup layout="block"
+												rendered="#{empty bookingController.cancellationPolicies}">
+											<p>Chưa có chính sách riêng được cấu hình. Vui lòng liên hệ An Travel để được hỗ trợ.</p>
+										</h:panelGroup>
+										<ui:repeat value="#{bookingController.cancellationPolicies}"
+												var="policy">
+											<div class="policy-row">
+												<span>Hủy trước #{policy.minDays} ngày</span>
+												<strong>
+													<h:outputText value="#{policy.refundRate}">
+														<f:convertNumber locale="vi_VN"
+																maxFractionDigits="0"/>
+													</h:outputText>% hoàn tiền
+												</strong>
+											</div>
+										</ui:repeat>
+										<p class="policy-note">Điều kiện áp dụng theo thời điểm nhận yêu cầu hủy và chính sách của đơn.</p>
+									</div>
+
+									<div class="hold-notice">
+										<span class="pi pi-clock" aria-hidden="true"></span>
+										<span>Sau khi tạo đơn, chỗ được giữ trong 24 giờ. Hãy hoàn tất thanh toán trong thời hạn này.</span>
+									</div>
+									<div class="terms-row">
+										<p:selectBooleanCheckbox id="termsAccepted"
+												value="#{bookingController.termsAccepted}"/>
+										<h:outputLabel for="termsAccepted"
+												value="Tôi đã đọc và đồng ý với thông tin tour, chính sách hủy và điều khoản đặt chỗ."/>
+									</div>
+									<div class="wizard-actions">
+										<p:commandButton value="Quay lại"
+												icon="pi pi-arrow-left"
+												styleClass="secondary-button"
+												action="#{bookingController.previousStep}"
+												process="@form"
+												update="wizardPanel bookingSummary"/>
+										<p:commandButton id="confirmBooking"
+												value="Giữ chỗ và thanh toán"
+												icon="pi pi-lock"
+												action="#{bookingController.actionCreateBooking}"
+												ajax="false"
+												onclick="window.bookingSubmitting = true;"/>
+									</div>
+								</h:panelGroup>
+							</h:panelGroup>
+						</div>
+					</section>
+
+					<aside class="booking-summary-column"
+							aria-label="Tóm tắt đơn đặt tour">
+						<h:panelGroup id="bookingSummary" layout="block"
+								styleClass="booking-card booking-summary">
+							<div class="summary-heading">
+								<span class="pi pi-receipt" aria-hidden="true"></span>
+								<h2>Tóm tắt đơn</h2>
+							</div>
+							<h:panelGroup layout="block"
+									rendered="#{not empty bookingController.selectedDeparture}">
+								<h3>#{bookingController.selectedDeparture.tourName}</h3>
+								<p class="summary-date">
+									<h:outputText
+											value="#{bookingController.selectedDeparture.startAt}">
+										<f:convertDateTime pattern="dd/MM/yyyy HH:mm"/>
+									</h:outputText>
+									<span aria-hidden="true"> – </span>
+									<h:outputText
+											value="#{bookingController.selectedDeparture.endAt}">
+										<f:convertDateTime pattern="dd/MM/yyyy HH:mm"/>
+									</h:outputText>
+								</p>
+								<div class="summary-detail">
+									<span>Hành khách</span>
+									<strong>#{bookingController.passengerCount}</strong>
+								</div>
+								<div class="summary-detail">
+									<span>Người lớn</span>
+									<strong>#{bookingController.adultCount}</strong>
+								</div>
+								<div class="summary-detail">
+									<span>Trẻ em</span>
+									<strong>#{bookingController.childCount}</strong>
+								</div>
+								<div class="summary-divider"></div>
+								<div class="summary-total">
+									<span>Tạm tính</span>
+									<strong>#{bookingController.formattedTotal}</strong>
+								</div>
+								<p class="summary-caption">Giá cuối cùng được máy chủ kiểm tra khi giữ chỗ.</p>
+							</h:panelGroup>
+							<h:panelGroup layout="block"
+									rendered="#{empty bookingController.selectedDeparture}">
+								<p class="summary-placeholder">Chọn chuyến để xem tóm tắt và tổng tiền.</p>
+							</h:panelGroup>
+						</h:panelGroup>
+					</aside>
+				</div>
+			</h:form>
+		</main>
+		<script>
+			//<![CDATA[
+			window.bookingDirty = false;
+			window.bookingSubmitting = false;
+			document.addEventListener("input", function (event) {
+				if (event.target.closest(".booking-form")) {
+					window.bookingDirty = true;
+				}
+			});
+			document.addEventListener("change", function (event) {
+				if (event.target.closest(".booking-form")) {
+					window.bookingDirty = true;
+				}
+			});
+			document.addEventListener("click", function (event) {
+				if (event.target.closest(".booking-form .ui-button")) {
+					window.bookingDirty = true;
+				}
+			});
+			window.addEventListener("beforeunload", function (event) {
+				if (window.bookingDirty && !window.bookingSubmitting) {
+					event.preventDefault();
+					event.returnValue = "";
+				}
+			});
+			function scrollToBookingError() {
+				var error = document.querySelector(".ui-messages-error, .ui-message-error");
+				if (error) {
+					error.scrollIntoView({behavior: "smooth", block: "center"});
+				}
+			}
+			//]]>
+		</script>
+	</ui:define>
+</ui:composition>

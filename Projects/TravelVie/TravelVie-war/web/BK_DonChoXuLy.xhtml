@@ -1,0 +1,213 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<f:metadata>
+		<f:viewAction action="#{pendingBookingController.initialize}"
+				onPostback="false"/>
+	</f:metadata>
+	<ui:define name="title">Đơn chờ xử lý | An Travel and Events</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/booking.css"/>
+	</ui:define>
+	<ui:define name="content">
+		<main class="booking-page pending-bookings-page"
+				onkeydown="handlePendingShortcut(event)">
+			<header class="booking-heading">
+				<div>
+					<p class="booking-eyebrow">HÀNG ĐỢI ĐIỀU HÀNH</p>
+					<h1>Đơn chờ xác nhận
+						<span class="queue-count">#{pendingBookingController.queueCount}</span>
+					</h1>
+					<p class="booking-breadcrumb">
+						<h:link outcome="HM_Operator" value="Trang Điều hành"/>
+						<span aria-hidden="true"> / </span>
+						<span>Đơn chờ xử lý</span>
+					</p>
+				</div>
+				<p:commandButton value="Làm mới"
+						icon="pi pi-refresh"
+						action="#{pendingBookingController.refresh}"
+						process="@this"
+						update="pendingQueuePanel batchResultPanel"/>
+			</header>
+
+			<h:form id="pendingQueueForm">
+				<p:growl id="growl" showDetail="true" life="5000">
+					<p:autoUpdate/>
+				</p:growl>
+				<p:messages id="messages" showDetail="true" closable="true"
+						severity="warn,error,fatal"/>
+
+				<h:panelGroup id="pendingToolbar" layout="block"
+						styleClass="pending-toolbar">
+					<p:commandButton value="Xác nhận hàng loạt"
+							icon="pi pi-check"
+							styleClass="ui-button-success"
+							action="#{pendingBookingController.confirmSelected}"
+							process="@this"
+							update="pendingQueuePanel batchResultPanel growl messages"
+							disabled="#{empty pendingBookingController.selectedBookingIds}"
+							disableOnAjax="true"/>
+					<small>Phím tắt: Ctrl + Enter xác nhận hàng loạt.</small>
+				</h:panelGroup>
+
+				<h:panelGroup id="pendingQueuePanel" layout="block">
+					<h:panelGroup rendered="#{empty pendingBookingController.queue}"
+							layout="block" styleClass="booking-empty roster-empty">
+						<strong>Không có đơn PENDING đang chờ xử lý.</strong>
+					</h:panelGroup>
+
+					<p:dataTable id="pendingQueue"
+							value="#{pendingBookingController.queue}"
+							var="row" rendered="#{not empty pendingBookingController.queue}"
+							responsiveLayout="scroll" reflow="true"
+							styleClass="pending-queue-table">
+						<p:column style="width:3.5rem" headerText="Chọn">
+							<p:commandButton
+									value="#{pendingBookingController.isSelected(row.booking.bookingId) ? '✓' : ' '}"
+									title="#{pendingBookingController.isSelected(row.booking.bookingId) ? 'Bỏ chọn' : 'Chọn'}"
+									action="#{pendingBookingController.toggleSelection(row.booking.bookingId)}"
+									process="@this"
+									update="pendingQueue pendingToolbar"/>
+						</p:column>
+						<p:column headerText="Mã đơn" style="width:7rem">
+							<strong>#<h:outputText value="#{row.booking.bookingId}"/></strong>
+							<h:outputText rendered="#{row.resent}"
+									value="Khách gửi lại"
+									styleClass="resent-chip"/>
+						</p:column>
+						<p:column headerText="Khách">
+							<strong><h:outputText value="#{row.booking.contactName}"/></strong>
+							<small><h:outputText value="#{row.booking.contactPhone}"/></small>
+						</p:column>
+						<p:column headerText="Tour / chuyến">
+							<strong><h:outputText value="#{row.tourName}"/></strong>
+							<small>#{pendingBookingController.getFormattedDepartureStart(row)}</small>
+						</p:column>
+						<p:column headerText="Tổng tiền" style="width:10rem">
+							<strong class="money-right"><h:outputText value="#{row.booking.totalAmount}">
+								<f:convertNumber locale="vi_VN" maxFractionDigits="0"/>
+							</h:outputText> ₫</strong>
+						</p:column>
+						<p:column headerText="Đã thu" style="width:10rem">
+							<strong class="money-right"><h:outputText value="#{row.paidAmount}">
+								<f:convertNumber locale="vi_VN" maxFractionDigits="0"/>
+							</h:outputText> ₫</strong>
+						</p:column>
+						<p:column headerText="Thời gian chờ" style="width:10rem">
+							<span class="#{pendingBookingController.isOverdue(row) ? 'waiting-overdue' : 'waiting-normal'}">
+								#{pendingBookingController.waitingLabel(row)}
+							</span>
+						</p:column>
+						<p:column headerText="Ưu tiên" style="width:11rem">
+							<p:selectOneMenu value="#{row.booking.priority}"
+									styleClass="priority-select">
+								<f:selectItem itemValue="1" itemLabel="1"/>
+								<f:selectItem itemValue="2" itemLabel="2"/>
+								<f:selectItem itemValue="3" itemLabel="3"/>
+								<f:selectItem itemValue="4" itemLabel="4"/>
+								<f:selectItem itemValue="5" itemLabel="5"/>
+								<p:ajax listener="#{pendingBookingController.changePriority(row.booking.bookingId, row.booking.priority)}"
+										process="@this"
+										update="@form"/>
+							</p:selectOneMenu>
+							<p:commandButton value="Khôi phục"
+									rendered="#{pendingBookingController.hasPriorityUndo(row.booking.bookingId)}"
+									action="#{pendingBookingController.restorePriority(row.booking.bookingId)}"
+									process="@this"
+									update="@form"
+									styleClass="restore-priority-button"/>
+						</p:column>
+						<p:column headerText="Hành động" style="width:16rem">
+							<div class="pending-actions">
+								<p:commandButton value="Xác nhận"
+										icon="pi pi-check"
+										styleClass="ui-button-success"
+										action="#{pendingBookingController.confirmBooking(row.booking.bookingId)}"
+										process="@this"
+										update="pendingQueuePanel batchResultPanel growl messages"
+										disableOnAjax="true"/>
+								<p:commandButton value="Từ chối"
+										icon="pi pi-times"
+										styleClass="ui-button-danger"
+										action="#{pendingBookingController.openRejectDialog(row.booking.bookingId)}"
+										process="@this"
+										update="rejectDialog"
+										oncomplete="PF('rejectDialog').show()"/>
+							</div>
+						</p:column>
+					</p:dataTable>
+				</h:panelGroup>
+
+				<h:panelGroup id="batchResultPanel" layout="block"
+						rendered="#{not empty pendingBookingController.batchResults}"
+						styleClass="batch-results">
+					<h2>Kết quả xác nhận hàng loạt</h2>
+					<p:dataTable value="#{pendingBookingController.batchResults}"
+							var="result" reflow="true">
+						<p:column headerText="Mã đơn">#<h:outputText value="#{result.bookingId}"/></p:column>
+						<p:column headerText="Kết quả">
+							<span class="booking-badge #{result.success ? 'badge-success' : 'badge-danger'}">
+								#{result.success ? 'Thành công' : 'Thất bại'}
+							</span>
+						</p:column>
+						<p:column headerText="Thông báo"><h:outputText value="#{result.message}"/></p:column>
+					</p:dataTable>
+				</h:panelGroup>
+
+				<p:dialog id="rejectDialog" widgetVar="rejectDialog"
+						header="Từ chối đơn"
+						modal="true" responsive="true" fitViewport="true"
+						styleClass="reject-dialog">
+					<div class="booking-field">
+						<h:outputLabel for="rejectReason"
+								value="Lý do từ chối *"/>
+						<div class="reject-suggestions">
+							<p:commandButton value="Chuyến đã đầy"
+									action="#{pendingBookingController.useRejectSuggestion('Chuyến đã đầy hoặc không còn đủ chỗ.')}"
+									process="@this" update="rejectReason"/>
+							<p:commandButton value="Thông tin không hợp lệ"
+									action="#{pendingBookingController.useRejectSuggestion('Thông tin hành khách không hợp lệ.')}"
+									process="@this" update="rejectReason"/>
+							<p:commandButton value="Yêu cầu khách cung cấp lại"
+									action="#{pendingBookingController.useRejectSuggestion('Vui lòng cung cấp lại thông tin đặt tour chính xác.')}"
+									process="@this" update="rejectReason"/>
+						</div>
+						<p:inputTextarea id="rejectReason"
+								value="#{pendingBookingController.rejectReason}"
+								rows="5" maxlength="500" autoResize="false"
+								required="true"
+								requiredMessage="Vui lòng nhập lý do từ chối (ít nhất 10 ký tự)."/>
+					</div>
+					<div class="wizard-actions">
+						<p:commandButton value="Từ chối đơn"
+								icon="pi pi-times"
+								styleClass="ui-button-danger"
+								action="#{pendingBookingController.rejectBooking}"
+								process="rejectReason @this"
+								update="pendingQueuePanel batchResultPanel rejectDialog growl messages"
+								disableOnAjax="true"
+								oncomplete="if(!args.validationFailed) PF('rejectDialog').hide()"/>
+						<p:commandButton value="Đóng"
+								type="button"
+								styleClass="secondary-button"
+								onclick="PF('rejectDialog').hide()"/>
+					</div>
+				</p:dialog>
+			</h:form>
+		</main>
+
+		<script type="text/javascript">
+			function handlePendingShortcut(event) {
+				if (event.ctrlKey &amp;&amp; event.key === 'Enter') {
+					event.preventDefault();
+					var button = document.querySelector('.pending-toolbar .ui-button');
+					if (button &amp;&amp; !button.disabled) button.click();
+				}
+			}
+		</script>
+	</ui:define>
+</ui:composition>

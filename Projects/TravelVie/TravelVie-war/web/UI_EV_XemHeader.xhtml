@@ -1,0 +1,336 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<!-- Phần đầu dùng chung của 5 trang một sự kiện.
+		Tham số: section (overview, cost, task, incident, ai),
+		extraOpen (có khung nổi riêng của trang đang mở hay không) -->
+	<p:messages id="alerts" closable="true"
+			rendered="#{not eventController.dialogOpen and not extraOpen}"/>
+	<h:panelGroup rendered="#{eventController.event == null}" layout="block"
+			styleClass="ev-card">
+		<p>Không mở được sự kiện này.</p>
+		<h:link value="Về danh sách sự kiện" outcome="/EV_DSEvent"/>
+	</h:panelGroup>
+	<h:panelGroup rendered="#{eventController.event != null}" layout="block">
+		<h:link value="← Danh sách sự kiện" outcome="/EV_DSEvent"
+				styleClass="ev-back"/>
+		<div class="ev-hero">
+			<div class="ev-hero-top">
+				<div>
+					<div class="ev-head">
+						<h:graphicImage styleClass="event-cover-image"
+								value="#{eventController.eventCoverUrl(eventController.event.eventType)}"
+								alt="Ảnh minh họa #{eventController.event.eventType}"/>
+						<div>
+							<h2>#{eventController.event.eventName}</h2>
+							<span class="ev-tag #{eventController.event.status}">
+								#{eventController.statusLabel(eventController.event.status)}
+							</span>
+							<h:panelGroup styleClass="ev-tag event-countdown"
+									rendered="#{not empty eventController.daysUntil(eventController.event)}">
+								#{eventController.daysUntil(eventController.event)}
+							</h:panelGroup>
+						</div>
+					</div>
+					<div class="ev-chips">
+						<span class="ev-chip"><i class="pi pi-tag"></i>
+							#{eventController.event.eventType}</span>
+						<span class="ev-chip"><i class="pi pi-calendar"></i>
+							<h:outputText value="#{eventController.event.startAt}">
+								<f:convertDateTime type="localDateTime"
+										pattern="dd/MM/yyyy HH:mm"/>
+							</h:outputText>
+							→
+							<h:outputText value="#{eventController.event.endAt}">
+								<f:convertDateTime type="localDateTime"
+										pattern="dd/MM/yyyy HH:mm"/>
+							</h:outputText></span>
+						<span class="ev-chip"><i class="pi pi-users"></i>
+							#{eventController.event.guestCount} khách</span>
+						<h:panelGroup styleClass="ev-chip"
+								rendered="#{eventController.event.placeId != null}">
+							<i class="pi pi-map-marker"></i>
+							#{eventController.placeName(eventController.event.placeId)}
+						</h:panelGroup>
+					</div>
+				</div>
+				<div class="ev-hero-actions">
+					<p:commandButton value="#{eventController.primaryLabel}"
+							icon="#{eventController.primaryIcon}"
+							rendered="#{eventController.hasPrimary}"
+							action="#{eventController.actionPrimary}"
+							process="@this" update="@form"/>
+					<p:commandButton value="Từ chối" icon="pi pi-times"
+							rendered="#{eventController.pending and eventController.reviewer}"
+							action="#{eventController.preReject}"
+							process="@this" update="@form"/>
+					<p:menuButton value="Khác" icon="pi pi-ellipsis-h"
+							rendered="#{eventController.hasMoreMenu}">
+						<p:menuitem value="Sửa thông tin" icon="pi pi-pencil"
+								rendered="#{eventController.canEditEvent(eventController.event)}"
+								action="#{eventController.preEditEvent(eventController.event)}"
+								process="@this" update="@form"/>
+						<p:menuitem value="Quay lại soạn kế hoạch"
+								icon="pi pi-replay"
+								rendered="#{eventController.approved and eventController.owner}"
+								action="#{eventController.preReopen}"
+								process="@this" update="@form"/>
+						<p:menuitem value="Thu hồi về soạn" icon="pi pi-undo"
+								rendered="#{eventController.pending and eventController.owner}"
+								action="#{eventController.actionWithdraw}"
+								process="@this" update="@form">
+							<p:confirm header="Xác nhận"
+									message="Thu hồi kế hoạch về bước soạn để chỉnh sửa?"/>
+						</p:menuitem>
+						<p:menuitem value="Hủy sự kiện" icon="pi pi-ban"
+								rendered="#{eventController.cancellable}"
+								action="#{eventController.preCancelEvent}"
+								process="@this" update="@form"/>
+						<p:menuitem value="Xóa sự kiện" icon="pi pi-trash"
+								rendered="#{eventController.canDeleteEvent(eventController.event)}"
+								action="#{eventController.actionDeleteEvent(eventController.event)}"
+								process="@this" update="@form">
+							<p:confirm header="Xác nhận"
+									message="Xóa sự kiện này cùng dữ liệu đã nhập?"/>
+						</p:menuitem>
+					</p:menuButton>
+				</div>
+			</div>
+		</div>
+
+		<ol class="ev-stepper #{eventController.cancelled ? 'off' : ''}">
+			<ui:repeat var="stepLabel" varStatus="st"
+					value="#{eventController.stepLabelList}">
+				<li class="ev-step #{eventController.stepClass(st.index)}">
+					<span class="ev-dot">#{st.index + 1}</span>
+					<span class="ev-step-label">#{stepLabel}</span>
+				</li>
+			</ui:repeat>
+		</ol>
+		<h:panelGroup layout="block" styleClass="ev-hint ev-note-bad"
+				rendered="#{eventController.event.status eq 'REJECTED'
+						and not empty eventController.event.reviewNote}">
+			<i class="pi pi-exclamation-circle"></i>
+			<span>Lý do bị từ chối: #{eventController.event.reviewNote}</span>
+		</h:panelGroup>
+		<nav class="ev-nav">
+			<h:link outcome="/EV_NgayDienRa"
+					rendered="#{eventController.running and eventController.canViewTimeline}"
+					styleClass="#{section eq 'live' ? 'on live-nav' : 'live-nav'}">
+				<i class="pi pi-bolt"></i> Ngày diễn ra
+				<f:param name="eventId" value="#{eventController.eventId}"/>
+			</h:link>
+			<h:link outcome="/EV_XemEvent"
+					styleClass="#{section eq 'overview' ? 'on' : ''}">
+				<i class="pi pi-compass"></i> Tổng quan
+				<f:param name="eventId" value="#{eventController.eventId}"/>
+			</h:link>
+			<h:link outcome="/EV_DSCost"
+					rendered="#{eventController.canViewBudget}"
+					styleClass="#{section eq 'cost' ? 'on' : ''}">
+				<i class="pi pi-wallet"></i> Báo giá và ngân sách
+				<f:param name="eventId" value="#{eventController.eventId}"/>
+			</h:link>
+			<h:link outcome="/EV_DSTask"
+					rendered="#{eventController.canViewTimeline
+							and eventController.taskSectionVisible}"
+					styleClass="#{section eq 'task' ? 'on' : ''}">
+				<i class="pi pi-calendar-clock"></i> Công việc và nhân sự
+				<f:param name="eventId" value="#{eventController.eventId}"/>
+			</h:link>
+			<h:link outcome="/EV_DSIncident"
+					rendered="#{eventController.canViewTimeline
+							and eventController.incidentSectionVisible}"
+					styleClass="#{section eq 'incident' ? 'on' : ''}">
+				<i class="pi pi-exclamation-triangle"></i> Sự cố
+				<h:panelGroup rendered="#{incidentController.openCount gt 0}">
+					<span class="dot" title="Có sự cố chưa xử lý"></span>
+				</h:panelGroup>
+				<f:param name="eventId" value="#{eventController.eventId}"/>
+			</h:link>
+			<h:link outcome="/EV_XemAi" rendered="#{eventController.canViewAi}"
+					styleClass="#{section eq 'ai' ? 'on' : ''}">
+				<i class="pi pi-sparkles"></i> Trợ lý AI
+				<f:param name="eventId" value="#{eventController.eventId}"/>
+			</h:link>
+		</nav>
+	</h:panelGroup>
+
+	<ui:include src="/UI_EV_CNEvent.xhtml"/>
+
+	<p:dialog id="rejectDialog" widgetVar="rejectDialog" modal="true"
+			rendered="#{eventController.reviewer}"
+			visible="#{eventController.showReject}" width="520"
+			responsive="true" draggable="false" resizable="false"
+			closeOnEscape="true" styleClass="ev-dialog"
+			header="Từ chối kế hoạch">
+		<p:ajax event="close" listener="#{eventController.actionCancelDialog}"
+				process="@this"/>
+		<div class="ev-dialog-body ev-form">
+			<p:messages id="rejectAlerts" closable="true"
+					rendered="#{eventController.showReject}"/>
+			<div>
+				<label>Lý do từ chối (điều hành sẽ đọc để chỉnh lại)</label>
+				<p:inputTextarea id="rejectNote" rows="3" maxlength="500"
+						styleClass="ev-full" value="#{eventController.reviewNote}"
+						required="true"
+						requiredMessage="Hãy ghi lý do từ chối."/>
+			</div>
+			<div class="ev-dialog-actions">
+				<p:commandButton value="Hủy" icon="pi pi-times"
+						styleClass="ui-button-flat"
+						action="#{eventController.actionCancelDialog}"
+						process="@this" update="@form" immediate="true"
+						oncomplete="PF('rejectDialog').hide()"/>
+				<p:commandButton value="Từ chối" icon="pi pi-check"
+						action="#{eventController.actionReject}"
+						process="@this rejectNote" update="@form"/>
+			</div>
+		</div>
+	</p:dialog>
+
+	<p:dialog id="cancelEventDialog" widgetVar="cancelEventDialog"
+			modal="true" rendered="#{eventController.cancellable}"
+			visible="#{eventController.showCancel}" width="560"
+			responsive="true" draggable="false" resizable="false"
+			closeOnEscape="true" styleClass="ev-dialog"
+			header="Hủy sự kiện">
+		<p:ajax event="close" listener="#{eventController.actionCancelDialog}"
+				process="@this"/>
+		<div class="ev-dialog-body ev-form">
+			<p:messages id="cancelAlerts" closable="true"
+					rendered="#{eventController.showCancel}"/>
+			<p class="ev-dialog-hint">
+				<i class="pi pi-info-circle"></i>
+				Sự kiện đã hủy không mở lại được. Lý do được lưu vào lịch sử.
+			</p>
+			<h:panelGroup layout="block" styleClass="ev-dialog-hint"
+					rendered="#{eventController.cancelImpact != null and eventController.cancelImpact.any}">
+				<i class="pi pi-exclamation-triangle"></i>
+				<strong>Cần báo lại cho đối tác:</strong>
+				#{eventController.cancelImpact.confirmedCount} dịch vụ đã xác nhận,
+				tổng
+				<h:outputText value="#{eventController.cancelImpact.confirmedTotal}">
+					<f:convertNumber pattern="#,##0"/>
+				</h:outputText> đ.
+				Hệ thống không tự báo, hãy liên hệ từng đối tác và nhờ kế toán xử
+				lý phí hủy nếu có.
+				<ul>
+					<ui:repeat var="impactLine"
+							value="#{eventController.cancelImpact.itemList}">
+						<li>#{impactLine}</li>
+					</ui:repeat>
+				</ul>
+			</h:panelGroup>
+			<div>
+				<label>Lý do hủy</label>
+				<p:inputText id="cancelReason" maxlength="400"
+						styleClass="ev-full" value="#{eventController.cancelReason}"
+						required="true" requiredMessage="Hãy ghi lý do hủy."/>
+			</div>
+			<div class="ev-dialog-actions">
+				<p:commandButton value="Không hủy" icon="pi pi-times"
+						styleClass="ui-button-flat"
+						action="#{eventController.actionCancelDialog}"
+						process="@this" update="@form" immediate="true"
+						oncomplete="PF('cancelEventDialog').hide()"/>
+				<p:commandButton value="Hủy sự kiện" icon="pi pi-ban"
+						action="#{eventController.actionCancelEvent}"
+						process="@this cancelReason" update="@form"/>
+			</div>
+		</div>
+	</p:dialog>
+
+	<p:dialog id="reopenDialog" widgetVar="reopenDialog" modal="true"
+			rendered="#{eventController.owner}"
+			visible="#{eventController.showReopen}" width="520"
+			responsive="true" draggable="false" resizable="false"
+			closeOnEscape="true" styleClass="ev-dialog"
+			header="Quay lại soạn kế hoạch">
+		<p:ajax event="close" listener="#{eventController.actionCancelDialog}"
+				process="@this"/>
+		<div class="ev-dialog-body ev-form">
+			<p:messages id="reopenAlerts" closable="true"
+					rendered="#{eventController.showReopen}"/>
+			<p class="ev-dialog-hint">
+				<i class="pi pi-info-circle"></i>
+				Kế hoạch sẽ về bước soạn, cần gửi duyệt lại. Dùng khi đối tác
+				hoặc thông tin sự kiện có thay đổi. Các xác nhận đối tác hiện có
+				sẽ bị hủy và cần được điều hành ghi nhận lại.
+			</p>
+			<div>
+				<label>Lý do</label>
+				<p:inputText id="reopenReason" maxlength="400"
+						styleClass="ev-full" value="#{eventController.reopenReason}"
+						required="true" requiredMessage="Hãy ghi lý do."/>
+			</div>
+			<div class="ev-dialog-actions">
+				<p:commandButton value="Hủy" icon="pi pi-times"
+						styleClass="ui-button-flat"
+						action="#{eventController.actionCancelDialog}"
+						process="@this" update="@form" immediate="true"
+						oncomplete="PF('reopenDialog').hide()"/>
+				<p:commandButton value="Quay lại soạn" icon="pi pi-check"
+						action="#{eventController.actionReopenPlan}"
+						process="@this reopenReason" update="@form"/>
+			</div>
+		</div>
+	</p:dialog>
+
+	<p:dialog id="completeDialog" widgetVar="completeDialog" modal="true"
+			rendered="#{eventController.owner}"
+			visible="#{eventController.showComplete}" width="620"
+			responsive="true" draggable="false" resizable="false"
+			closeOnEscape="true" styleClass="ev-dialog"
+			header="Hoàn thành sự kiện">
+		<p:ajax event="close" listener="#{eventController.actionCancelDialog}"
+				process="@this"/>
+		<div class="ev-dialog-body ev-form">
+			<p:messages id="completeAlerts" closable="true"
+					rendered="#{eventController.showComplete}"/>
+			<h:panelGroup layout="block" styleClass="ev-chips"
+					rendered="#{eventController.event != null}">
+				<span class="ev-state #{eventController.budgetState}">
+					<i class="pi pi-wallet"></i> #{eventController.budgetStateLabel}
+				</span>
+				<span class="ev-state #{incidentController.openCount gt 0 ? 'OVER' : 'OK'}">
+					<i class="pi pi-exclamation-triangle"></i>
+					#{incidentController.openCount gt 0 ? 'Còn sự cố chưa xử lý' : 'Sự cố đã xử lý hết'}
+				</span>
+			</h:panelGroup>
+			<div>
+				<label>Tổng kết sự kiện (điều gì tốt, điều gì cần rút kinh
+					nghiệm)</label>
+				<p:inputTextarea id="summaryNote" rows="7" maxlength="3000"
+						styleClass="ev-full" value="#{eventController.summaryNote}"/>
+				<p:commandButton value="AI soạn nháp" icon="pi pi-sparkles"
+						styleClass="ui-button-flat"
+						rendered="#{aiController.canUse}"
+						action="#{aiController.actionDraftSummary}"
+						process="@this" update="@form"
+						onstart="EvAi.start('Bản nháp tổng kết', '')"
+						oncomplete="EvAi.stop()" onerror="EvAi.stop()"/>
+			</div>
+			<div class="ev-dialog-actions">
+				<p:commandButton value="Hủy" icon="pi pi-times"
+						styleClass="ui-button-flat"
+						action="#{eventController.actionCancelDialog}"
+						process="@this" update="@form" immediate="true"
+						oncomplete="PF('completeDialog').hide()"/>
+				<p:commandButton value="Xác nhận hoàn thành" icon="pi pi-flag"
+						action="#{eventController.actionComplete}"
+						process="@this summaryNote" update="@form"/>
+			</div>
+		</div>
+	</p:dialog>
+
+	<p:confirmDialog global="true">
+		<p:commandButton value="Đồng ý" type="button"
+				styleClass="ui-confirmdialog-yes"/>
+		<p:commandButton value="Hủy" type="button"
+				styleClass="ui-confirmdialog-no"/>
+	</p:confirmDialog>
+</ui:composition>
