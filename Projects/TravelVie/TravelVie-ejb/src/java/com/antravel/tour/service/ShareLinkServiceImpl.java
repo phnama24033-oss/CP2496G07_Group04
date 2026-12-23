@@ -57,6 +57,9 @@ public class ShareLinkServiceImpl extends AbstractService
 	@EJB
 	private NoticeService noticeService;
 
+	@EJB
+	private TripEventPublisher tripEventPublisher;
+
 	// Methods ---------------------------------------------------
 
 	@Override
@@ -126,6 +129,8 @@ public class ShareLinkServiceImpl extends AbstractService
 		auditService.writeLog(customerId, "TOUR", IConstants.ACTION_UPDATE,
 				String.valueOf(linkId), linkAuditJson(link),
 				"{\"linkId\":" + linkId + ",\"revoked\":true}");
+		tripEventPublisher.publishAfterCommit(TripEvent.LINK,
+				link.getDepartureId(), null, null);
 	}
 
 	@Override

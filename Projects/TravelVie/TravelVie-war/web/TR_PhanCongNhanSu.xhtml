@@ -20,7 +20,6 @@
 				</p:growl>
 				<header class="tour-hero">
 					<div>
-						<p class="tour-eyebrow">ĐIỀU PHỐI CHUYẾN ĐI</p>
 						<h1>Phân công nhân sự</h1>
 						<p class="tour-subtitle">
 							Sắp xếp hướng dẫn viên và nhân viên hỗ trợ, kiểm tra trùng lịch trước chuyến đi.
@@ -70,7 +69,7 @@
 										itemLabel="#{user.fullName}"/>
 							</p:selectOneMenu>
 						</div>
-						<div class="tour-field roster-action">
+						<div class="tour-field is-action">
 							<p:commandButton value="Phân công"
 									icon="pi pi-user-plus"
 									process="@form"
@@ -80,7 +79,7 @@
 									styleClass="tour-primary-button"/>
 						</div>
 					</div>
-					<p class="tour-muted roster-hint">
+					<p class="tour-hint">
 						Nếu lịch nhân sự bị trùng, hệ thống vẫn lưu phân công và hiển thị cảnh báo để bạn cân nhắc.
 					</p>
 				</section>
@@ -94,27 +93,30 @@
 					</div>
 					<h:panelGroup id="assignmentPanel" layout="block">
 						<p:dataTable value="#{rosterController.assignmentRows}"
-								var="row"
+								var="row" reflow="true"
 								emptyMessage="#{empty rosterController.departureOptions
 										? 'Chưa có chuyến nào đủ điều kiện phân công.'
 										: 'Chuyến này chưa có nhân sự được phân công.'}">
-							<p:column headerText="Nhân sự">
-								<strong>#{row.fullName}</strong>
+							<p:column headerText="Nhân sự" styleClass="is-title">
+								<span class="tour-row-title">#{row.fullName}</span>
 							</p:column>
 							<p:column headerText="Nhiệm vụ">
-								#{rosterController.dutyLabel(row.assignment.duty)}
+								<span class="tour-type-badge">#{rosterController.dutyLabel(row.assignment.duty)}</span>
 							</p:column>
-							<p:column headerText="Thao tác" style="width: 150px;">
-								<p:commandButton value="Bỏ phân công"
-										icon="pi pi-user-minus"
-										process="@this"
-										update="assignmentPanel growl"
-										action="#{rosterController.actionRemove(row)}"
-										styleClass="ui-button-danger">
-									<p:confirm header="Xác nhận"
-											message="Bỏ nhân sự này khỏi chuyến?"
-											icon="pi pi-exclamation-triangle"/>
-								</p:commandButton>
+							<p:column headerText="Thao tác" styleClass="is-actions"
+									style="width: 190px; text-align:right;">
+								<div class="tour-row-actions">
+									<p:commandButton value="Bỏ phân công"
+											icon="pi pi-user-minus"
+											process="@this"
+											update=":rosterForm:assignmentPanel :rosterForm:growl"
+											action="#{rosterController.actionRemove(row)}"
+											styleClass="ui-button-danger">
+										<p:confirm header="Xác nhận"
+												message="Bỏ nhân sự này khỏi chuyến?"
+												icon="pi pi-exclamation-triangle"/>
+									</p:commandButton>
+								</div>
 							</p:column>
 						</p:dataTable>
 					</h:panelGroup>

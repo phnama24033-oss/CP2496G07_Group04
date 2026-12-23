@@ -11,12 +11,22 @@
 //  Edit date	:	14/12/2026
 //  Content		:	Thêm updateEvent, deleteEvent, reopenPlan; findEvents(null) lấy tất cả
 //  ChangedSign	:	@event
+
+//--------------------------- EDIT ---------------------------//
+//  Editor		:	Nhóm event
+//  Edit date	:	20/12/2026
+//  Content		:	Thêm findReadiness (danh sách việc cần xong trước khi
+//				chuyển bước), findEventsFor và isVisibleTo (xem sự kiện
+//				theo vai trò)
+//  ChangedSign	:	@event
 package com.antravel.event.service;
 
 import com.antravel.entity.EventPlan;
 import jakarta.ejb.Local;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+
 
 /**
  * Quy trình tổ chức sự kiện. Module: event. Được gọi bởi: Controller của Phấn.
@@ -42,8 +52,9 @@ public interface EventService {
 	 * @author Project Team
 	 * @param plan Thông tin sự kiện (có eventId)
 	 * @return EventPlan tương ứng
+	 * @param actorId Mã người thực hiện (chỉ điều hành phụ trách)
 	 */
-	EventPlan updateEvent(EventPlan plan);
+	EventPlan updateEvent(EventPlan plan, Integer actorId);
 
 	/**
 	 * Xóa sự kiện chưa được duyệt (đang soạn, chờ duyệt hoặc bị từ chối)
@@ -66,12 +77,25 @@ public interface EventService {
 			LocalDateTime toTime);
 
 	/**
+	 * Ngày có địa điểm đã được giữ trong tháng, không kèm dữ liệu tên sự kiện.
+	 * @param actorId Mã quản trị viên hoặc điều hành đã đăng nhập
+	 * @param placeId Mã địa điểm
+	 * @param fromDate Ngày đầu, bao gồm
+	 * @param toDate Ngày cuối, không bao gồm
+	 * @param excludeEventId Sự kiện đang xem, có thể null
+	 * @return Các ngày bận trong khoảng đã chọn
+	 */
+	List<LocalDate> findBusyVenueDates(Integer actorId, Integer placeId,
+			LocalDate fromDate, LocalDate toDate, Integer excludeEventId);
+
+	/**
 	 * Chọn địa điểm từ danh mục
 	 * @author Project Team
 	 * @param eventId Mã sự kiện
 	 * @param placeId Mã địa điểm
+	 * @param actorId Mã người thực hiện (chỉ điều hành phụ trách)
 	 */
-	void chooseVenue(Integer eventId, Integer placeId);
+	void chooseVenue(Integer eventId, Integer placeId, Integer actorId);
 
 	/**
 	 * Gửi kế hoạch và ngân sách chờ duyệt
@@ -98,24 +122,73 @@ public interface EventService {
 	 * @author Project Team
 	 * @param eventId Mã sự kiện
 	 * @param reason Lý do quay lại
+	 * @param actorId Mã người thực hiện (chỉ điều hành phụ trách)
 	 */
-	void reopenPlan(Integer eventId, String reason);
+	void reopenPlan(Integer eventId, String reason, Integer actorId);
 
 	/**
 	 * Cập nhật trạng thái tổ chức
 	 * @author Project Team
 	 * @param eventId Mã sự kiện
 	 * @param status Trạng thái
+	 * @param actorId Mã người thực hiện (chỉ điều hành phụ trách)
 	 */
-	void changeStatus(Integer eventId, String status);
+	void changeStatus(Integer eventId, String status, Integer actorId);
+
+	/**
+	 * Hủy sự kiện chưa hoàn thành, bắt buộc có lý do. Điều hành phụ trách
+	 * hoặc quản trị viên được hủy. Các dịch vụ đã xác nhận với đối tác cần
+	 * được báo lại ngoài hệ thống, xem findCancelImpact.
+	 * @author Project Team
+	 * @param eventId Mã sự kiện
+	 * @param reason Lý do hủy
+	 * @param actorId Mã người thực hiện
+	 */
+	void cancelEvent(Integer eventId, String reason, Integer actorId);
+
+	/**
+	 * Thu hồi kế hoạch đang chờ duyệt về bước soạn để sửa tiếp.
+	 * @author Project Team
+	 * @param eventId Mã sự kiện
+	 * @param actorId Mã người thực hiện (chỉ điều hành phụ trách)
+	 */
+	void withdrawPlan(Integer eventId, Integer actorId);
+
+	/**
+	 * Các dịch vụ đã được đối tác xác nhận: cần báo lại khi hủy sự kiện.
+	 * @author Project Team
+	 * @param eventId Mã sự kiện
+	 * @return CancelImpact (số dịch vụ, tổng tiền, danh sách)
+	 */
+	CancelImpact findCancelImpact(Integer eventId);
+
+	/**
+	 * Lịch sử thay đổi của sự kiện, mới nhất trước.
+	 * @author Project Team
+	 * @param eventId Mã sự kiện
+	 * @return Danh sách dòng lịch sử
+	 */
+	List<EventHistoryRow> findHistory(Integer eventId);
 
 	/**
 	 * Xác nhận hoàn thành và tổng kết
 	 * @author Project Team
 	 * @param eventId Mã sự kiện
 	 * @param summaryNote Nội dung tổng kết
+	 * @param actorId Mã người thực hiện (chỉ điều hành phụ trách)
 	 */
-	void completeEvent(Integer eventId, String summaryNote);
+	void completeEvent(Integer eventId, String summaryNote,
+			Integer actorId);
+
+	/**
+	 * Danh sách việc cần xong để sự kiện sang bước kế tiếp. Chính danh sách
+	 * này cũng được dùng để chặn chuyển bước, nên giao diện hiện đúng
+	 * những gì service sẽ kiểm tra.
+	 * @author Project Team
+	 * @param eventId Mã sự kiện
+	 * @return Danh sách ReadinessItem, rỗng nếu không còn bước kế tiếp
+	 */
+	List<ReadinessItem> findReadiness(Integer eventId);
 
 	/**
 	 * Sự kiện của một điều hành, mới nhất trước
@@ -125,6 +198,28 @@ public interface EventService {
 	 * @return Danh sách EventPlan
 	 */
 	List<EventPlan> findEvents(Integer operatorId);
+
+	/**
+	 * Sự kiện mà một người dùng được xem, theo vai trò: quản trị viên xem
+	 * tất cả, điều hành xem sự kiện của mình, hướng dẫn viên xem sự kiện
+	 * có việc được giao, kế toán xem sự kiện đã được duyệt.
+	 * @author Project Team
+	 * @param userId Mã người dùng
+	 * @param roleName Vai trò (IConstants.ROLE_...)
+	 * @return Danh sách EventPlan, mới nhất trước
+	 */
+	List<EventPlan> findEventsFor(Integer userId, String roleName);
+
+	/**
+	 * Người dùng có được xem sự kiện này không (cùng luật với
+	 * findEventsFor)
+	 * @author Project Team
+	 * @param plan Sự kiện cần kiểm tra
+	 * @param userId Mã người dùng
+	 * @param roleName Vai trò (IConstants.ROLE_...)
+	 * @return true nếu được xem
+	 */
+	boolean isVisibleTo(EventPlan plan, Integer userId, String roleName);
 
 	/**
 	 * Chi tiết một sự kiện

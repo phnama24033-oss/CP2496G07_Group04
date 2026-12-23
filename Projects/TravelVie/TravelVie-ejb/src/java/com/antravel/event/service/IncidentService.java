@@ -11,6 +11,14 @@
 //  Edit date	:	14/12/2026
 //  Content		:	Bổ sung mô tả điều kiện cho các hàm
 //  ChangedSign	:	@event
+
+//--------------------------- EDIT ---------------------------//
+//  Editor		:	Nhóm event
+//  Edit date	:	20/12/2026
+//  Content		:	Chỉ người tham gia sự kiện (điều hành phụ trách, người
+//				được giao việc) ghi nhận và xử lý sự cố; resolveIncident
+//				nhận thêm người thao tác
+//  ChangedSign	:	@event
 package com.antravel.event.service;
 
 import com.antravel.entity.EventIncident;
@@ -40,8 +48,10 @@ public interface IncidentService {
 	 * @author Project Team
 	 * @param incidentId Mã sự cố
 	 * @param resolution Cách xử lý
+	 * @param actorId Mã người đang thao tác
 	 */
-	void resolveIncident(Integer incidentId, String resolution);
+	void resolveIncident(Integer incidentId, String resolution,
+			Integer actorId);
 
 	/**
 	 * Sự cố của sự kiện

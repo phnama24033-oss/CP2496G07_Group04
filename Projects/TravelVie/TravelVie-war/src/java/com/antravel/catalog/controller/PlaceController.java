@@ -21,6 +21,7 @@ import jakarta.annotation.PostConstruct;
 import jakarta.ejb.EJB;
 import jakarta.faces.view.ViewScoped;
 import jakarta.inject.Named;
+import java.util.Locale;
 import java.util.List;
 
 /**
@@ -43,6 +44,7 @@ public class PlaceController extends BaseController {
     private List<DmPlace> itemList;
     private List<DmPartner> partnerList;
     private DmPlace current = new DmPlace();
+    private DmPlace mapPlace;
     private boolean showEdit;
     private boolean showHidden;
     private String filterType;
@@ -84,6 +86,47 @@ public class PlaceController extends BaseController {
         runAction(() -> placeService.changeHidden(item.getPlaceId(),
                 !item.getIsHidden()), "Đã đổi trạng thái.");
         loadList();
+    }
+
+    public void actionOpenMap(DmPlace place) {
+        mapPlace = place;
+    }
+
+    public String getMapEmbedUrl() {
+        double latitude = 0;
+        double longitude = 0;
+        double south = 0;
+        double north = 0;
+        double west = 0;
+        double east = 0;
+        String bounds = null;
+        String marker = null;
+
+        if (mapPlace == null || mapPlace.getLatitude() == null
+                || mapPlace.getLongitude() == null) {
+            return "";
+        }
+        latitude = mapPlace.getLatitude().doubleValue();
+        longitude = mapPlace.getLongitude().doubleValue();
+        if (!Double.isFinite(latitude) || !Double.isFinite(longitude)
+                || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+            return "";
+        }
+        south = Math.max(-90, latitude - 0.01);
+        north = Math.min(90, latitude + 0.01);
+        west = Math.max(-180, longitude - 0.015);
+        east = Math.min(180, longitude + 0.015);
+        bounds = String.format(Locale.ROOT, "%.6f,%.6f,%.6f,%.6f",
+                west, south, east, north)
+                .replace(",", "%2C");
+        marker = String.format(Locale.ROOT, "%.6f,%.6f", latitude,
+                longitude).replace(",", "%2C");
+        return "https://www.openstreetmap.org/export/embed.html?bbox="
+                + bounds + "&layer=mapnik&marker=" + marker;
+    }
+
+    public String getMapPlaceName() {
+        return mapPlace == null ? "" : mapPlace.getPlaceName();
     }
 
     public String partnerName(Integer id) {

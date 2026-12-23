@@ -18,6 +18,7 @@ import com.antravel.common.IConstants;
 import com.antravel.common.PeriodGuard;
 import com.antravel.entity.CashEntry;
 import com.antravel.entity.AuditLog;
+import com.antravel.entity.EventPlan;
 import com.antravel.entity.TaxDeclaration;
 import com.antravel.entity.TaxRate;
 import com.antravel.entity.UserAccount;
@@ -29,6 +30,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Cài đặt CashService. Người phụ trách module finance viết code trong file này.
@@ -141,6 +144,60 @@ public class CashServiceImpl extends AbstractService
 			query.setParameter("toTime", toTime);
 	 }
 	 return query.getResultList();
+	}
+
+	@Override
+	public BigDecimal sumPaidEventExpenses(Integer actorId,
+			Integer eventId) {
+		UserAccount actor = actorId == null ? null
+				: em.find(UserAccount.class, actorId);
+		EventPlan event = eventId == null ? null
+				: em.find(EventPlan.class, eventId);
+		boolean financeRole = actor != null
+				&& (IConstants.ROLE_ADMIN.equals(actor.getRoleName())
+				|| IConstants.ROLE_ACCOUNTANT.equals(actor.getRoleName()));
+		boolean eventOperator = actor != null && event != null
+				&& IConstants.ROLE_OPERATOR.equals(actor.getRoleName())
+				&& actorId.equals(event.getOperatorId());
+
+		check(actor != null && IConstants.USER_ACTIVE.equals(actor.getStatus())
+				&& event != null && (financeRole || eventOperator),
+				"Bạn không có quyền xem chi phí thực tế của sự kiện này.");
+		return em.createQuery("SELECT COALESCE(SUM(c.amount + "
+				+ "COALESCE(c.taxAmount, c.amount * 0)), 0) "
+				+ "FROM CashEntry c "
+				+ "WHERE c.eventId = :eventId AND c.entryType = :entryType "
+				+ "AND c.direction = :direction AND c.status = :status",
+				BigDecimal.class)
+				.setParameter("eventId", eventId)
+				.setParameter("entryType", IConstants.ENTRY_EVENT)
+				.setParameter("direction", IConstants.CASH_OUT)
+				.setParameter("status", IConstants.CASH_STATUS_PAID)
+				.getSingleResult();
+	}
+
+	@Override
+	public Map<Integer, BigDecimal> findPaidEventExpenseTotals(
+			Integer accountantId) {
+		requireAccountantOrAdmin(accountantId);
+		List<Object[]> rows = em.createQuery(
+				"SELECT c.eventId, SUM(c.amount + "
+				+ "COALESCE(c.taxAmount, c.amount * 0)) FROM CashEntry c "
+				+ "WHERE c.eventId IS NOT NULL "
+				+ "AND c.entryType = :entryType "
+				+ "AND c.direction = :direction AND c.status = :status "
+				+ "GROUP BY c.eventId", Object[].class)
+				.setParameter("entryType", IConstants.ENTRY_EVENT)
+				.setParameter("direction", IConstants.CASH_OUT)
+				.setParameter("status", IConstants.CASH_STATUS_PAID)
+				.getResultList();
+		Map<Integer, BigDecimal> totals =
+				new LinkedHashMap<Integer, BigDecimal>();
+
+		for (Object[] row : rows) {
+			totals.put((Integer) row[0], (BigDecimal) row[1]);
+		}
+		return totals;
 	}
 
 	@Override

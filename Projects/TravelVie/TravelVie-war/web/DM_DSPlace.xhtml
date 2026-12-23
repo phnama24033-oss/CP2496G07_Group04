@@ -6,187 +6,235 @@
                 xmlns:p="http://primefaces.org/ui">
     <ui:define name="title">Khách sạn và địa điểm</ui:define>
     <ui:define name="head">
+
         <h:outputStylesheet name="css/tour.css"/>
     </ui:define>
     <ui:define name="content">
         <main class="tour-page">
-        <h:form id="mainForm">
-            <p:growl id="alerts" showDetail="true" life="3000"/>
+            <h:form id="mainForm">
+                <p:growl id="alerts" showDetail="true" life="3000"/>
 
-            <header class="tour-hero">
-                <div>
-                    <p class="tour-eyebrow">DANH MỤC TOUR</p>
-                    <h1>Kho địa điểm</h1>
-                    <p class="tour-subtitle">Quản lý địa điểm tham quan, lưu trú, nhà hàng và địa điểm tổ chức.</p>
-                </div>
-                <i class="pi pi-map-marker tour-hero-mark" aria-hidden="true"/>
-            </header>
+                <header class="tour-hero">
+                    <div>
 
-            <section class="tour-filter-card place-filter-toolbar">
-                <p:selectBooleanCheckbox value="#{placeController.showHidden}"
-                                         itemLabel="Hiện cả mục đã ẩn"
-                                         rendered="#{roleBean.hasRole('ADMIN')}">
-                    <p:ajax listener="#{placeController.loadList}"
-                            process="@this"
-                            update=":mainForm:list"/>
-                </p:selectBooleanCheckbox>
-
-                <p:selectOneMenu value="#{placeController.filterType}">
-                    <f:selectItem itemLabel="Tất cả loại" itemValue=""/>
-                    <f:selectItem itemLabel="Tham quan" itemValue="ATTRACTION"/>
-                    <f:selectItem itemLabel="Khách sạn/Resort" itemValue="HOTEL"/>
-                    <f:selectItem itemLabel="Tổ chức sự kiện" itemValue="VENUE"/>
-                    <f:selectItem itemLabel="Nhà hàng" itemValue="RESTAURANT"/>
-                    <f:selectItem itemLabel="Khác" itemValue="OTHER"/>
-                    <p:ajax listener="#{placeController.loadList}"
-                            process="@this"
-                            update=":mainForm:list"/>
-                </p:selectOneMenu>
-
-                <p:commandButton value="Thêm"
-                                 icon="pi pi-plus"
-                                 process="@this"
-                                 update=":mainForm:edit"
-                                 action="#{placeController.preAdd}"
-                                 rendered="#{roleBean.hasRole('ADMIN')}"
-                                 styleClass="tour-primary-button"/>
-            </section>
-
-            <h:panelGroup id="edit" layout="block" style="margin-bottom: 16px;"
-                          rendered="#{roleBean.hasRole('ADMIN')}">
-                <p:panel header="#{placeController.current.placeId == null ? 'Thêm mới địa điểm / khách sạn' : 'Cập nhật địa điểm / khách sạn'}"
-                         rendered="#{placeController.showEdit}"
-                         styleClass="place-edit-panel">
-                    <p:panelGrid columns="2" styleClass="ui-noborder place-edit-grid">
-                        <p:outputLabel value="Loại *"/>
-                        <p:selectOneMenu value="#{placeController.current.placeType}">
-                            <f:selectItem itemLabel="-- Chọn --" itemValue="#{null}"/>
-                            <f:selectItem itemLabel="Tham quan" itemValue="ATTRACTION"/>
-                            <f:selectItem itemLabel="Khách sạn/Resort" itemValue="HOTEL"/>
-                            <f:selectItem itemLabel="Tổ chức sự kiện" itemValue="VENUE"/>
-                            <f:selectItem itemLabel="Nhà hàng" itemValue="RESTAURANT"/>
-                            <f:selectItem itemLabel="Khác" itemValue="OTHER"/>
-                        </p:selectOneMenu>
-
-                        <p:outputLabel value="Đối tác"/>
-                        <p:selectOneMenu value="#{placeController.current.partnerId}">
-                            <f:selectItem itemLabel="-- Không chọn --" itemValue="#{null}"/>
-                            <f:selectItems value="#{placeController.activePartnerList}" var="p"
-                                           itemLabel="#{p.partnerName}" itemValue="#{p.partnerId}"/>
-                        </p:selectOneMenu>
-
-                        <p:outputLabel value="Tên *"/>
-                        <p:inputText value="#{placeController.current.placeName}" maxlength="150" size="40"/>
-
-                        <p:outputLabel value="Tỉnh/thành *"/>
-                        <p:inputText value="#{placeController.current.province}" maxlength="100" size="40"/>
-
-                        <p:outputLabel value="Địa chỉ"/>
-                        <p:inputText value="#{placeController.current.address}" maxlength="255" size="50"/>
-
-                        <p:outputLabel value="Vĩ độ *"/>
-                        <p:inputText value="#{placeController.current.latitude}" maxlength="12" placeholder="VD: 10.045162"/>
-
-                        <p:outputLabel value="Kinh độ *"/>
-                        <p:inputText value="#{placeController.current.longitude}" maxlength="12" placeholder="VD: 105.746857"/>
-
-                        <p:outputLabel value="Sức chứa"/>
-                        <p:inputText value="#{placeController.current.capacity}" maxlength="6"/>
-
-                        <p:outputLabel value="Điện thoại"/>
-                        <p:inputText value="#{placeController.current.phone}" maxlength="15"/>
-
-                        <p:outputLabel value="Ưu tiên (1-5)"/>
-                        <p:spinner value="#{placeController.current.priority}" min="1" max="5"/>
-                    </p:panelGrid>
-
-                    <div style="margin-top: 12px;">
-                        <p:commandButton value="Lưu"
-                                         icon="pi pi-save"
-                                         process="@form"
-                                         update=":mainForm:list :mainForm:edit :mainForm:alerts"
-                                         action="#{placeController.actionSave}"
-                                         style="margin-right: 6px;"/>
-                        <p:commandButton value="Hủy"
-                                         icon="pi pi-times"
-                                         process="@this"
-                                         update=":mainForm:edit"
-                                         action="#{placeController.actionCancel}"
-                                         styleClass="ui-button-secondary"/>
+                        <h1>Kho địa điểm</h1>
+                        <p class="tour-subtitle">Quản lý địa điểm tham quan, lưu trú, nhà hàng và địa điểm tổ chức.</p>
                     </div>
-                </p:panel>
-            </h:panelGroup>
+                    <div class="tour-hero-actions">
+                        <p:commandButton value="Thêm địa điểm"
+                                icon="pi pi-plus"
+                                process="@this"
+                                update=":mainForm:edit"
+                                action="#{placeController.preAdd}"
+                                rendered="#{roleBean.hasRole('ADMIN')}"/>
+                    </div>
+                </header>
 
-            <p:dataTable id="list"
-                         var="item"
-                         value="#{placeController.itemList}"
-                         paginator="true"
-                         rows="10"
-                         scrollable="true"
-                         tableStyle="min-width: 1150px;"
-                         styleClass="place-table"
-                         emptyMessage="Chưa có dữ liệu địa điểm.">
-                <p:column headerText="Tên" style="width: 180px;">
-                    <h:outputText value="#{item.placeName}"/>
-                </p:column>
-                <p:column headerText="Loại" style="width: 130px;">
-                    <h:outputText value="#{item.placeType eq 'ATTRACTION' ? 'Tham quan' : item.placeType eq 'HOTEL' ? 'Khách sạn/Resort' : item.placeType eq 'VENUE' ? 'Tổ chức sự kiện' : item.placeType eq 'RESTAURANT' ? 'Nhà hàng' : 'Khác'}"/>
-                </p:column>
-                <p:column headerText="Tỉnh/thành" style="width: 110px;">
-                    <h:outputText value="#{item.province}"/>
-                </p:column>
-                <p:column headerText="Địa chỉ" style="width: 210px;">
-                    <h:outputText value="#{item.address}"/>
-                </p:column>
-                <p:column headerText="Tọa độ" style="width: 120px;">
-                    <h:outputText value="#{item.latitude}, #{item.longitude}"/>
-                </p:column>
-                <p:column headerText="Bản đồ" style="width: 90px; text-align:center;">
-                    <h:outputLink value="https://www.google.com/maps?q=#{item.latitude},#{item.longitude}" target="_blank"
-                                  rendered="#{not empty item.latitude and not empty item.longitude}">
-                        <h:outputText value="Xem bản đồ"/>
-                    </h:outputLink>
-                </p:column>
-                <p:column headerText="Sức chứa" style="width: 80px; text-align:center;">
-                    <h:outputText value="#{item.capacity}"/>
-                </p:column>
-                <p:column headerText="Đối tác" style="width: 170px;">
-                    <h:outputText value="#{placeController.partnerName(item.partnerId)}"/>
-                </p:column>
-                <p:column headerText="Ưu tiên" style="width: 70px; text-align:center;">
-                    <h:outputText value="#{item.priority}"/>
-                </p:column>
-                <p:column headerText="Trạng thái" style="width: 100px; text-align:center;">
-                    <h:outputText value="#{item.isHidden ? 'Đang ẩn' : 'Hoạt động'}"
-                                  style="#{item.isHidden ? 'color:#d32f2f; font-weight:600;' : 'color:#2e7d32; font-weight:600;'}"/>
-                </p:column>
-                <p:column headerText="Thao tác" style="width: 170px; text-align:center;"
-                          rendered="#{roleBean.hasRole('ADMIN')}">
-                    <p:commandButton value="Sửa"
-                                     icon="pi pi-pencil"
-                                     process="@this"
-                                     update=":mainForm:edit"
-                                     action="#{placeController.preEdit(item)}"
-                                     style="margin-right: 6px;"/>
-                    <p:commandButton value="#{item.isHidden ? 'Hiện' : 'Ẩn'}"
-                                     icon="#{item.isHidden ? 'pi pi-eye' : 'pi pi-eye-slash'}"
-                                     process="@this"
-                                     update=":mainForm:list :mainForm:alerts"
-                                     action="#{placeController.actionChangeHidden(item)}"
-                                     styleClass="#{item.isHidden ? 'ui-button-success' : 'ui-button-warning'}">
-                        <p:confirm header="Xác nhận"
-                                   message="Bạn có chắc chắn muốn #{item.isHidden ? 'hiện lại' : 'ẩn'} '#{item.placeName}'?"
-                                   icon="pi pi-exclamation-triangle"/>
-                    </p:commandButton>
-                </p:column>
-            </p:dataTable>
+                <section class="tour-filter-card place-filter-toolbar">
+                    <p:selectBooleanCheckbox value="#{placeController.showHidden}"
+                                             itemLabel="Hiện cả mục đã ẩn"
+                                             rendered="#{roleBean.hasRole('ADMIN')}">
+                        <p:ajax listener="#{placeController.loadList}"
+                                process="@this"
+                                update=":mainForm:list"/>
+                    </p:selectBooleanCheckbox>
 
-            <p:confirmDialog global="true" showEffect="fade" hideEffect="fade" responsive="true" width="380"
-                             rendered="#{roleBean.hasRole('ADMIN')}">
-                <p:commandButton value="Hủy" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
-                <p:commandButton value="Đồng ý" type="button" styleClass="ui-confirmdialog-yes ui-button-danger"/>
-            </p:confirmDialog>
-        </h:form>
+                    <p:selectOneMenu value="#{placeController.filterType}">
+                        <f:selectItem itemLabel="Tất cả loại" itemValue=""/>
+                        <f:selectItem itemLabel="Tham quan" itemValue="ATTRACTION"/>
+                        <f:selectItem itemLabel="Khách sạn/Resort" itemValue="HOTEL"/>
+                        <f:selectItem itemLabel="Tổ chức sự kiện" itemValue="VENUE"/>
+                        <f:selectItem itemLabel="Nhà hàng" itemValue="RESTAURANT"/>
+                        <f:selectItem itemLabel="Khác" itemValue="OTHER"/>
+                        <p:ajax listener="#{placeController.loadList}"
+                                process="@this"
+                                update=":mainForm:list"/>
+                    </p:selectOneMenu>
+
+
+                </section>
+
+                <h:panelGroup id="edit" layout="block" style="margin-bottom: 16px;"
+                              rendered="#{roleBean.hasRole('ADMIN')}">
+                    <h:panelGroup layout="block" styleClass="tour-content-card"
+                            rendered="#{placeController.showEdit}">
+                        <div class="tour-results-heading">
+                            <h2>#{placeController.current.placeId == null ? 'Thêm địa điểm / khách sạn' : 'Cập nhật địa điểm / khách sạn'}</h2>
+                        </div>
+                        <div class="tour-form-grid">
+                            <div class="tour-field">
+                                <p:outputLabel for="placeType" value="Loại *"/>
+                                <p:selectOneMenu id="placeType"
+                                        value="#{placeController.current.placeType}">
+                                    <f:selectItem itemLabel="-- Chọn --" itemValue="#{null}"/>
+                                    <f:selectItem itemLabel="Tham quan" itemValue="ATTRACTION"/>
+                                    <f:selectItem itemLabel="Khách sạn/Resort" itemValue="HOTEL"/>
+                                    <f:selectItem itemLabel="Tổ chức sự kiện" itemValue="VENUE"/>
+                                    <f:selectItem itemLabel="Nhà hàng" itemValue="RESTAURANT"/>
+                                    <f:selectItem itemLabel="Khác" itemValue="OTHER"/>
+                                </p:selectOneMenu>
+
+                            </div>
+                            <div class="tour-field">
+                                <p:outputLabel for="partnerId" value="Đối tác"/>
+                                <p:selectOneMenu id="partnerId"
+                                        value="#{placeController.current.partnerId}">
+                                    <f:selectItem itemLabel="-- Không chọn --" itemValue="#{null}"/>
+                                    <f:selectItems value="#{placeController.activePartnerList}" var="p"
+                                                   itemLabel="#{p.partnerName}" itemValue="#{p.partnerId}"/>
+                                </p:selectOneMenu>
+
+                            </div>
+                            <div class="tour-field">
+                                <p:outputLabel for="placeName" value="Tên *"/>
+                                <p:inputText id="placeName"
+                                        value="#{placeController.current.placeName}" maxlength="150" size="40"/>
+
+                            </div>
+                            <div class="tour-field">
+                                <p:outputLabel for="province" value="Tỉnh/thành *"/>
+                                <p:inputText id="province"
+                                        value="#{placeController.current.province}" maxlength="100" size="40"/>
+
+                            </div>
+                            <div class="tour-field is-wide">
+                                <p:outputLabel for="address" value="Địa chỉ"/>
+                                <p:inputText id="address"
+                                        value="#{placeController.current.address}" maxlength="255" size="50"/>
+
+                            </div>
+                            <div class="tour-field">
+                                <p:outputLabel for="latitude" value="Vĩ độ *"/>
+                                <p:inputText id="latitude"
+                                        value="#{placeController.current.latitude}" maxlength="12" placeholder="VD: 10.045162"/>
+
+                            </div>
+                            <div class="tour-field">
+                                <p:outputLabel for="longitude" value="Kinh độ *"/>
+                                <p:inputText id="longitude"
+                                        value="#{placeController.current.longitude}" maxlength="12" placeholder="VD: 105.746857"/>
+
+                            </div>
+                            <div class="tour-field">
+                                <p:outputLabel for="capacity" value="Sức chứa"/>
+                                <p:inputText id="capacity"
+                                        value="#{placeController.current.capacity}" maxlength="6"/>
+
+                            </div>
+                            <div class="tour-field">
+                                <p:outputLabel for="phone" value="Điện thoại"/>
+                                <p:inputText id="phone"
+                                        value="#{placeController.current.phone}" maxlength="15"/>
+
+                            </div>
+                            <div class="tour-field">
+                                <p:outputLabel for="priority" value="Ưu tiên (1-5)"/>
+                                <p:spinner id="priority"
+                                        value="#{placeController.current.priority}" min="1" max="5"/>
+                            </div>
+                        </div>
+
+                        <div class="tour-filter-actions">
+                            <p:commandButton value="Lưu"
+                                             icon="pi pi-save"
+                                             process="@form"
+                                             update=":mainForm:list :mainForm:edit :mainForm:alerts"
+                                             action="#{placeController.actionSave}"/>
+                            <p:commandButton value="Hủy"
+                                             icon="pi pi-times"
+                                             process="@this"
+                                             update=":mainForm:edit"
+                                             action="#{placeController.actionCancel}"
+                                             styleClass="ui-button-secondary"/>
+                        </div>
+                    </h:panelGroup>
+                </h:panelGroup>
+
+                <p:dataTable id="list"
+                             var="item"
+                             value="#{placeController.itemList}"
+                             paginator="#{placeController.itemList.size() gt 10}"
+                             paginatorPosition="bottom"
+                             rows="10"
+                             reflow="true"
+                             emptyMessage="Chưa có dữ liệu địa điểm.">
+                    <p:column headerText="Địa điểm" styleClass="is-title">
+                        <span class="tour-row-title">#{item.placeName}</span>
+                        <span class="tour-row-sub">#{item.address}#{empty item.address ? '' : ', '}#{item.province}</span>
+                        <h:panelGroup styleClass="tour-row-sub"
+                                rendered="#{not empty item.latitude and not empty item.longitude}">
+                            #{item.latitude}, #{item.longitude}
+                        </h:panelGroup>
+                    </p:column>
+                    <p:column headerText="Loại" style="width: 125px;">
+                        <h:outputText value="#{item.placeType eq 'ATTRACTION' ? 'Tham quan' : item.placeType eq 'HOTEL' ? 'Khách sạn/Resort' : item.placeType eq 'VENUE' ? 'Tổ chức sự kiện' : item.placeType eq 'RESTAURANT' ? 'Nhà hàng' : 'Khác'}"/>
+                    </p:column>
+                    <p:column headerText="Sức chứa" style="width: 95px; text-align:center;">
+                        <h:outputText value="#{empty item.capacity ? '—' : item.capacity}"/>
+                    </p:column>
+                    <p:column headerText="Đối tác" style="width: 130px;">
+                        <h:outputText value="#{empty placeController.partnerName(item.partnerId) ? '—' : placeController.partnerName(item.partnerId)}"/>
+                    </p:column>
+                    <p:column headerText="Ưu tiên" style="width: 85px; text-align:center;">
+                        <h:outputText value="#{item.priority}"/>
+                    </p:column>
+                    <p:column headerText="Trạng thái" style="width: 130px;">
+                        <span class="tour-status #{item.isHidden ? '' : 'status-ACTIVE'}">#{item.isHidden ? 'Đang ẩn' : 'Hoạt động'}</span>
+                    </p:column>
+                    <p:column headerText="Thao tác" styleClass="is-actions"
+                            style="width: 245px; text-align:right;">
+                        <div class="tour-row-actions">
+                            <p:commandButton icon="pi pi-map"
+                                    title="Xem bản đồ"
+                                    ariaLabel="Xem bản đồ"
+                                    rendered="#{not empty item.latitude and not empty item.longitude}"
+                                    action="#{placeController.actionOpenMap(item)}"
+                                    process="@this" update=":mainForm:placeMapDialog"
+                                    oncomplete="PF('placeMapDialog').show()"/>
+                            <p:commandButton value="Sửa"
+                                    rendered="#{roleBean.hasRole('ADMIN')}"
+                                             icon="pi pi-pencil"
+                                             process="@this"
+                                             update=":mainForm:edit"
+                                             action="#{placeController.preEdit(item)}"/>
+                            <p:commandButton value="#{item.isHidden ? 'Hiện' : 'Ẩn'}"
+                                             icon="#{item.isHidden ? 'pi pi-eye' : 'pi pi-eye-slash'}"
+                                             process="@this"
+                                             update=":mainForm:list :mainForm:alerts"
+                                             action="#{placeController.actionChangeHidden(item)}"
+                                             rendered="#{roleBean.hasRole('ADMIN')}">
+                                <p:confirm header="Xác nhận"
+                                           message="Bạn có chắc chắn muốn #{item.isHidden ? 'hiện lại' : 'ẩn'} '#{item.placeName}'?"
+                                           icon="pi pi-exclamation-triangle"/>
+                            </p:commandButton>
+                        </div>
+                    </p:column>
+                </p:dataTable>
+
+                <p:dialog id="placeMapDialog" widgetVar="placeMapDialog"
+                          modal="true" responsive="true" width="850"
+                          draggable="false" resizable="false"
+                          styleClass="place-map-dialog"
+                          header="Bản đồ: #{placeController.mapPlaceName}">
+                    <h:panelGroup id="placeMapContent" layout="block">
+                        <iframe class="place-map-canvas" title="Bản đồ địa điểm"
+                                src="#{placeController.mapEmbedUrl}"
+                                loading="lazy"
+                                referrerpolicy="no-referrer-when-downgrade"/>
+                    </h:panelGroup>
+                    <p class="place-map-credit">
+                        Bản đồ OpenStreetMap. Dữ liệu tọa độ lấy từ danh mục địa điểm.
+                        <a href="https://www.openstreetmap.org/copyright"
+                           target="_blank" rel="noopener noreferrer">Thông tin bản quyền</a>.
+                    </p>
+                </p:dialog>
+
+                <p:confirmDialog global="true" showEffect="fade" hideEffect="fade" responsive="true" width="380"
+                                 rendered="#{roleBean.hasRole('ADMIN')}">
+                    <p:commandButton value="Hủy" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
+                    <p:commandButton value="Đồng ý" type="button" styleClass="ui-confirmdialog-yes ui-button-danger"/>
+                </p:confirmDialog>
+            </h:form>
         </main>
     </ui:define>
 </ui:composition>

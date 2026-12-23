@@ -2,7 +2,8 @@
 	xmlns="http://www.w3.org/1999/xhtml"
 	xmlns:ui="jakarta.faces.facelets"
 	xmlns:p="http://primefaces.org/ui">
-	<p:submenu label="Đặt tour"
+	<p:submenu label="Đặt tour" icon="pi pi-ticket"
+			expanded="#{request.requestURI.contains('/BK_') or request.requestURI.contains('/PAY_')}"
 			rendered="#{roleBean.hasRole('ADMIN,OPERATOR,ACCOUNTANT,CUSTOMER')}">
 		<!-- Thêm p:menuitem của module vào đây -->
 	</p:submenu>

@@ -25,23 +25,21 @@
                                          action="#{tourDetailController.backToSearch}"
                                          process="@this"
                                          ajax="false"
-                                         styleClass="ui-button-text"/>
-                        <span class="tour-type-badge">
-                            #{tourDetailController.current.tourType eq 'GROUP'
-                                    ? 'Tour đoàn' : 'Tour gia đình'}
-                        </span>
+                                         styleClass="tour-back"/>
                     </div>
 
                     <header class="tour-detail-hero">
                         <h:graphicImage value="#{tourDetailController.current.imageUrl}"
                                         alt="#{tourDetailController.current.tourName}"
                                         rendered="#{not empty tourDetailController.current.imageUrl}"/>
+                        <h:panelGroup layout="block"
+                                styleClass="tour-scene scene-#{tourDetailController.current.tourId mod 3}"
+                                rendered="#{empty tourDetailController.current.imageUrl}"/>
                         <div class="tour-detail-overlay">
-                            <p class="tour-eyebrow">
-                                #{empty tourDetailController.category
-                                        ? 'HÀNH TRÌNH TRAVELVIE'
-                                        : tourDetailController.category.categoryName}
-                            </p>
+                            <span class="tour-type-badge">
+                                #{tourDetailController.current.tourType eq 'GROUP'
+                                    ? 'Tour đoàn' : 'Tour gia đình'}
+                            </span>
                             <h1>#{tourDetailController.current.tourName}</h1>
                             <p>#{tourDetailController.current.durationDays} ngày trải nghiệm</p>
                         </div>
@@ -51,52 +49,52 @@
                         <section class="tour-detail-main">
                             <article class="tour-content-card">
                                 <h2>Về hành trình</h2>
-                                <p class="tour-description">
-                                    #{empty tourDetailController.current.description
-                                            ? 'Thông tin giới thiệu đang được cập nhật.'
-                                            : tourDetailController.current.description}
-                                </p>
+                                <p class="tour-description">#{empty tourDetailController.current.description
+                                        ? 'Thông tin giới thiệu đang được cập nhật.'
+                                        : tourDetailController.current.description}</p>
                             </article>
 
-                            <section class="tour-itinerary">
-                                <div class="tour-section-heading">
-                                    <p class="tour-eyebrow">TỪNG KHOẢNH KHẮC</p>
-                                    <h2>Lịch trình chi tiết</h2>
-                                </div>
+                            <section class="tour-content-card">
+                                <h2>Lịch trình chi tiết</h2>
                                 <ui:repeat value="#{tourDetailController.dayList}" var="day">
-                                    <article class="tour-day-card">
-                                        <div class="tour-day-number">
-                                            <span>NGÀY</span>
-                                            <strong>#{day.day.dayNumber}</strong>
-                                        </div>
-                                        <div class="tour-day-content">
-                                            <h3>Ngày #{day.day.dayNumber}</h3>
+                                    <article class="tour-day">
+                                        <h3>Ngày #{day.day.dayNumber}<h:outputText
+                                                value=": #{day.day.title}"
+                                                rendered="#{not empty day.day.title and not day.day.title.matches('Ngày \\d+')}"/></h3>
+                                        <h:panelGroup layout="block" styleClass="tour-description"
+                                                rendered="#{not empty day.day.content}">#{day.day.content}</h:panelGroup>
+                                        <ol class="tour-timeline">
                                             <ui:repeat value="#{day.stops}" var="item">
-                                                <div class="tour-stop-row">
-                                                    <span class="tour-stop-dot"/>
+                                                <li>
+                                                    <span class="tour-timeline-time">
+                                                        <h:outputText value="#{item.stop.plannedTime}">
+                                                            <f:convertDateTime type="localTime" pattern="HH:mm"/>
+                                                        </h:outputText>
+                                                    </span>
                                                     <div>
                                                         <strong>
                                                             #{empty item.place
-                                                                    ? 'Điểm dừng'
-                                                                    : item.place.placeName}
+                                                                ? 'Điểm dừng'
+                                                                : item.place.placeName}
                                                         </strong>
-                                                        <span class="tour-stop-meta">
-                                                            <h:outputText value="#{item.stop.plannedTime}"
-                                                                          rendered="#{not empty item.stop.plannedTime}"/>
-                                                            <h:outputText value=" · #{item.place.province}"
-                                                                          rendered="#{not empty item.place.province}"/>
-                                                        </span>
-                                                        <p>#{item.stop.activity}</p>
-                                                        <small>#{item.place.address}</small>
+                                                        <h:panelGroup rendered="#{not empty item.stop.activity}">
+                                                            <p>#{item.stop.activity}</p>
+                                                        </h:panelGroup>
+                                                        <small>
+                                                            #{item.place.address}
+                                                            <h:outputText value=" · "
+                                                                    rendered="#{not empty item.place.address and not empty item.place.province}"/>
+                                                            #{item.place.province}
+                                                        </small>
                                                     </div>
-                                                </div>
+                                                </li>
                                             </ui:repeat>
-                                            <h:panelGroup layout="block"
-                                                          styleClass="tour-stop-empty"
-                                                          rendered="#{empty day.stops}">
-                                                Lịch trình ngày này đang được cập nhật.
-                                            </h:panelGroup>
-                                        </div>
+                                        </ol>
+                                        <h:panelGroup layout="block"
+                                                styleClass="tour-muted"
+                                                rendered="#{empty day.stops}">
+                                            Lịch trình ngày này đang được cập nhật.
+                                        </h:panelGroup>
                                     </article>
                                 </ui:repeat>
                                 <h:panelGroup layout="block"
@@ -108,7 +106,7 @@
                         </section>
 
                         <aside class="tour-booking-card">
-                            <p class="tour-eyebrow">GIÁ THAM KHẢO</p>
+                            <p class="tour-eyebrow">Giá tham khảo</p>
                             <strong class="tour-detail-price">
                                 <h:outputText value="#{tourDetailController.current.basePrice}">
                                     <f:convertNumber locale="vi_VN"

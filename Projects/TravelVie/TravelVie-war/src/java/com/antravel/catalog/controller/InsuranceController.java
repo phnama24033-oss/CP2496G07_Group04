@@ -49,6 +49,7 @@ public class InsuranceController extends BaseController
 	@EJB
 	private PartnerService partnerService;
 	private List<DmInsurance> insuranceList = new ArrayList<>();
+	private List<DmInsurance> insuranceSummaryList = new ArrayList<>();
 	private List<DmPartner> insurancePartners = new ArrayList<>();
 	private DmInsurance updateInsurance = new DmInsurance();
 	private boolean showEdit;
@@ -66,6 +67,7 @@ public class InsuranceController extends BaseController
 			return;
 	 }
 	 insurancePartners = insuranceService.findInsurancePartners();
+	 refreshSummary();
 	 loadInsuranceList();
 	}
 
@@ -97,6 +99,7 @@ public class InsuranceController extends BaseController
 			updateInsurance = copyInsurance(cloned);
 			showEdit = true;
 			loadInsuranceList();
+			refreshSummary();
 			addInfo("Đã sao chép gói bảo hiểm.");
 	 } catch (BusinessException e) {
 			addError(e.getMessage());
@@ -109,10 +112,15 @@ public class InsuranceController extends BaseController
 					getCurrentUserId(), updateInsurance);
 			showEdit = false;
 			loadInsuranceList();
+			refreshSummary();
 			addInfo("Đã lưu gói bảo hiểm " + saved.getPlanName() + ".");
 	 } catch (BusinessException e) {
 			addError(e.getMessage());
 	 }
+	}
+
+	public void cancelEdit() {
+		showEdit = false;
 	}
 
 	public void changeHidden(DmInsurance insurance) {
@@ -129,6 +137,7 @@ public class InsuranceController extends BaseController
 			insuranceService.hide(getCurrentUserId(),
 					insurance.getInsuranceId(), hidden);
 			loadInsuranceList();
+			refreshSummary();
 			addInfo("Đã " + (hidden ? "ẩn" : "hiện")
 					+ " gói bảo hiểm " + insurance.getPlanName() + ".");
 	 } catch (BusinessException e) {
@@ -147,6 +156,34 @@ public class InsuranceController extends BaseController
 
 	public void actionChangeFilter() {
 		loadInsuranceList();
+	}
+
+	public void resetFilters() {
+		partnerFilter = null;
+		feeTypeFilter = null;
+		effectiveStatusFilter = null;
+		searchText = null;
+		includeHidden = false;
+		loadInsuranceList();
+	}
+
+	private void refreshSummary() {
+		insuranceSummaryList = insuranceService.search(
+				null, null, null, null, true);
+	}
+
+	public long getActivePlanCount() {
+		return insuranceSummaryList.stream()
+				.filter(item -> "Đang hiệu lực".equals(
+						effectiveStatus(item)))
+				.count();
+	}
+
+	public long getExpiringSoonCount() {
+		return insuranceSummaryList.stream()
+				.filter(item -> !Boolean.TRUE.equals(item.getIsHidden()))
+				.filter(this::expiringSoon)
+				.count();
 	}
 
 	public BigDecimal getExampleFee() {
@@ -205,7 +242,6 @@ public class InsuranceController extends BaseController
 		copy.setPartnerId(source.getPartnerId());
 		copy.setPlanName(source.getPlanName());
 		copy.setBenefits(source.getBenefits());
-		copy.setFeePerDay(source.getFeePerDay());
 		copy.setFeeType(source.getFeeType());
 		copy.setFeeAmount(source.getFeeAmount());
 		copy.setPayoutRate(source.getPayoutRate());
@@ -219,6 +255,9 @@ public class InsuranceController extends BaseController
 	}
 
 	public List<DmInsurance> getInsuranceList() { return insuranceList; }
+	public List<DmInsurance> getInsuranceSummaryList() {
+		return insuranceSummaryList;
+	}
 	public List<DmPartner> getInsurancePartners() { return insurancePartners; }
 	public DmInsurance getUpdateInsurance() { return updateInsurance; }
 	public boolean getShowEdit() { return showEdit; }

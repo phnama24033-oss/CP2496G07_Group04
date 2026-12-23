@@ -118,11 +118,7 @@ public class TourServiceImpl extends AbstractService
 			check(savedTour != null, TourRules.ERROR_TOUR_NOT_FOUND);
 			check(actor.getUserId().equals(savedTour.getCreatorId()),
 					TourRules.ERROR_NOT_OWNER);
-			check(IConstants.TOUR_DRAFT.equals(savedTour.getStatus())
-					|| IConstants.TOUR_REJECTED.equals(savedTour.getStatus()),
-					TourRules.ERROR_TOUR_NOT_EDITABLE);
-			check(savedTour.getPendingAction() == null,
-					TourRules.ERROR_PENDING_ACTION);
+			checkEditable(savedTour);
 			validateTour(tour);
 			validateItinerary(tour, dayList, stopList, policyList);
 			oldDays = findDays(savedTour.getTourId());
@@ -131,6 +127,10 @@ public class TourServiceImpl extends AbstractService
 			oldData = tourJson(savedTour, oldDays, oldStops,
 					findPolicies(savedTour.getTourId()));
 			copyEditableFields(tour, savedTour);
+			if (!IConstants.TOUR_REJECTED.equals(savedTour.getStatus())) {
+				// Tour từng mở bán phải được duyệt lại sau khi sửa
+				savedTour.setStatus(IConstants.TOUR_DRAFT);
+			}
 		}
 
 		replaceItinerary(savedTour.getTourId(), oldDays, oldStops,
@@ -365,7 +365,72 @@ public class TourServiceImpl extends AbstractService
 	@Override
 	public void decideChange(Integer tourId, Integer adminId,
 			boolean approved) {
-		throw notImplemented();
+		UserAccount admin = requireAdmin(adminId);
+		Tour tour = tourId == null ? null
+				: em.find(Tour.class, tourId, LockModeType.PESSIMISTIC_WRITE);
+		check(tour != null, TourRules.ERROR_TOUR_NOT_FOUND);
+		String action = tour.getPendingAction();
+		check(action != null
+				&& !IConstants.TOUR_DELETED.equals(tour.getStatus()),
+				TourRules.ERROR_NO_PENDING_ACTION);
+
+		String oldStatus = tour.getStatus();
+		String newStatus = oldStatus;
+		if (approved) {
+			newStatus = IConstants.TOUR_ACTION_DELETE.equals(action)
+					? IConstants.TOUR_DELETED : IConstants.TOUR_PAUSED;
+		}
+		String oldData = stateJson(tour, oldStatus, action);
+		LocalDateTime reviewedAt = LocalDateTime.now(TourRules.BUSINESS_ZONE);
+		int updated = em.createQuery(
+				"UPDATE Tour t SET t.status = :newStatus, "
+				+ "t.pendingAction = NULL, t.reviewerId = :reviewerId, "
+				+ "t.reviewedAt = :reviewedAt "
+				+ "WHERE t.tourId = :tourId AND t.status = :oldStatus "
+				+ "AND t.pendingAction = :action")
+				.setParameter("newStatus", newStatus)
+				.setParameter("reviewerId", admin.getUserId())
+				.setParameter("reviewedAt", reviewedAt)
+				.setParameter("tourId", tourId)
+				.setParameter("oldStatus", oldStatus)
+				.setParameter("action", action)
+				.executeUpdate();
+		check(updated == 1, TourRules.ERROR_STATE_CHANGED);
+
+		tour.setStatus(newStatus);
+		tour.setPendingAction(null);
+		tour.setReviewerId(admin.getUserId());
+		tour.setReviewedAt(reviewedAt);
+		auditService.writeLog(admin.getUserId(), TourRules.MODULE_NAME,
+				IConstants.TOUR_DELETED.equals(newStatus)
+				? IConstants.ACTION_DELETE : IConstants.ACTION_UPDATE,
+				String.valueOf(tourId), oldData,
+				stateJson(tour, newStatus, null));
+	}
+
+	/**
+	 * Mở bán lại tour đang tạm dừng. Nội dung không đổi nên không cần duyệt lại.
+	 * @param tourId Mã tour
+	 * @param creatorId Mã người tạo tour
+	 */
+	@Override
+	public void resumeTour(Integer tourId, Integer creatorId) {
+		UserAccount actor = requireTourCreator(creatorId);
+		Tour tour = tourId == null ? null
+				: em.find(Tour.class, tourId, LockModeType.PESSIMISTIC_WRITE);
+		check(tour != null, TourRules.ERROR_TOUR_NOT_FOUND);
+		check(actor.getUserId().equals(tour.getCreatorId()),
+				TourRules.ERROR_NOT_OWNER);
+		check(tour.getPendingAction() == null,
+				TourRules.ERROR_PENDING_ACTION);
+		check(IConstants.TOUR_PAUSED.equals(tour.getStatus()),
+				TourRules.ERROR_TOUR_NOT_RESUMABLE);
+		String oldData = stateJson(tour, tour.getStatus(), null);
+		tour.setStatus(IConstants.TOUR_APPROVED);
+		em.flush();
+		auditService.writeLog(creatorId, TourRules.MODULE_NAME,
+				IConstants.ACTION_UPDATE, String.valueOf(tourId), oldData,
+				stateJson(tour, tour.getStatus(), null));
 	}
 
 	/**
@@ -456,6 +521,21 @@ public class TourServiceImpl extends AbstractService
 	}
 
 	/**
+	 * Tìm mọi tour của người tạo, gồm cả tour đã xóa mềm.
+	 * @param creatorId Mã người tạo tour
+	 * @return Danh sách tour
+	 */
+	@Override
+	public List<Tour> findToursForOperation(Integer creatorId) {
+		requireTourCreator(creatorId);
+		return em.createQuery(
+				"SELECT t FROM Tour t WHERE t.creatorId = :creatorId "
+				+ "ORDER BY t.createdAt DESC, t.tourId DESC", Tour.class)
+				.setParameter("creatorId", creatorId)
+				.getResultList();
+	}
+
+	/**
 	 * Tìm toàn bộ tour cho quản trị viên tra cứu ở chế độ chỉ đọc.
 	 * @param adminId Mã quản trị viên
 	 * @return Danh sách tour, bao gồm cả tour đã xóa mềm
@@ -480,7 +560,7 @@ public class TourServiceImpl extends AbstractService
 	}
 
 	/**
-	 * Tìm tour nháp hoặc bị từ chối của đúng người tạo để mở form sửa.
+	 * Tìm tour còn được phép sửa của đúng người tạo để mở form.
 	 * @param tourId Mã tour
 	 * @param creatorId Mã người tạo tour
 	 * @return Tour có thể sửa
@@ -490,11 +570,9 @@ public class TourServiceImpl extends AbstractService
 		UserAccount actor = requireTourCreator(creatorId);
 		check(tourId != null, TourRules.ERROR_NOT_EDITABLE);
 		Tour tour = require(Tour.class, tourId, TourRules.ERROR_NOT_EDITABLE);
-		check(actor.getUserId().equals(tour.getCreatorId())
-				&& (IConstants.TOUR_DRAFT.equals(tour.getStatus())
-				|| IConstants.TOUR_REJECTED.equals(tour.getStatus()))
-				&& tour.getPendingAction() == null,
+		check(actor.getUserId().equals(tour.getCreatorId()),
 				TourRules.ERROR_NOT_EDITABLE);
+		checkEditable(tour);
 		return tour;
 	}
 
@@ -713,8 +791,12 @@ public class TourServiceImpl extends AbstractService
 	}
 
 	/**
-	 * Xóa các dòng lịch trình/chính sách cũ rồi ghi toàn bộ dữ liệu thay thế.
+	 * Thay lịch trình và chính sách. Điểm dừng cũ được cập nhật tại chỗ để giữ
+	 * lịch sử check-in, điểm danh của các chuyến đã chạy.
 	 * @param tourId Mã tour
+	 * @param oldDays Danh sách ngày đang lưu
+	 * @param oldStops Danh sách điểm dừng đang lưu
+	 * @param oldPolicies Danh sách chính sách riêng đang lưu
 	 * @param dayList Danh sách ngày mới
 	 * @param stopList Danh sách điểm dừng mới
 	 * @param policyList Danh sách chính sách mới
@@ -723,39 +805,117 @@ public class TourServiceImpl extends AbstractService
 			List<TourDay> oldDays, List<TourStop> oldStops,
 			List<CancelPolicy> oldPolicies, List<TourDay> dayList,
 			List<TourStop> stopList, List<CancelPolicy> policyList) {
-		for (TourDay day : oldDays) {
-			em.remove(day);
+		Map<Integer, TourStop> keptStops = new HashMap<Integer, TourStop>();
+		Set<Integer> submittedIds = new HashSet<Integer>();
+		for (TourStop stop : stopList) {
+			if (stop.getStopId() != null) {
+				submittedIds.add(stop.getStopId());
+			}
 		}
-		for (TourStop stop : oldStops) {
-			em.remove(stop);
+		for (TourStop oldStop : oldStops) {
+			if (submittedIds.contains(oldStop.getStopId())) {
+				// Dời thứ tự tạm để không vướng ràng buộc duy nhất khi đổi chỗ
+				oldStop.setStopOrder(oldStop.getStopOrder()
+						+ TourRules.REORDER_OFFSET);
+				keptStops.put(oldStop.getStopId(), oldStop);
+			} else {
+				check(!hasStopHistory(oldStop.getStopId()),
+						TourRules.ERROR_STOP_HAS_HISTORY);
+				em.remove(oldStop);
+			}
 		}
 		for (CancelPolicy policy : oldPolicies) {
 			em.remove(policy);
 		}
 		em.flush();
-		for (TourDay day : oldDays) {
-			em.detach(day);
-		}
-		for (TourStop stop : oldStops) {
-			em.detach(stop);
-		}
-		for (CancelPolicy policy : oldPolicies) {
-			em.detach(policy);
+
+		Map<Integer, TourDay> removedDays = new HashMap<Integer, TourDay>();
+		for (TourDay oldDay : oldDays) {
+			removedDays.put(oldDay.getDayNumber(), oldDay);
 		}
 		for (TourDay day : dayList) {
-			day.setTourId(tourId);
-			em.persist(day);
+			TourDay target = removedDays.remove(day.getDayNumber());
+			boolean isNew = target == null;
+			if (isNew) {
+				target = new TourDay();
+				target.setTourId(tourId);
+				target.setDayNumber(day.getDayNumber());
+			}
+			target.setTitle(day.getTitle());
+			target.setContent(day.getContent());
+			if (isNew) {
+				em.persist(target);
+			}
 		}
+		em.flush();
+
 		for (TourStop stop : stopList) {
-			stop.setStopId(null);
-			stop.setTourId(tourId);
-			em.persist(stop);
+			TourStop target = stop.getStopId() == null ? null
+					: keptStops.get(stop.getStopId());
+			boolean isNew = target == null;
+			if (isNew) {
+				target = new TourStop();
+				target.setTourId(tourId);
+			}
+			target.setDayNumber(stop.getDayNumber());
+			target.setPlaceId(stop.getPlaceId());
+			target.setStopOrder(stop.getStopOrder());
+			target.setPlannedTime(stop.getPlannedTime());
+			target.setActivity(stop.getActivity());
+			if (isNew) {
+				em.persist(target);
+			}
+		}
+		em.flush();
+		for (TourDay day : removedDays.values()) {
+			em.remove(day);
 		}
 		for (CancelPolicy policy : policyList) {
-			policy.setPolicyId(null);
-			policy.setTourId(tourId);
-			em.persist(policy);
+			CancelPolicy target = new CancelPolicy();
+			target.setTourId(tourId);
+			target.setMinDays(policy.getMinDays());
+			target.setRefundRate(policy.getRefundRate());
+			em.persist(target);
 		}
+	}
+
+	/**
+	 * Kiểm tra điểm dừng đã có check-in hoặc điểm danh.
+	 * @param stopId Mã điểm dừng
+	 * @return true nếu có lịch sử
+	 */
+	private boolean hasStopHistory(Integer stopId) {
+		Long checkins = em.createQuery("SELECT COUNT(c) FROM StopCheckin c "
+				+ "WHERE c.stopId = :stopId", Long.class)
+				.setParameter("stopId", stopId).getSingleResult();
+		Long attendances = em.createQuery("SELECT COUNT(a) FROM Attendance a "
+				+ "WHERE a.stopId = :stopId", Long.class)
+				.setParameter("stopId", stopId).getSingleResult();
+		return checkins + attendances > 0;
+	}
+
+	/**
+	 * Kiểm tra tour có được phép sửa hay không. Tour tạm dừng hoặc bị đình chỉ
+	 * chỉ được sửa khi không còn chuyến sắp chạy, vì khách đã đặt theo lịch cũ.
+	 * @param tour Tour cần sửa
+	 */
+	private void checkEditable(Tour tour) {
+		boolean neverOpened = IConstants.TOUR_DRAFT.equals(tour.getStatus())
+				|| IConstants.TOUR_REJECTED.equals(tour.getStatus());
+		check(neverOpened || IConstants.TOUR_PAUSED.equals(tour.getStatus())
+				|| IConstants.TOUR_SUSPENDED.equals(tour.getStatus()),
+				TourRules.ERROR_TOUR_NOT_EDITABLE);
+		check(tour.getPendingAction() == null,
+				TourRules.ERROR_PENDING_ACTION);
+		Long openDepartures = em.createQuery("SELECT COUNT(d) FROM Departure d "
+				+ "WHERE d.tourId = :tourId AND d.status IN :statuses",
+				Long.class)
+				.setParameter("tourId", tour.getTourId())
+				.setParameter("statuses", List.of(
+						IConstants.DEPARTURE_SCHEDULED,
+						IConstants.DEPARTURE_RUNNING))
+				.getSingleResult();
+		check(openDepartures == 0, TourRules.ERROR_TOUR_HAS_OPEN_DEPARTURE);
 	}
 
 	/**

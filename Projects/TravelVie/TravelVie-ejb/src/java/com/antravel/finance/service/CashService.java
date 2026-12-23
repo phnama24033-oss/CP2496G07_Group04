@@ -18,6 +18,7 @@ import jakarta.ejb.Local;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Thanh toán, hoàn tiền, sổ thu chi. Module: finance. Được gọi bởi: Module
@@ -126,6 +127,15 @@ public interface CashService {
 
 	List<CashEntry> findLedgerEntries(Integer accountantId,
 			LocalDateTime fromTime, LocalDateTime toTime);
+
+	/**
+	 * Paid event outflows for one event. Admin/accountant or its operator may
+	 * view the total; booking and other ledger entries are excluded.
+	 */
+	BigDecimal sumPaidEventExpenses(Integer actorId, Integer eventId);
+
+	/** Paid event outflows grouped by event for finance analytics. */
+	Map<Integer, BigDecimal> findPaidEventExpenseTotals(Integer accountantId);
 
 	List<com.antravel.entity.TaxRate> findTaxRates(Integer accountantId);
 

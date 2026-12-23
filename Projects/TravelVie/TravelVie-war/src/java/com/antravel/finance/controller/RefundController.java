@@ -3,6 +3,7 @@ package com.antravel.finance.controller;
 import com.antravel.common.BaseController;
 import com.antravel.common.BusinessException;
 import com.antravel.common.IConstants;
+import com.antravel.common.LookupService;
 import com.antravel.entity.Booking;
 import com.antravel.entity.CashEntry;
 import com.antravel.entity.UserAccount;
@@ -36,6 +37,9 @@ public class RefundController extends BaseController
 
 	@EJB
 	private RefundService refundService;
+
+	@EJB
+	private LookupService lookupService;
 
 	private List<CashEntry> pending = new ArrayList<>();
 	private List<CashEntry> paid = new ArrayList<>();
@@ -158,7 +162,7 @@ public class RefundController extends BaseController
 			return booking.getContactName();
 	 }
 	 UserAccount customer = booking.getCustomerId() == null ? null
-				: refundService.findCustomer(booking.getCustomerId());
+				: lookupService.findUser(booking.getCustomerId());
 	 return customer == null ? "-" : customer.getFullName();
 	}
 
@@ -171,8 +175,7 @@ public class RefundController extends BaseController
 	 if (booking == null || booking.getCustomerId() == null) {
 			return "-";
 	 }
-	 UserAccount customer = refundService.findCustomer(
-				booking.getCustomerId());
+	 UserAccount customer = lookupService.findUser(booking.getCustomerId());
 	 return customer == null || customer.getPhone() == null
 				? "-" : customer.getPhone();
 	}
@@ -181,7 +184,7 @@ public class RefundController extends BaseController
 		if (entry == null || entry.getBookingId() == null) {
 			return null;
 	 }
-	 return refundService.findBooking(entry.getBookingId());
+	 return lookupService.findBooking(entry.getBookingId());
 	}
 
 	public long getAgeDays(CashEntry entry) {

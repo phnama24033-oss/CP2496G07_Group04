@@ -40,7 +40,9 @@ public class AuthFilter implements Filter {
 			"/", "/index.xhtml", "/AC_Login.xhtml", "/AC_Register.xhtml",
 			"/AC_ForgotPassword.xhtml", "/AC_ResetOtp.xhtml",
 			"/AC_ResetPassword.xhtml", "/auth/google", "/payment/callback",
-			"/TR_TheoDoiCongKhai.xhtml");
+			"/TR_TheoDoiCongKhai.xhtml",
+			// Tự xác thực theo phiên hoặc mã chia sẻ trong TripEndpoint
+			"/ws/trip");
 	private static final String RESOURCE_PATH = "/jakarta.faces.resource/";
 
 

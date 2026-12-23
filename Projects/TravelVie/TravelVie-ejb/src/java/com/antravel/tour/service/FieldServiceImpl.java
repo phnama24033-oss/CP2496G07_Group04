@@ -59,6 +59,9 @@ public class FieldServiceImpl extends AbstractService
 	@EJB
 	private NoticeService noticeService;
 
+	@EJB
+	private TripEventPublisher tripEventPublisher;
+
 	// Methods ---------------------------------------------------
 
 	@Override
@@ -84,6 +87,8 @@ public class FieldServiceImpl extends AbstractService
 		noticeService.notifyDeparture(departureId, guideId,
 				IConstants.NOTICE_GENERAL, "Tour đã bắt đầu",
 				"Chuyến tour của bạn đã bắt đầu. Hãy theo dõi thông tin chuyến.");
+		tripEventPublisher.publishAfterCommit(TripEvent.STATUS, departureId,
+				"Tour đã bắt đầu", "Chuyến đang chạy.");
 	}
 
 	@Override
@@ -99,6 +104,8 @@ public class FieldServiceImpl extends AbstractService
 		location.setLongitude(longitude);
 		location.setRecordedAt(LocalDateTime.now(BUSINESS_ZONE));
 		em.persist(location);
+		tripEventPublisher.publishAfterCommit(TripEvent.LOCATION, departureId,
+				null, null);
 	}
 
 	@Override
@@ -139,10 +146,16 @@ public class FieldServiceImpl extends AbstractService
 		checkin.setNote(normalize(note));
 		em.persist(checkin);
 		if (delayMinutes > DELAY_NOTICE_MINUTES) {
+			String title = "Đoàn đang trễ lịch trình";
+			String content = "Đoàn đến một điểm dừng trễ " + delayMinutes
+					+ " phút so với kế hoạch.";
 			noticeService.notifyDeparture(departureId, guideId,
-					IConstants.NOTICE_DELAY, "Đoàn đang trễ lịch trình",
-					"Đoàn đến một điểm dừng trễ " + delayMinutes
-							+ " phút so với kế hoạch.");
+					IConstants.NOTICE_DELAY, title, content);
+			tripEventPublisher.publishAfterCommit(TripEvent.CHECKIN,
+					departureId, title, content);
+		} else {
+			tripEventPublisher.publishAfterCommit(TripEvent.CHECKIN,
+					departureId, null, null);
 		}
 		return checkin;
 	}
@@ -159,6 +172,8 @@ public class FieldServiceImpl extends AbstractService
 		check(message != null && message.length() <= 1000,
 				"Thông báo phải có nội dung và không quá 1.000 ký tự.");
 		noticeService.notifyDeparture(departureId, guideId, noticeType,
+				noticeTitle(noticeType), message);
+		tripEventPublisher.publishAfterCommit(TripEvent.NOTICE, departureId,
 				noticeTitle(noticeType), message);
 	}
 
@@ -234,6 +249,8 @@ public class FieldServiceImpl extends AbstractService
 		noticeService.notifyDeparture(departureId, guideId,
 				IConstants.NOTICE_REVIEW_REMINDER, "Mời bạn đánh giá tour",
 				"Tour đã kết thúc. Cảm ơn bạn đã đồng hành cùng chúng tôi.");
+		tripEventPublisher.publishAfterCommit(TripEvent.STATUS, departureId,
+				"Tour đã kết thúc", "Chuyến đã hoàn thành.");
 	}
 
 	@Override

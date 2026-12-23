@@ -71,6 +71,16 @@ public interface NoticeService {
 			Integer userId, int limit);
 
 	/**
+	 * Thông báo về các chuyến đã gửi cho một người, kể cả chuyến đã hủy hoặc
+	 * đã kết thúc
+	 * @author Project Team
+	 * @param userId Mã người nhận
+	 * @param limit Số dòng tối đa, từ 1 đến 100
+	 * @return Danh sách thông báo mới nhất
+	 */
+	List<Notification> findTripNotifications(Integer userId, int limit);
+
+	/**
 	 * Số thông báo chưa đọc
 	 * @author Project Team
 	 * @param userId Mã người dùng

@@ -12,6 +12,13 @@
 	<ui:define name="title">Theo dõi hành trình</ui:define>
 	<ui:define name="head">
 		<h:outputStylesheet name="css/tour.css"/>
+		<link rel="stylesheet"
+				href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+				integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+				crossorigin=""/>
+		<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+				integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+				crossorigin=""></script>
 	</ui:define>
 	<ui:define name="content">
 		<main class="tour-page">
@@ -21,16 +28,18 @@
 				</p:growl>
 				<header class="tour-hero">
 					<div>
-						<p class="tour-eyebrow">LINK THEO DÕI BẢO MẬT</p>
 						<h1>Hành trình đang diễn ra</h1>
 						<p class="tour-subtitle">
-							Thông tin được cập nhật tự động mỗi 30 giây.
+							Thông tin được cập nhật theo thời gian thực.
 						</p>
 					</div>
 				</header>
 
+				<p:remoteCommand name="refreshTripPage" global="false"
+						action="#{shareLinkController.refreshPublic}"
+						process="@this" update="publicTrackingPanel growl"/>
 				<h:panelGroup id="publicTrackingPanel" layout="block">
-					<p:poll interval="30"
+					<p:poll interval="60" global="false"
 							listener="#{shareLinkController.refreshPublic}"
 							update="publicTrackingPanel growl"
 							rendered="#{shareLinkController.publicAvailable}"/>
@@ -39,19 +48,21 @@
 						<section class="tour-content-card">
 							<div class="tour-results-heading">
 								<div>
-									<p class="tour-eyebrow">
-										#{shareLinkController.publicDeparture.status eq 'RUNNING'
-												? 'ĐANG CHẠY' : 'SẮP KHỞI HÀNH'}
-									</p>
+
 									<h2>#{shareLinkController.publicTour.tourName}</h2>
-									<p class="tour-muted">
+									<p>
 										Khởi hành:
 										#{shareLinkController.formatDateTime(shareLinkController.publicDeparture.startAt)}
 									</p>
 								</div>
-								<span class="tour-type-badge">
-									#{shareLinkController.publicProgressPercent}% hoàn thành
+								<span class="tour-status status-#{shareLinkController.publicDeparture.status}">
+									#{shareLinkController.publicDeparture.status eq 'RUNNING'
+											? 'Đang chạy' : 'Sắp khởi hành'}
 								</span>
+							</div>
+							<div class="field-progress-label">
+								<span>Tiến độ hành trình</span>
+								<strong>#{shareLinkController.publicProgressPercent}%</strong>
 							</div>
 							<div class="field-progress-track">
 								<div class="field-progress-value"
@@ -65,72 +76,71 @@
 								<p class="tour-muted">
 									Vị trí chỉ được ghi nhận khi chuyến đang chạy.
 								</p>
-								<svg class="tour-track-map" viewBox="0 0 100 100"
-										xmlns="http://www.w3.org/2000/svg"
-										role="img" aria-label="Bản đồ đường đi của chuyến">
-									<rect x="1" y="1" width="98" height="98" rx="8"
-											class="tour-track-background"/>
-									<polyline points="#{shareLinkController.publicPolyline}"
-											class="tour-track-line"/>
-									<ui:repeat value="#{shareLinkController.publicTrackPoints}"
-											var="point">
-										<circle cx="#{point.x}" cy="#{point.y}" r="2.4"
-												class="tour-track-point">
-											<title>#{point.coordinateLabel}</title>
-										</circle>
-									</ui:repeat>
-								</svg>
+								<div class="tour-live-map" data-map="#{shareLinkController.publicMapJson}"
+										data-key="shared-trip" role="img"
+										aria-label="Bản đồ đường đi của chuyến"></div>
 								<h:panelGroup layout="block" styleClass="tour-muted"
-										rendered="#{empty shareLinkController.publicTrackPoints}">
+										rendered="#{empty shareLinkController.publicLatestLocation}">
 									Chưa có vị trí GPS mới.
 								</h:panelGroup>
-								<h2 class="tour-itinerary">Lịch trình</h2>
-								<p:dataTable value="#{shareLinkController.publicStops}"
-										var="row"
-										emptyMessage="Tour chưa có điểm dừng.">
-									<p:column headerText="Ngày" style="width: 75px;">
-										#{row.stop.dayNumber}
-									</p:column>
-									<p:column headerText="Điểm dừng">
-										<strong>#{row.placeName}</strong>
-										<h:outputText value=" - #{row.stop.activity}"
-												rendered="#{not empty row.stop.activity}"/>
-									</p:column>
-									<p:column headerText="Trạng thái">
-										<h:outputText value="Đã đến"
-												rendered="#{not empty row.checkin}"/>
-										<h:outputText value="Chưa đến"
-												rendered="#{empty row.checkin}"/>
-									</p:column>
-								</p:dataTable>
 							</section>
-							<aside class="tour-content-card">
-								<h2>Thông báo chuyến</h2>
-								<h:panelGroup layout="block"
-										rendered="#{empty shareLinkController.publicNotices}"
-										styleClass="tour-empty-state">
-									<p>Chưa có thông báo mới.</p>
-								</h:panelGroup>
-								<ui:repeat value="#{shareLinkController.publicNotices}"
-										var="notice">
-									<article class="field-notice-card">
-										<strong>#{notice.title}</strong>
-										<p>#{notice.content}</p>
-										<small>
-											#{shareLinkController.formatDateTime(notice.createdAt)}
-										</small>
-									</article>
-								</ui:repeat>
+							<aside class="field-side">
+								<section class="tour-content-card">
+									<div class="tour-results-heading"><h2>Lịch trình</h2></div>
+									<h:panelGroup layout="block" styleClass="tour-muted"
+											rendered="#{empty shareLinkController.publicStops}">
+										Tour chưa có điểm dừng.
+									</h:panelGroup>
+									<ol class="tour-timeline">
+										<ui:repeat value="#{shareLinkController.publicStops}" var="row">
+											<li class="#{empty row.checkin ? 'is-wait' : 'is-done'}">
+												<span class="tour-timeline-time">
+													<h:outputText value="#{row.stop.plannedTime}">
+														<f:convertDateTime type="localTime" pattern="HH:mm"/>
+													</h:outputText>
+												</span>
+												<div>
+													<strong>#{row.placeName}</strong>
+													<small>Ngày #{row.stop.dayNumber} · #{empty row.checkin ? 'Chưa đến' : 'Đã đến'}</small>
+												</div>
+											</li>
+										</ui:repeat>
+									</ol>
+								</section>
+								<section class="tour-content-card">
+									<h2>Thông báo chuyến</h2>
+									<h:panelGroup layout="block"
+											rendered="#{empty shareLinkController.publicNotices}"
+											styleClass="tour-empty-state">
+										<p>Chưa có thông báo mới.</p>
+									</h:panelGroup>
+									<div class="field-notice-list">
+										<ui:repeat value="#{shareLinkController.publicNotices}"
+												var="notice">
+											<article class="field-notice-card">
+												<strong>#{notice.title}</strong>
+												<p>#{notice.content}</p>
+												<small>
+													#{shareLinkController.formatDateTime(notice.createdAt)}
+												</small>
+											</article>
+										</ui:repeat>
+									</div>
+								</section>
 							</aside>
 						</div>
 					</h:panelGroup>
 					<h:panelGroup layout="block" styleClass="tour-empty-state"
 							rendered="#{not shareLinkController.publicAvailable}">
+						<i class="pi pi-lock" aria-hidden="true"/>
 						<h2>Link không còn hiệu lực</h2>
 						<p>Link có thể đã hết hạn, bị thu hồi hoặc chuyến đã kết thúc.</p>
 					</h:panelGroup>
 				</h:panelGroup>
 			</h:form>
+			<div id="tripLive" hidden="hidden" data-context="#{request.contextPath}"
+					data-shared="true"></div>
+			<h:outputScript name="js/tour-live.js" target="body"/>
 		</main>
 	</ui:define>
 </ui:composition>

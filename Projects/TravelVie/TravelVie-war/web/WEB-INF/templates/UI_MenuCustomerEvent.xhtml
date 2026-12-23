@@ -1,0 +1,11 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<p:submenu label="Sự kiện của tôi" icon="pi pi-calendar"
+			expanded="#{request.requestURI.contains('/CUS_')}"
+			rendered="#{roleBean.hasRole('CUSTOMER')}">
+		<p:menuitem value="Danh sách sự kiện" outcome="/CUS_DSEvent"
+				icon="pi pi-list"/>
+	</p:submenu>
+</ui:composition>

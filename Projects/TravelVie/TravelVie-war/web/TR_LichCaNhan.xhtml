@@ -20,7 +20,6 @@
 				</p:growl>
 				<header class="tour-hero">
 					<div>
-						<p class="tour-eyebrow">HƯỚNG DẪN VIÊN</p>
 						<h1>Lịch chuyến cá nhân</h1>
 						<p class="tour-subtitle">
 							Các chuyến đã được phân công cho tài khoản của bạn.
@@ -30,10 +29,11 @@
 
 				<p:dataTable id="scheduleTable"
 						value="#{rosterController.scheduleRows}" var="row"
-						paginator="true" rows="10"
+						paginator="#{rosterController.scheduleRows.size() gt 10}"
+								paginatorPosition="bottom" rows="10" reflow="true"
 						emptyMessage="Bạn chưa được phân công chuyến nào.">
-					<p:column headerText="Tour">
-						<strong>#{row.tourName}</strong>
+					<p:column headerText="Tour" styleClass="is-title">
+						<span class="tour-row-title">#{row.tourName}</span>
 					</p:column>
 					<p:column headerText="Thời gian">
 						#{rosterController.departureTimeLabel(row.departure)}
@@ -41,8 +41,8 @@
 					<p:column headerText="Điểm tập trung">
 						#{row.departure.meetingPoint}
 					</p:column>
-					<p:column headerText="Trạng thái">
-						<span class="tour-type-badge">
+					<p:column headerText="Trạng thái" style="width: 160px;">
+						<span class="tour-status status-#{row.departure.status}">
 							#{rosterController.statusLabel(row.departure.status)}
 						</span>
 					</p:column>

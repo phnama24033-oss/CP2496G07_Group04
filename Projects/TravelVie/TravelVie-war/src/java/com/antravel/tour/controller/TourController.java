@@ -210,9 +210,59 @@ public class TourController extends BaseController
 		}
 		if (runAction(() -> tourService.requestChange(tour.getTourId(),
 				getCurrentUserId(), action),
-				"Đã cập nhật trạng thái hoặc yêu cầu thay đổi tour.")) {
+				null)) {
+			Tour updated = tourService.findTour(tour.getTourId());
+			addInfo(updated != null && updated.getPendingAction() != null
+					? "Tour đang có đơn đặt nên yêu cầu đã được gửi để quản "
+							+ "trị viên duyệt."
+					: "Đã cập nhật trạng thái tour.");
 			loadTourList();
 		}
+	}
+
+	/**
+	 * Mở bán lại tour đang tạm dừng.
+	 * @param tour Tour cần mở lại
+	 */
+	public void actionResume(Tour tour) {
+		if (tour == null || tour.getTourId() == null) {
+			addError("Không tìm thấy tour cần mở bán lại.");
+			return;
+		}
+		if (runAction(() -> tourService.resumeTour(tour.getTourId(),
+				getCurrentUserId()), "Đã mở bán lại tour.")) {
+			loadTourList();
+		}
+	}
+
+	/**
+	 * Quản trị viên quyết định yêu cầu tạm dừng hoặc xóa tour đã có đơn.
+	 * @param tour Tour có yêu cầu
+	 * @param approved true nếu đồng ý
+	 */
+	public void actionDecideChange(Tour tour, boolean approved) {
+		if (tour == null || tour.getTourId() == null) {
+			addError("Không tìm thấy tour cần xử lý.");
+			return;
+		}
+		if (runAction(() -> tourService.decideChange(tour.getTourId(),
+				getCurrentUserId(), approved), approved
+				? "Đã đồng ý yêu cầu thay đổi tour."
+				: "Đã từ chối yêu cầu thay đổi tour.")) {
+			loadTourList();
+		}
+	}
+
+	/**
+	 * Tour ở trạng thái cho phép người tạo sửa.
+	 * @param tour Tour cần kiểm tra
+	 * @return true nếu hiện nút Sửa
+	 */
+	public boolean canEdit(Tour tour) {
+		return tour.getPendingAction() == null && Arrays.asList(
+				IConstants.TOUR_DRAFT, IConstants.TOUR_REJECTED,
+				IConstants.TOUR_PAUSED, IConstants.TOUR_SUSPENDED)
+				.contains(tour.getStatus());
 	}
 
 	/**

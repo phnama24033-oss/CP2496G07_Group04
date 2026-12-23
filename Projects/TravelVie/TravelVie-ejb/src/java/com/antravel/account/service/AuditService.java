@@ -55,6 +55,15 @@ public interface AuditService {
 			String actionName, LocalDateTime fromTime, LocalDateTime toTime);
 
 	/**
+	 * Nhật ký của một bản ghi cụ thể, mới nhất trước (tối đa 200 dòng)
+	 * @author Project Team
+	 * @param moduleName Tên module
+	 * @param recordId Mã bản ghi
+	 * @return Danh sách AuditLog
+	 */
+	List<AuditLog> findLogsByRecord(String moduleName, String recordId);
+
+	/**
 	 * Xem chi tiết dữ liệu trước và sau khi sửa
 	 * @author Project Team
 	 * @param logId Mã nhật ký

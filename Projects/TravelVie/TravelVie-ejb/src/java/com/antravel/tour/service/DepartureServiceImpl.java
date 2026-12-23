@@ -32,6 +32,7 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Cài đặt DepartureService. Người phụ trách module tour viết code trong file
@@ -56,6 +57,9 @@ public class DepartureServiceImpl extends AbstractService
 
 	@EJB
 	private DepartureStateWorker departureStateWorker;
+
+	@EJB
+	private TripEventPublisher tripEventPublisher;
 
 	// Methods ---------------------------------------------------
 
@@ -151,10 +155,15 @@ public class DepartureServiceImpl extends AbstractService
 		check(Objects.equals(tour.getCreatorId(), creator.getUserId()),
 				"Bạn không có quyền hủy chuyến này.");
 		check(!blank(reason), "Vui lòng nhập lý do hủy chuyến.");
+		// Lấy người nhận trước, vì sau khi hủy các đơn không còn xác nhận
+		Set<Integer> audience = tripEventPublisher.findAudience(departureId);
 		departureStateWorker.cancelScheduledDeparture(departureId,
 				creatorId, reason.trim());
 		DepartureCancellationResult result = bookingService.cancelByDeparture(
 				departureId, reason.trim(), creatorId);
+		tripEventPublisher.dispatch(new TripEvent(TripEvent.STATUS,
+				departureId, "Chuyến khởi hành đã bị hủy",
+				"Lý do: " + reason.trim(), audience));
 		if (result.getErrorCount() > 0) {
 			StringBuilder details = new StringBuilder(
 					"Chuyến đã được đánh dấu hủy. ")

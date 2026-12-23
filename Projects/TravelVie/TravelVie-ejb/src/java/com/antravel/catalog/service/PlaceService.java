@@ -40,8 +40,6 @@ public interface PlaceService extends CatalogService<DmPlace> {
 			String province, String cuisineType,
 			String searchText, boolean includeHidden);
 
-	List<String> findRestaurantProvinces();
-
 	List<com.antravel.entity.DmPartner> findRestaurantPartners();
 
 	DmPlace saveRestaurant(Integer adminId, DmPlace restaurant);

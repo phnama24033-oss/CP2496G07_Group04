@@ -82,7 +82,7 @@
 					<p:column headerText="Hành động">
 						<p:commandButton value="Chi tiết"
 								action="#{guideQueryController.openHistoryDetail(row.departure.departureId)}"
-								process="@this" update="historyDetail"
+								process="@this" update=":guideHistoryForm:historyDetail"
 								oncomplete="PF('historyDetail').show()"/>
 					</p:column>
 				</p:dataTable>

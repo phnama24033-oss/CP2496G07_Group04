@@ -173,10 +173,9 @@ public class RosterController extends BaseController
 	 */
 	private void loadDepartureOptions() {
 		departureOptions = new ArrayList<DepartureOption>();
-		for (Tour tour : tourService.findToursOf(getCurrentUserId())) {
-			if (!IConstants.TOUR_APPROVED.equals(tour.getStatus())) {
-				continue;
-			}
+		// Chuyến đã mở vẫn phải chạy dù tour đã tạm dừng hoặc xóa mềm
+		for (Tour tour : tourService.findToursForOperation(
+				getCurrentUserId())) {
 			for (Departure departure
 					: departureService.findDepartures(tour.getTourId())) {
 				if (IConstants.DEPARTURE_SCHEDULED.equals(

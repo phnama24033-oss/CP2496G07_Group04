@@ -1,0 +1,69 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<!-- Khung nổi thêm / sửa công việc -->
+	<p:dialog id="taskDialog" widgetVar="taskDialog" modal="true"
+			visible="#{eventTaskController.showEdit}" width="560"
+			responsive="true" draggable="false" resizable="false"
+			closeOnEscape="true" styleClass="ev-dialog"
+			header="#{eventTaskController.updateTask.taskId == null
+					? 'Thêm công việc' : 'Sửa công việc'}">
+		<p:ajax event="close" listener="#{eventTaskController.actionCancelEdit}"
+				process="@this"/>
+		<div class="ev-dialog-body">
+			<p:messages id="taskDialogAlerts" closable="true"
+					rendered="#{eventTaskController.showEdit}"/>
+			<div class="ev-field">
+				<p:outputLabel for="taskTitle" value="Tên công việc"/>
+				<p:inputText id="taskTitle" maxlength="200" required="true"
+						value="#{eventTaskController.updateTask.title}"
+						requiredMessage="Hãy nhập tên công việc."/>
+			</div>
+			<div class="ev-grid2">
+				<div class="ev-field">
+					<p:outputLabel for="taskStart" value="Bắt đầu"/>
+					<p:datePicker id="taskStart" showTime="true"
+							pattern="dd/MM/yyyy HH:mm" appendTo="@(body)"
+							value="#{eventTaskController.updateTask.startAt}"
+							required="true" style="width: 100%"
+							inputStyle="width: 100%"
+							requiredMessage="Hãy nhập thời gian bắt đầu."/>
+				</div>
+				<div class="ev-field">
+					<p:outputLabel for="taskEnd" value="Kết thúc"/>
+					<p:datePicker id="taskEnd" showTime="true"
+							pattern="dd/MM/yyyy HH:mm" appendTo="@(body)"
+							value="#{eventTaskController.updateTask.endAt}"
+							required="true" style="width: 100%"
+							inputStyle="width: 100%"
+							requiredMessage="Hãy nhập thời gian kết thúc."/>
+				</div>
+			</div>
+			<div class="ev-field">
+				<p:outputLabel for="taskAssignee" value="Người phụ trách"/>
+				<p:selectOneMenu id="taskAssignee" filter="true"
+						filterMatchMode="contains"
+						value="#{eventTaskController.updateTask.assigneeId}">
+					<f:selectItem itemLabel="-- Chưa phân công --"
+							itemValue="#{null}" noSelectionOption="true"/>
+					<f:selectItems value="#{eventTaskController.assigneeList}"
+							var="user" itemValue="#{user.userId}"
+							itemLabel="#{user.fullName}"/>
+				</p:selectOneMenu>
+			</div>
+			<div class="ev-dialog-actions">
+				<p:commandButton value="Hủy" icon="pi pi-times"
+						styleClass="ui-button-flat"
+						action="#{eventTaskController.actionCancelEdit}"
+						process="@this" update="@form" immediate="true"
+						oncomplete="PF('taskDialog').hide()"/>
+				<p:commandButton value="Lưu" icon="pi pi-check"
+						action="#{eventTaskController.actionSaveTask}"
+						process="@this taskDialog" update="@form"/>
+			</div>
+		</div>
+	</p:dialog>
+</ui:composition>

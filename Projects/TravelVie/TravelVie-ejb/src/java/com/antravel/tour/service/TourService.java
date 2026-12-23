@@ -104,6 +104,14 @@ public interface TourService {
 	void decideChange(Integer tourId, Integer adminId, boolean approved);
 
 	/**
+	 * Người tạo tour mở bán lại tour đang tạm dừng
+	 * @author Project Team
+	 * @param tourId Mã tour
+	 * @param creatorId Mã người tạo tour
+	 */
+	void resumeTour(Integer tourId, Integer creatorId);
+
+	/**
 	 * Khách tìm và lọc tour
 	 * @author Project Team
 	 * @param tourType Loại tour
@@ -123,6 +131,15 @@ public interface TourService {
 	 * @return Danh sách Tour
 	 */
 	List<Tour> findToursOf(Integer creatorId);
+
+	/**
+	 * Mọi tour của người tạo, gồm cả tour đã xóa mềm, để tiếp tục vận hành
+	 * các chuyến đã mở trước đó
+	 * @author Project Team
+	 * @param creatorId Mã người tạo tour
+	 * @return Danh sách Tour
+	 */
+	List<Tour> findToursForOperation(Integer creatorId);
 
 	/**
 	 * Tìm toàn bộ tour cho quản trị viên xem, gồm cả tour đã xóa mềm.

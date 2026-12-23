@@ -155,7 +155,9 @@ public class DepartureCancellationWorkerImpl extends AbstractService
 										DateTimeFormatter.ofPattern(
 												"dd/MM/yyyy")))
 						+ " đã bị hủy. Đơn #" + bookingId
-						+ " được hủy và hoàn 100% số tiền đã thanh toán.");
+						+ " được hủy và hoàn 100% số tiền đã thanh toán."
+						+ (reason == null || reason.trim().isEmpty() ? ""
+								: " Lý do: " + reason.trim()));
 				notification.setCreatedAt(now);
 				em.persist(notification);
 			}

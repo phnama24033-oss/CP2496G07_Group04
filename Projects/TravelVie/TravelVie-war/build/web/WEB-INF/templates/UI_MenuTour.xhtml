@@ -2,7 +2,8 @@
 	xmlns="http://www.w3.org/1999/xhtml"
 	xmlns:ui="jakarta.faces.facelets"
 	xmlns:p="http://primefaces.org/ui">
-	<p:submenu label="Tour"
+	<p:submenu label="Tour" icon="pi pi-map"
+			expanded="#{request.requestURI.contains('/TR_')}"
 			rendered="#{roleBean.hasRole('ADMIN,OPERATOR,TOUR_CREATOR,GUIDE,CUSTOMER')}">
 		<p:menuitem value="Khám phá tour" outcome="/TR_TimTour"
 				rendered="#{roleBean.hasRole('CUSTOMER')

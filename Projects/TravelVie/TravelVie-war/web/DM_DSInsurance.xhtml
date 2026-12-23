@@ -6,23 +6,84 @@
 	xmlns:p="http://primefaces.org/ui">
 	<ui:define name="title">Danh mục bảo hiểm du lịch</ui:define>
 	<ui:define name="head">
-		<h:outputStylesheet name="css/booking.css"/>
+		<link rel="stylesheet"
+				href="#{request.contextPath}/resources/css/booking.css?v=20261221i"/>
+		<link rel="stylesheet"
+				href="#{request.contextPath}/resources/css/insurance.css?v=20261221i"/>
 	</ui:define>
 	<ui:define name="content">
-		<main class="booking-page">
+		<main class="booking-page catalog-page insurance-page">
 			<header class="booking-heading">
 				<div>
 					<p class="booking-eyebrow">DANH MỤC</p>
 					<h1>Bảo hiểm du lịch</h1>
+					<p class="insurance-heading-description">
+						Quản lý quyền lợi, mức phí và hiệu lực các gói bảo hiểm dành cho khách du lịch.
+					</p>
 				</div>
-				<p:commandButton value="Thêm gói"
-						icon="pi pi-plus"
-						action="#{insuranceController.preAdd}"
-						process="@this" update="editPanel"/>
 			</header>
 			<h:form id="insuranceForm">
 				<p:messages id="alerts" closable="true"/>
+				<h:panelGroup id="insuranceOverview" layout="block"
+						styleClass="insurance-overview"
+						aria-label="Tổng quan danh mục bảo hiểm">
+				<article class="insurance-stat-card">
+					<span class="insurance-stat-icon stat-icon-total"><i class="pi pi-shield"></i></span>
+					<div>
+						<p>Tổng số gói</p>
+						<strong>#{insuranceController.insuranceSummaryList.size()}</strong>
+						<small>bao gồm cả gói đang ẩn</small>
+					</div>
+				</article>
+				<article class="insurance-stat-card">
+					<span class="insurance-stat-icon stat-icon-active"><i class="pi pi-check-circle"></i></span>
+					<div>
+						<p>Đang hiệu lực</p>
+						<strong>#{insuranceController.activePlanCount}</strong>
+						<small>sẵn sàng áp dụng</small>
+					</div>
+				</article>
+				<article class="insurance-stat-card">
+					<span class="insurance-stat-icon stat-icon-expiring"><i class="pi pi-clock"></i></span>
+					<div>
+						<p>Sắp hết hạn</p>
+						<strong>#{insuranceController.expiringSoonCount}</strong>
+						<small>trong 30 ngày tới</small>
+					</div>
+				</article>
+				<article class="insurance-stat-card">
+					<span class="insurance-stat-icon stat-icon-provider"><i class="pi pi-building"></i></span>
+					<div>
+						<p>Nhà cung cấp</p>
+						<strong>#{insuranceController.insurancePartners.size()}</strong>
+						<small>đối tác bảo hiểm đang hoạt động</small>
+					</div>
+				</article>
+				</h:panelGroup>
+				<div class="catalog-toolbar">
+					<p:commandButton value="Thêm gói"
+							icon="pi pi-plus"
+							action="#{insuranceController.preAdd}"
+							process="@this" update="editDialog"
+							oncomplete="if (!args.validationFailed) PF('insuranceEditDialog').show()"
+							disabled="#{empty insuranceController.insurancePartners}"/>
+					<h:panelGroup rendered="#{empty insuranceController.insurancePartners}"
+							layout="block" styleClass="catalog-setup-note">
+						<i class="pi pi-info-circle"></i>
+						<span>
+							Cần có đối tác loại <strong>Bảo hiểm</strong> trước khi tạo gói.
+							<h:link outcome="/DM_DSPartner" value="Tạo đối tác bảo hiểm"/>
+						</span>
+					</h:panelGroup>
+				</div>
 				<section class="booking-card history-filter-card">
+					<div class="catalog-filter-heading">
+						<div>
+							<i class="pi pi-sliders-h"></i>
+							<span>Bộ lọc gói bảo hiểm</span>
+						</div>
+						<small>Tìm nhanh theo nhà cung cấp hoặc tình trạng hiệu lực</small>
+					</div>
 					<div class="post-check-filter-grid">
 						<div class="booking-field">
 							<h:outputLabel for="providerFilter" value="Nhà cung cấp"/>
@@ -33,7 +94,7 @@
 										var="partner" itemLabel="#{partner.partnerName}"
 										itemValue="#{partner.partnerId}"/>
 								<p:ajax listener="#{insuranceController.actionChangeFilter}"
-										update="insuranceTable"/>
+										update="insuranceResults"/>
 							</p:selectOneMenu>
 						</div>
 						<div class="booking-field">
@@ -45,7 +106,7 @@
 								<f:selectItem itemLabel="Cả chuyến" itemValue="PER_TRIP"/>
 								<f:selectItem itemLabel="Theo năm" itemValue="ANNUAL"/>
 								<p:ajax listener="#{insuranceController.actionChangeFilter}"
-										update="insuranceTable"/>
+										update="insuranceResults"/>
 							</p:selectOneMenu>
 						</div>
 						<div class="booking-field">
@@ -58,7 +119,7 @@
 								<f:selectItem itemLabel="Hết hạn" itemValue="EXPIRED"/>
 								<f:selectItem itemLabel="Đang ẩn" itemValue="HIDDEN"/>
 								<p:ajax listener="#{insuranceController.actionChangeFilter}"
-										update="insuranceTable"/>
+										update="insuranceResults"/>
 							</p:selectOneMenu>
 						</div>
 						<div class="booking-field">
@@ -67,71 +128,165 @@
 									value="#{insuranceController.searchText}">
 								<p:ajax event="keyup" delay="300"
 										listener="#{insuranceController.actionChangeFilter}"
-										update="insuranceTable"/>
+										update="insuranceResults"/>
 							</p:inputText>
 						</div>
 					</div>
 					<p:selectBooleanCheckbox value="#{insuranceController.includeHidden}"
 							itemLabel="Hiện cả mục đã ẩn">
 						<p:ajax listener="#{insuranceController.actionChangeFilter}"
-								update="insuranceTable"/>
+								update="insuranceResults"/>
 					</p:selectBooleanCheckbox>
 				</section>
+
+				<h:panelGroup id="insuranceResults" layout="block">
+				<h:panelGroup rendered="#{empty insuranceController.insuranceSummaryList}"
+						layout="block" styleClass="insurance-onboarding">
+					<div class="insurance-onboarding-heading">
+						<span class="insurance-onboarding-art"><i class="pi pi-shield"></i></span>
+						<div class="insurance-onboarding-copy">
+							<p class="insurance-onboarding-eyebrow">THIẾT LẬP DANH MỤC</p>
+							<h2>Bắt đầu quản lý bảo hiểm du lịch</h2>
+							<p>Hoàn thành các bước dưới đây để đưa gói bảo hiểm vào quy trình đặt tour.</p>
+						</div>
+						<h:link rendered="#{empty insuranceController.insurancePartners}"
+								outcome="/DM_DSPartner"
+								styleClass="insurance-onboarding-action secondary">
+							<i class="pi pi-building"></i>
+							<span>Tạo đối tác bảo hiểm</span>
+						</h:link>
+						<p:commandButton rendered="#{not empty insuranceController.insurancePartners}"
+								value="Tạo gói đầu tiên"
+								icon="pi pi-plus"
+								action="#{insuranceController.preAdd}"
+								process="@this" update="editDialog"
+								oncomplete="if (!args.validationFailed) PF('insuranceEditDialog').show()"
+								styleClass="insurance-onboarding-action"/>
+					</div>
+					<div class="insurance-setup-steps">
+						<div class="insurance-setup-step #{not empty insuranceController.insurancePartners ? 'is-complete' : 'is-current'}">
+							<span class="insurance-setup-number">
+								<h:outputText value="#{not empty insuranceController.insurancePartners ? '✓' : '01'}"/>
+							</span>
+							<div>
+								<h3>Thêm nhà cung cấp</h3>
+								<p>Đăng ký đối tác thuộc lĩnh vực bảo hiểm.</p>
+								<h:outputText rendered="#{not empty insuranceController.insurancePartners}"
+										value="Đã có #{insuranceController.insurancePartners.size()} đối tác"
+										styleClass="insurance-setup-status"/>
+								<h:link rendered="#{empty insuranceController.insurancePartners}"
+										outcome="/DM_DSPartner" value="Đi tới danh mục đối tác"
+										styleClass="insurance-setup-link"/>
+							</div>
+						</div>
+						<div class="insurance-setup-step #{not empty insuranceController.insurancePartners ? 'is-current' : 'is-pending'}">
+							<span class="insurance-setup-number">02</span>
+							<div>
+								<h3>Tạo gói bảo hiểm</h3>
+								<p>Khai báo mức phí, quyền lợi và điều kiện áp dụng.</p>
+								<h:outputText rendered="#{empty insuranceController.insurancePartners}"
+										value="Mở khóa sau bước 1"
+										styleClass="insurance-setup-status"/>
+							</div>
+						</div>
+						<div class="insurance-setup-step is-pending">
+							<span class="insurance-setup-number">03</span>
+							<div>
+								<h3>Sẵn sàng phục vụ khách</h3>
+								<p>Gói đang hiệu lực sẽ xuất hiện khi khách đặt tour.</p>
+								<span class="insurance-setup-status">Sau khi tạo gói</span>
+							</div>
+						</div>
+					</div>
+				</h:panelGroup>
+
+				<h:panelGroup rendered="#{empty insuranceController.insuranceList and not empty insuranceController.insuranceSummaryList}"
+						layout="block" styleClass="insurance-no-results">
+					<span class="insurance-no-results-icon"><i class="pi pi-search"></i></span>
+					<div>
+						<h2>Không tìm thấy gói phù hợp</h2>
+						<p>Thử thay đổi bộ lọc hoặc xóa điều kiện tìm kiếm để xem toàn bộ danh mục.</p>
+					</div>
+					<p:commandButton value="Xóa bộ lọc"
+							icon="pi pi-filter-slash"
+							action="#{insuranceController.resetFilters}"
+							process="@this" update=":insuranceForm"
+							styleClass="insurance-clear-filters"/>
+				</h:panelGroup>
 
 				<p:dataTable id="insuranceTable"
 						value="#{insuranceController.insuranceList}"
 						var="item" paginator="true" rows="20"
+						paginatorAlwaysVisible="false"
+						paginatorPosition="bottom"
 						rowsPerPageTemplate="10,20,50"
 						sortMode="multiple"
-						emptyMessage="Không có gói bảo hiểm.">
-					<p:column headerText="Nhà cung cấp" sortBy="#{item.partnerId}">
+						rendered="#{not empty insuranceController.insuranceList}"
+						styleClass="insurance-table">
+					<p:column headerText="Nhà cung cấp" sortBy="#{item.partnerId}"
+							style="width:11%">
 						<h:outputText value="#{insuranceController.partnerName(item)}"/>
 					</p:column>
-					<p:column headerText="Tên gói" sortBy="#{item.planName}">
+					<p:column headerText="Tên gói" sortBy="#{item.planName}"
+							style="width:13%">
 						<strong>#{item.planName}</strong>
 						<h:panelGroup rendered="#{insuranceController.expiringSoon(item)}">
 							<small class="text-danger">Sắp hết hiệu lực trong 30 ngày</small>
 						</h:panelGroup>
 					</p:column>
-					<p:column headerText="Loại phí" sortBy="#{item.feeType}">
+					<p:column headerText="Loại phí" sortBy="#{item.feeType}"
+							style="width:8%">
 						#{item.feeType} #{insuranceController.feeLabel(item)}
 					</p:column>
-					<p:column headerText="Phí" sortBy="#{item.feeAmount}">
+					<p:column headerText="Phí" sortBy="#{item.feeAmount}"
+							style="width:8%">
 						#{item.feeAmount}
 					</p:column>
-					<p:column headerText="Độ tuổi">
+					<p:column headerText="Độ tuổi" style="width:7%">
 						#{item.minAge}-#{item.maxAge}
 					</p:column>
-					<p:column headerText="Hiệu lực">
+					<p:column headerText="Hiệu lực" style="width:15%">
 						#{item.validFrom} - #{item.validTo}
 						<small>#{insuranceController.effectiveStatus(item)}</small>
 					</p:column>
-					<p:column headerText="Ưu tiên" sortBy="#{item.priority}">
+					<p:column headerText="Ưu tiên" sortBy="#{item.priority}"
+							style="width:7%">
 						#{item.priority}
 					</p:column>
-					<p:column headerText="Đơn đã dùng">
+					<p:column headerText="Đơn đã dùng" style="width:7%">
 						#{insuranceController.usageCount(item)}
 					</p:column>
-					<p:column headerText="Trạng thái">
+					<p:column headerText="Trạng thái" style="width:9%">
 						#{item.isHidden ? 'Đang ẩn' : 'Đang hiện'}
 					</p:column>
-					<p:column headerText="Hành động" style="width:13rem">
+					<p:column headerText="Hành động" style="width:15%"
+							styleClass="insurance-actions-column">
 						<p:commandButton value="Sửa"
 								action="#{insuranceController.preEdit(item)}"
-								process="@this" update="editPanel"/>
+								process="@this" update="editDialog"
+								oncomplete="if (!args.validationFailed) PF('insuranceEditDialog').show()"/>
 						<p:commandButton value="Nhân bản"
 								action="#{insuranceController.clone(item)}"
-								process="@this" update="insuranceTable editPanel alerts"/>
+								process="@this" update="insuranceOverview insuranceResults editDialog alerts"
+								oncomplete="if (!args.validationFailed) PF('insuranceEditDialog').show()"/>
 						<p:toggleSwitch value="#{item.isHidden}">
 							<p:ajax listener="#{insuranceController.changeHidden(item)}"
-									update="insuranceTable alerts"/>
+									update="insuranceOverview insuranceResults alerts"/>
 						</p:toggleSwitch>
 					</p:column>
 				</p:dataTable>
-
-				<h:panelGroup id="editPanel" layout="block">
-					<ui:include src="/UI_DM_CNInsurance.xhtml"/>
 				</h:panelGroup>
+
+				<p:dialog id="editDialog" widgetVar="insuranceEditDialog"
+						visible="#{insuranceController.showEdit}"
+						header="#{empty insuranceController.updateInsurance.insuranceId ? 'Thêm gói bảo hiểm' : 'Chỉnh sửa gói bảo hiểm'}"
+						modal="true" responsive="true"
+						width="820" fitViewport="true" resizable="false"
+						closeOnEscape="true" styleClass="insurance-edit-dialog">
+					<p:ajax event="close"
+							listener="#{insuranceController.cancelEdit}"/>
+					<ui:include src="/UI_DM_CNInsurance.xhtml"/>
+				</p:dialog>
 			</h:form>
 		</main>
 	</ui:define>

@@ -10,6 +10,12 @@
 //  Edit date	:	14/12/2026
 //  Content		:	Thêm quyền chat, quản lý sự kiện
 //  ChangedSign	:
+
+//--------------------------- EDIT ---------------------------//
+//  Editor		:	Nhóm event
+//  Edit date	:	20/12/2026
+//  Content		:	Mở trang sự kiện cho Guide, Accountant theo từng mục
+//  ChangedSign	:	@event
 package com.antravel.common;
 
 import java.util.LinkedHashMap;
@@ -64,14 +70,15 @@ public final class RoleAccess {
 		// Danh mục -------------------------------------------------
 		rule("/DM_DSInsurance", ADMIN);
 		rule("/UI_DM_CNInsurance", ADMIN);
+		rule("/DM_DSPartner", ADMIN);
+		rule("/UI_DM_CNPartner", ADMIN);
 		rule("/DM_DSRestaurant", ADMIN);
 		rule("/UI_DM_CNRestaurant", ADMIN);
-        rule("/UI_DM_CNPartner", ADMIN);
 		rule("/DM_", ADMIN, OPERATOR, CREATOR);
 		rule("/UI_DM_", ADMIN, OPERATOR, CREATOR);
 
-        // Hợp đồng ------------------------------------------------
-        rule("/DC_DSTemplate", ADMIN, OPERATOR, ACCOUNTANT);
+		// Biểu mẫu hợp đồng và email ------------------------------
+		rule("/DC_DSTemplate", ADMIN, OPERATOR, ACCOUNTANT);
 
 		// Đặt tour và xử lý đơn -----------------------------------
 		rule("/BK_DatTour", CUSTOMER);
@@ -122,8 +129,17 @@ public final class RoleAccess {
 		rule("/HT_ThongBaoKhan", GUIDE);
 		rule("/HT_BaoCaoSOS", ADMIN);
 		// Quản lý sự kiện --------------------------------------------
-		rule("/EV_", ADMIN, OPERATOR);
-		rule("/UI_EV_", ADMIN, OPERATOR);
+		rule("/EV_", ADMIN, OPERATOR, GUIDE, ACCOUNTANT);
+		rule("/EV_NgayDienRa", ADMIN, OPERATOR, GUIDE);
+		rule("/EV_CongViecCuaToi", ADMIN, OPERATOR, GUIDE, ACCOUNTANT,
+				CREATOR);
+		rule("/EV_LichNhanSu", ADMIN, OPERATOR);
+		rule("/UI_EV_", ADMIN, OPERATOR, GUIDE, ACCOUNTANT);
+		rule("/EV_DSCost", ADMIN, OPERATOR, ACCOUNTANT);
+		rule("/EV_DSTask", ADMIN, OPERATOR, GUIDE);
+		rule("/EV_DSIncident", ADMIN, OPERATOR, GUIDE);
+		rule("/EV_XemAi", ADMIN, OPERATOR);
+		rule("/CUS_", CUSTOMER);
 
 		rule("/TR_DSTour", ADMIN, OPERATOR, CREATOR);
 		rule("/UI_TR_CNTour", OPERATOR, CREATOR);

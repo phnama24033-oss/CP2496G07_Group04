@@ -16,7 +16,6 @@
         <main class="tour-page">
             <header class="tour-hero">
                 <div>
-                    <p class="tour-eyebrow">TRAVELVIE · ĐI ĐỂ TRẢI NGHIỆM</p>
                     <h1>Khám phá hành trình tiếp theo</h1>
                     <p class="tour-subtitle">
                         Chọn điểm đến, tìm hành trình phù hợp và xem lịch trình chi tiết.
@@ -105,10 +104,8 @@
                                                     alt="#{item.tourName}"
                                                     rendered="#{not empty item.imageUrl}"/>
                                     <h:panelGroup layout="block"
-                                                  styleClass="tour-image-fallback"
-                                                  rendered="#{empty item.imageUrl}">
-                                        <span>Ảnh tour chưa cập nhật</span>
-                                    </h:panelGroup>
+                                            styleClass="tour-scene scene-#{item.tourId mod 3}"
+                                            rendered="#{empty item.imageUrl}"/>
                                     <span class="tour-type-badge">
                                         #{tourSearchController.tourTypeLabel(item.tourType)}
                                     </span>
@@ -146,6 +143,7 @@
                     <h:panelGroup layout="block"
                                   styleClass="tour-empty-state"
                                   rendered="#{empty tourSearchController.tourList}">
+                        <i class="pi pi-compass" aria-hidden="true"/>
                         <h3>Chưa tìm thấy tour phù hợp</h3>
                         <p>Thử đổi tỉnh thành, loại tour hoặc ngân sách của bạn.</p>
                     </h:panelGroup>

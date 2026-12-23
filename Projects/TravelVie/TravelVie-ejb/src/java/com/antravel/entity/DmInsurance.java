@@ -49,9 +49,6 @@ public class DmInsurance implements Serializable {
 	@Column(name = "benefits")
 	private String benefits;
 
-	@Column(name = "feePerDay")
-	private BigDecimal feePerDay;
-
 	@Column(name = "feeType")
 	private String feeType;
 
@@ -118,14 +115,6 @@ public class DmInsurance implements Serializable {
 
 	public void setBenefits(String benefits) {
 		this.benefits = benefits;
-	}
-
-	public BigDecimal getFeePerDay() {
-		return feePerDay;
-	}
-
-	public void setFeePerDay(BigDecimal feePerDay) {
-		this.feePerDay = feePerDay;
 	}
 
 	public String getFeeType() { return feeType; }

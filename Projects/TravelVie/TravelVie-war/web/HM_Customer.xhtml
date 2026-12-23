@@ -6,37 +6,60 @@
 	xmlns:p="http://primefaces.org/ui">
 	<ui:define name="title">Trang khách hàng</ui:define>
 	<ui:define name="content">
-		<div class="home-hero">
-			<h2>Xin chào, <h:outputText value="#{roleBean.fullName}"/></h2>
-			<p>Tìm tour, đặt chỗ, theo dõi chuyến đi và đánh giá.</p>
-			<span class="home-role">Khách hàng</span>
+		<ui:include src="/UI_HM_Hero.xhtml">
+			<ui:param name="roleLabel" value="Khách hàng"/>
+			<ui:param name="text" value="Tìm tour, đặt chỗ, theo dõi chuyến đi và đánh giá."/>
+		</ui:include>
+		<div class="hm-section-head">
+			<div>
+				<span>YOUR WORKSPACE</span>
+				<h2>Hành trình của bạn</h2>
+			</div>
+			<p>Khám phá dịch vụ và quản lý các trải nghiệm đã đặt.</p>
 		</div>
-		<div class="home-grid">
-			<div class="home-card">
-				<h3>Khám phá tour</h3>
-				<p>Xem các tour đang mở bán.</p>
-				<span class="soon">Đang phát triển</span>
-			</div>
-			<div class="home-card">
-				<h3>Đặt tour của tôi</h3>
-				<p>Theo dõi trạng thái đặt chỗ.</p>
-				<span class="soon">Đang phát triển</span>
-			</div>
-			<div class="home-card">
-				<h3>Chuyến đi</h3>
-				<p>Lịch trình, thông báo, nút SOS khi đang đi tour.</p>
-				<span class="soon">Đang phát triển</span>
-			</div>
-			<div class="home-card">
-				<h3>Đánh giá &amp; bình luận</h3>
-				<p>Chia sẻ trải nghiệm sau chuyến đi.</p>
-				<span class="soon">Đang phát triển</span>
-			</div>
-			<div class="home-card">
-				<h3>Hỗ trợ</h3>
-				<p>Trò chuyện với nhân viên.</p>
-				<span class="soon">Đang phát triển</span>
-			</div>
+		<div class="hm-grid">
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-compass"/>
+				<ui:param name="tone" value="blue"/>
+				<ui:param name="title" value="Khám phá tour"/>
+				<ui:param name="text" value="Xem các tour đang mở bán."/>
+				<ui:param name="outcome" value="/TR_TimTour"/>
+			</ui:include>
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-ticket"/>
+				<ui:param name="tone" value="orange"/>
+				<ui:param name="title" value="Đặt tour của tôi"/>
+				<ui:param name="text" value="Theo dõi trạng thái đặt chỗ."/>
+				<ui:param name="outcome" value=""/>
+			</ui:include>
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-map-marker"/>
+				<ui:param name="tone" value="teal"/>
+				<ui:param name="title" value="Chuyến đi"/>
+				<ui:param name="text" value="Lịch trình, thông báo, nút SOS khi đang đi tour."/>
+				<ui:param name="outcome" value="/TR_TheoDoiTour"/>
+			</ui:include>
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-star"/>
+				<ui:param name="tone" value="purple"/>
+				<ui:param name="title" value="Đánh giá và bình luận"/>
+				<ui:param name="text" value="Chia sẻ trải nghiệm sau chuyến đi."/>
+				<ui:param name="outcome" value=""/>
+			</ui:include>
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-comments"/>
+				<ui:param name="tone" value="green"/>
+				<ui:param name="title" value="Hỗ trợ"/>
+				<ui:param name="text" value="Trò chuyện với nhân viên."/>
+				<ui:param name="outcome" value=""/>
+			</ui:include>
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-calendar"/>
+				<ui:param name="tone" value="teal"/>
+				<ui:param name="title" value="Sự kiện của tôi"/>
+				<ui:param name="text" value="Xem lời mời và thông tin sự kiện được chia sẻ với bạn."/>
+				<ui:param name="outcome" value="/CUS_DSEvent"/>
+			</ui:include>
 		</div>
 	</ui:define>
 </ui:composition>

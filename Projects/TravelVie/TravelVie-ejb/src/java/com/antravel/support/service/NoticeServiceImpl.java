@@ -88,6 +88,21 @@ public class NoticeServiceImpl extends AbstractService
 	}
 
 	@Override
+	public List<Notification> findTripNotifications(Integer userId,
+			int limit) {
+		check(userId != null, "Thông tin tài khoản không hợp lệ.");
+		check(limit >= 1 && limit <= 100,
+				"Số lượng thông báo phải từ 1 đến 100.");
+		return em.createQuery("SELECT n FROM Notification n "
+				+ "WHERE n.userId = :userId AND n.departureId IS NOT NULL "
+				+ "ORDER BY n.createdAt DESC, n.notificationId DESC",
+				Notification.class)
+				.setParameter("userId", userId)
+				.setMaxResults(limit)
+				.getResultList();
+	}
+
+	@Override
 	public long countUnread(Integer userId) {
 		// Implementation go here
 		throw notImplemented();

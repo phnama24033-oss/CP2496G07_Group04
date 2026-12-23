@@ -36,8 +36,12 @@ import jakarta.ejb.EJB;
 import jakarta.faces.context.FacesContext;
 import jakarta.faces.view.ViewScoped;
 import jakarta.inject.Named;
+import org.primefaces.PrimeFaces;
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -84,11 +88,13 @@ public class FieldController extends BaseController
 	private List<StopRow> stopRows = new ArrayList<StopRow>();
 	private List<PassengerRow> passengerRows =
 			new ArrayList<PassengerRow>();
-	private List<TrackPoint> trackPoints = new ArrayList<TrackPoint>();
+	private String mapJson;
+	private String latestLocation;
 	private List<DashboardRow> dashboardRows =
 			new ArrayList<DashboardRow>();
 	private List<CustomerTripRow> customerTrips =
 			new ArrayList<CustomerTripRow>();
+	private List<Notification> tripNotices = new ArrayList<Notification>();
 	private Integer selectedDepartureId;
 	private Integer selectedStopId;
 	private Departure currentDeparture;
@@ -101,6 +107,8 @@ public class FieldController extends BaseController
 
 	private static final DateTimeFormatter DATE_TIME_FORMAT =
 			DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+	private static final ZoneId BUSINESS_ZONE =
+			ZoneId.of("Asia/Ho_Chi_Minh");
 
 	// Constructors -------------------------------------------------
 
@@ -212,6 +220,20 @@ public class FieldController extends BaseController
 	}
 
 	/**
+	 * Nhận vị trí gửi tự động, không hiện thông báo mỗi lần. Khi máy chủ từ
+	 * chối, trình duyệt được báo để ngừng gửi.
+	 */
+	public void actionStreamLocation() {
+		boolean saved = selectedDepartureId != null
+				&& runAction(() -> fieldService.recordLocation(
+						selectedDepartureId, getCurrentUserId(),
+						requestCoordinate("latitude"),
+						requestCoordinate("longitude")), null);
+		PrimeFaces.current().ajax().addCallbackParam("gpsSaved", saved);
+		runAction(this::loadFieldData, null);
+	}
+
+	/**
 	 * Check-in điểm dừng, lấy GPS nếu trình duyệt cho phép.
 	 */
 	public void actionCheckIn() {
@@ -314,7 +336,8 @@ public class FieldController extends BaseController
 	private void loadFieldData() {
 		stopRows = new ArrayList<StopRow>();
 		passengerRows = new ArrayList<PassengerRow>();
-		trackPoints = new ArrayList<TrackPoint>();
+		mapJson = null;
+		latestLocation = null;
 		if (selectedDepartureId == null) {
 			currentDeparture = null;
 			selectedStopId = null;
@@ -328,8 +351,10 @@ public class FieldController extends BaseController
 				selectedDepartureId, getCurrentUserId())) {
 			checkins.put(checkin.getStopId(), checkin);
 		}
+		TourMapData map = new TourMapData();
 		for (TourStop stop : tourService.findStops(currentDeparture.getTourId())) {
 			DmPlace place = placeService.find(stop.getPlaceId());
+			map.addStop(stop, place, checkins.get(stop.getStopId()));
 			stopRows.add(new StopRow(stop,
 					place == null ? "Địa điểm #" + stop.getPlaceId()
 							: place.getPlaceName(),
@@ -340,8 +365,10 @@ public class FieldController extends BaseController
 			selectedStopId = stopRows.isEmpty()
 					? null : stopRows.get(0).getStop().getStopId();
 		}
-		trackPoints = buildTrackPoints(fieldService.findTrack(
-				selectedDepartureId, getCurrentUserId()));
+		List<TripLocation> track = fieldService.findTrack(
+				selectedDepartureId, getCurrentUserId());
+		mapJson = map.toJson(track);
+		latestLocation = TourMapData.latestLabel(track);
 		loadPassengerRows();
 	}
 
@@ -377,17 +404,79 @@ public class FieldController extends BaseController
 		for (Departure departure : fieldService.findRunning(
 				getCurrentUserId())) {
 			Tour tour = tourService.findTour(departure.getTourId());
-			int stopCount = tourService.findStops(departure.getTourId()).size();
+			List<TourStop> stops = tourService.findStops(
+					departure.getTourId());
 			List<StopCheckin> checkins = fieldService.findCheckins(
 					departure.getDepartureId(), getCurrentUserId());
-			List<TrackPoint> points = buildTrackPoints(fieldService.findTrack(
-					departure.getDepartureId(), getCurrentUserId()));
+			List<TripLocation> track = fieldService.findTrack(
+					departure.getDepartureId(), getCurrentUserId());
+			TourStop nextStop = findNextStop(stops, checkins);
+			DmPlace nextPlace = nextStop == null ? null
+					: placeService.find(nextStop.getPlaceId());
 			dashboardRows.add(new DashboardRow(departure,
 					tour == null ? "Tour #" + departure.getTourId()
 							: tour.getTourName(),
-					stopCount, checkins,
-					points));
+					stops.size(), checkins,
+					buildMapJson(stops, checkins, track),
+					TourMapData.latestLabel(track),
+					nextPlace == null ? null : nextPlace.getPlaceName(),
+					overdueMinutes(departure, nextStop)));
 		}
+	}
+
+	/**
+	 * Điểm dừng kế tiếp: điểm đầu tiên sau điểm xa nhất đã check-in.
+	 * @param stops Điểm dừng theo thứ tự lịch trình
+	 * @param checkins Các check-in
+	 * @return Điểm dừng kế tiếp, null nếu đã đi hết
+	 */
+	private TourStop findNextStop(List<TourStop> stops,
+			List<StopCheckin> checkins) {
+		TourStop next = stops.isEmpty() ? null : stops.get(0);
+		for (int i = 0; i < stops.size(); i++) {
+			Integer stopId = stops.get(i).getStopId();
+			if (checkins.stream().anyMatch(checkin ->
+					Objects.equals(checkin.getStopId(), stopId))) {
+				next = i + 1 < stops.size() ? stops.get(i + 1) : null;
+			}
+		}
+		return next;
+	}
+
+	/**
+	 * Số phút đã quá giờ dự kiến của điểm dừng chưa check-in.
+	 * @param departure Chuyến đang chạy
+	 * @param stop Điểm dừng kế tiếp
+	 * @return Số phút quá giờ, 0 nếu chưa quá giờ hoặc không có giờ dự kiến
+	 */
+	private long overdueMinutes(Departure departure, TourStop stop) {
+		if (stop == null || stop.getPlannedTime() == null) {
+			return 0;
+		}
+		LocalDateTime planned = departure.getStartAt().toLocalDate()
+				.plusDays(stop.getDayNumber() - 1L)
+				.atTime(stop.getPlannedTime());
+		return Math.max(0, Duration.between(planned,
+				LocalDateTime.now(BUSINESS_ZONE)).toMinutes());
+	}
+
+	/**
+	 * Tạo JSON bản đồ từ điểm dừng, check-in và đường GPS.
+	 * @param stops Điểm dừng
+	 * @param checkins Các check-in
+	 * @param track Đường GPS
+	 * @return Chuỗi JSON
+	 */
+	private String buildMapJson(List<TourStop> stops,
+			List<StopCheckin> checkins, List<TripLocation> track) {
+		TourMapData map = new TourMapData();
+		for (TourStop stop : stops) {
+			map.addStop(stop, placeService.find(stop.getPlaceId()),
+					checkins.stream().filter(checkin -> Objects.equals(
+							checkin.getStopId(), stop.getStopId()))
+							.findFirst().orElse(null));
+		}
+		return map.toJson(track);
 	}
 
 	/**
@@ -396,22 +485,25 @@ public class FieldController extends BaseController
 	private void loadCustomerTrips() {
 		customerTrips = new ArrayList<CustomerTripRow>();
 		Integer customerId = getCurrentUserId();
+		tripNotices = noticeService.findTripNotifications(customerId, 30);
 		for (Departure departure
 				: departureService.findRunningTrips(customerId)) {
 			Tour tour = tourService.findTour(departure.getTourId());
-			int stopCount = tourService.findStops(departure.getTourId()).size();
+			List<TourStop> stops = tourService.findStops(
+					departure.getTourId());
 			List<StopCheckin> checkins = fieldService.findCustomerCheckins(
 					departure.getDepartureId(), customerId);
-			List<TrackPoint> points = buildTrackPoints(
-					fieldService.findCustomerTrack(
-							departure.getDepartureId(), customerId));
+			List<TripLocation> track = fieldService.findCustomerTrack(
+					departure.getDepartureId(), customerId);
 			List<Notification> notices =
 					noticeService.findDepartureNotifications(
 							departure.getDepartureId(), customerId, 20);
 			customerTrips.add(new CustomerTripRow(departure,
 					tour == null ? "Tour #" + departure.getTourId()
 							: tour.getTourName(),
-					stopCount, checkins, points, notices));
+					stops.size(), checkins,
+					buildMapJson(stops, checkins, track),
+					TourMapData.latestLabel(track), notices));
 		}
 		if (selectedCustomerDepartureId == null
 				|| customerTrips.stream().noneMatch(row ->
@@ -420,44 +512,6 @@ public class FieldController extends BaseController
 			selectedCustomerDepartureId = customerTrips.isEmpty() ? null
 					: customerTrips.get(0).getDeparture().getDepartureId();
 		}
-	}
-
-	/**
-	 * Chuyển tọa độ GPS thành các điểm nằm trong bản đồ SVG nội bộ.
-	 * @param locations Vị trí theo thứ tự thời gian
-	 * @return Điểm bản đồ chuẩn hóa
-	 */
-	public static List<TrackPoint> buildTrackPoints(
-			List<TripLocation> locations) {
-		List<TrackPoint> points = new ArrayList<TrackPoint>();
-		if (locations == null || locations.isEmpty()) {
-			return points;
-		}
-		double minLatitude = locations.stream()
-				.mapToDouble(location -> location.getLatitude().doubleValue())
-				.min().orElse(0);
-		double maxLatitude = locations.stream()
-				.mapToDouble(location -> location.getLatitude().doubleValue())
-				.max().orElse(0);
-		double minLongitude = locations.stream()
-				.mapToDouble(location -> location.getLongitude().doubleValue())
-				.min().orElse(0);
-		double maxLongitude = locations.stream()
-				.mapToDouble(location -> location.getLongitude().doubleValue())
-				.max().orElse(0);
-		for (int index = 0; index < locations.size(); index++) {
-			TripLocation location = locations.get(index);
-			double latitude = location.getLatitude().doubleValue();
-			double longitude = location.getLongitude().doubleValue();
-			double x = maxLongitude == minLongitude ? 50
-					: 8 + 84 * (longitude - minLongitude)
-							/ (maxLongitude - minLongitude);
-			double y = maxLatitude == minLatitude ? 50
-					: 92 - 84 * (latitude - minLatitude)
-							/ (maxLatitude - minLatitude);
-			points.add(new TrackPoint(index + 1, x, y, latitude, longitude));
-		}
-		return points;
 	}
 
 	/**
@@ -476,22 +530,6 @@ public class FieldController extends BaseController
 		} catch (NumberFormatException exception) {
 			throw new BusinessException("Tọa độ GPS không hợp lệ.");
 		}
-	}
-
-	/**
-	 * Ghép tọa độ SVG cho đường đi.
-	 * @param points Các điểm bản đồ
-	 * @return Chuỗi điểm SVG
-	 */
-	public static String polylinePoints(List<TrackPoint> points) {
-		StringBuilder value = new StringBuilder();
-		for (TrackPoint point : points) {
-			if (value.length() > 0) {
-				value.append(' ');
-			}
-			value.append(point.getX()).append(',').append(point.getY());
-		}
-		return value.toString();
 	}
 
 	/**
@@ -553,6 +591,10 @@ public class FieldController extends BaseController
 		if (IConstants.NOTICE_EMERGENCY.equals(type)) {
 			return "Khẩn cấp";
 		}
+		if (IConstants.NOTICE_CANCEL.equals(type)
+				|| IConstants.NOTICE_BOOKING_INFO.equals(type)) {
+			return "Đơn đặt tour";
+		}
 		if (IConstants.NOTICE_REVIEW_REMINDER.equals(type)) {
 			return "Đánh giá";
 		}
@@ -580,18 +622,12 @@ public class FieldController extends BaseController
 		return passengerRows;
 	}
 
-	/**
-	 * @return Các điểm GPS chuẩn hóa trên bản đồ
-	 */
-	public List<TrackPoint> getTrackPoints() {
-		return trackPoints;
+	public String getMapJson() {
+		return mapJson;
 	}
 
-	/**
-	 * @return Chuỗi tọa độ SVG cho chuyến hiện tại
-	 */
-	public String getTrackPolyline() {
-		return polylinePoints(trackPoints);
+	public String getLatestLocation() {
+		return latestLocation;
 	}
 
 	/**
@@ -611,6 +647,10 @@ public class FieldController extends BaseController
 	/**
 	 * @return Chuyến đang chọn trong màn hình theo dõi của khách
 	 */
+	public List<Notification> getTripNotices() {
+		return tripNotices;
+	}
+
 	public CustomerTripRow getSelectedCustomerTrip() {
 		for (CustomerTripRow row : customerTrips) {
 			if (Objects.equals(row.getDeparture().getDepartureId(),
@@ -848,65 +888,6 @@ public class FieldController extends BaseController
 	}
 
 	/**
-	 * Điểm chuẩn hóa để vẽ đường GPS trong SVG.
-	 */
-	public static final class TrackPoint implements Serializable {
-
-		private static final long serialVersionUID = 1L;
-		private final int sequence;
-		private final double x;
-		private final double y;
-		private final double latitude;
-		private final double longitude;
-
-		/**
-		 * Tạo điểm trên bản đồ.
-		 * @param sequence Thứ tự
-		 * @param x Tọa độ ngang
-		 * @param y Tọa độ dọc
-		 * @param latitude Vĩ độ thật
-		 * @param longitude Kinh độ thật
-		 */
-		public TrackPoint(int sequence, double x, double y,
-				double latitude, double longitude) {
-			this.sequence = sequence;
-			this.x = x;
-			this.y = y;
-			this.latitude = latitude;
-			this.longitude = longitude;
-		}
-
-		/**
-		 * @return Thứ tự điểm GPS
-		 */
-		public int getSequence() {
-			return sequence;
-		}
-
-		/**
-		 * @return Tọa độ ngang SVG
-		 */
-		public double getX() {
-			return x;
-		}
-
-		/**
-		 * @return Tọa độ dọc SVG
-		 */
-		public double getY() {
-			return y;
-		}
-
-		/**
-		 * @return Nhãn vĩ độ, kinh độ
-		 */
-		public String getCoordinateLabel() {
-			return String.format(java.util.Locale.ROOT, "%.5f, %.5f",
-					latitude, longitude);
-		}
-	}
-
-	/**
 	 * Một chuyến trên dashboard người tạo.
 	 */
 	public static final class DashboardRow implements Serializable {
@@ -916,24 +897,34 @@ public class FieldController extends BaseController
 		private final String tourName;
 		private final int stopCount;
 		private final List<StopCheckin> checkins;
-		private final List<TrackPoint> trackPoints;
+		private final String mapJson;
+		private final String latestLocation;
+		private final String nextStopName;
+		private final long overdueMinutes;
 
 		/**
 		 * Tạo dòng dashboard.
 		 * @param departure Chuyến
 		 * @param tourName Tên tour
 		 * @param stopCount Tổng điểm dừng
-		 * @param checkedCount Số điểm đã check-in
-		 * @param latestPoint Vị trí gần nhất
+		 * @param checkins Điểm đã check-in
+		 * @param mapJson Dữ liệu bản đồ
+		 * @param latestLocation Tọa độ mới nhất, null nếu chưa có
+		 * @param nextStopName Điểm dừng kế tiếp, null nếu đã đi hết
+		 * @param overdueMinutes Số phút quá giờ dự kiến mà chưa check-in
 		 */
 		public DashboardRow(Departure departure, String tourName,
 				int stopCount, List<StopCheckin> checkins,
-				List<TrackPoint> trackPoints) {
+				String mapJson, String latestLocation,
+				String nextStopName, long overdueMinutes) {
 			this.departure = departure;
 			this.tourName = tourName;
 			this.stopCount = stopCount;
 			this.checkins = List.copyOf(checkins);
-			this.trackPoints = List.copyOf(trackPoints);
+			this.mapJson = mapJson;
+			this.latestLocation = latestLocation;
+			this.nextStopName = nextStopName;
+			this.overdueMinutes = overdueMinutes;
 		}
 
 		/**
@@ -996,31 +987,32 @@ public class FieldController extends BaseController
 		/**
 		 * @return Vị trí GPS gần nhất
 		 */
-		public TrackPoint getLatestPoint() {
-			return trackPoints.isEmpty() ? null
-					: trackPoints.get(trackPoints.size() - 1);
-		}
-
 		/**
 		 * @return Các điểm trên bản đồ SVG
 		 */
-		public List<TrackPoint> getTrackPoints() {
-			return trackPoints;
+		public String getNextStopName() {
+			return nextStopName;
+		}
+
+		public long getOverdueMinutes() {
+			return overdueMinutes;
+		}
+
+		public boolean isOverdue() {
+			return overdueMinutes > IConstants.LATE_MINUTES;
+		}
+
+		public String getMapJson() {
+			return mapJson;
+		}
+
+		public String getLatestLocation() {
+			return latestLocation;
 		}
 
 		/**
 		 * @return Chuỗi tọa độ SVG cho đường đi
 		 */
-		public String getPolylinePoints() {
-			StringBuilder value = new StringBuilder();
-			for (TrackPoint point : trackPoints) {
-				if (value.length() > 0) {
-					value.append(' ');
-				}
-				value.append(point.getX()).append(',').append(point.getY());
-			}
-			return value.toString();
-		}
 	}
 
 	/**
@@ -1033,7 +1025,8 @@ public class FieldController extends BaseController
 		private final String tourName;
 		private final int stopCount;
 		private final List<StopCheckin> checkins;
-		private final List<TrackPoint> trackPoints;
+		private final String mapJson;
+		private final String latestLocation;
 		private final List<Notification> notices;
 
 		/**
@@ -1042,17 +1035,20 @@ public class FieldController extends BaseController
 		 * @param tourName Tên tour
 		 * @param stopCount Tổng điểm dừng
 		 * @param checkins Điểm đã check-in
-		 * @param trackPoints Dữ liệu đường đi
+		 * @param mapJson Dữ liệu bản đồ
+		 * @param latestLocation Tọa độ mới nhất, null nếu chưa có
 		 * @param notices Thông báo chuyến
 		 */
 		public CustomerTripRow(Departure departure, String tourName,
 				int stopCount, List<StopCheckin> checkins,
-				List<TrackPoint> trackPoints, List<Notification> notices) {
+				String mapJson, String latestLocation,
+				List<Notification> notices) {
 			this.departure = departure;
 			this.tourName = tourName;
 			this.stopCount = stopCount;
 			this.checkins = List.copyOf(checkins);
-			this.trackPoints = List.copyOf(trackPoints);
+			this.mapJson = mapJson;
+			this.latestLocation = latestLocation;
 			this.notices = List.copyOf(notices);
 		}
 
@@ -1103,24 +1099,17 @@ public class FieldController extends BaseController
 		/**
 		 * @return Đường GPS trong SVG
 		 */
-		public List<TrackPoint> getTrackPoints() {
-			return trackPoints;
+		public String getMapJson() {
+			return mapJson;
+		}
+
+		public String getLatestLocation() {
+			return latestLocation;
 		}
 
 		/**
 		 * @return Chuỗi tọa độ SVG
 		 */
-		public String getPolylinePoints() {
-			StringBuilder value = new StringBuilder();
-			for (TrackPoint point : trackPoints) {
-				if (value.length() > 0) {
-					value.append(' ');
-				}
-				value.append(point.getX()).append(',').append(point.getY());
-			}
-			return value.toString();
-		}
-
 		/**
 		 * @return Thông báo chuyến mới nhất
 		 */

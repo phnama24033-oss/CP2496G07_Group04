@@ -76,6 +76,9 @@ public class EventPlan implements Serializable {
 	@Column(name = "summaryNote")
 	private String summaryNote;
 
+	@Column(name = "customerPublishedAt")
+	private LocalDateTime customerPublishedAt;
+
 
 	// Constructors -------------------------------------------------
 
@@ -187,5 +190,13 @@ public class EventPlan implements Serializable {
 
 	public void setSummaryNote(String summaryNote) {
 		this.summaryNote = summaryNote;
+	}
+
+	public LocalDateTime getCustomerPublishedAt() {
+		return customerPublishedAt;
+	}
+
+	public void setCustomerPublishedAt(LocalDateTime customerPublishedAt) {
+		this.customerPublishedAt = customerPublishedAt;
 	}
 }

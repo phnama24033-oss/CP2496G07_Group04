@@ -185,7 +185,8 @@ public class DepartureController extends BaseController
 	 */
 	private void loadDepartureRows() {
 		departureRows = new ArrayList<DepartureRow>();
-		for (Tour tour : tourService.findToursOf(getCurrentUserId())) {
+		for (Tour tour : tourService.findToursForOperation(
+				getCurrentUserId())) {
 			for (Departure departure
 					: departureService.findDepartures(tour.getTourId())) {
 				BookingView.DepartureSummary summary =

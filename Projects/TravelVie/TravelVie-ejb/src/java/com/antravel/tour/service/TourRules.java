@@ -29,6 +29,7 @@ final class TourRules {
 	static final String MODULE_NAME = "TOUR";
 	static final int MIN_DURATION_DAYS = 1;
 	static final int MAX_REVIEW_NOTE_LENGTH = 255;
+	static final int REORDER_OFFSET = 100000;
 	static final BigDecimal MAX_REFUND_RATE = new BigDecimal("100");
 	static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 	static final List<String> PLACE_TYPES = Collections.unmodifiableList(
@@ -50,7 +51,16 @@ final class TourRules {
 	static final String ERROR_NOT_EDITABLE =
 			"Không tìm thấy tour có thể sửa của bạn.";
 	static final String ERROR_TOUR_NOT_EDITABLE =
-			"Chỉ được sửa tour ở trạng thái Nháp hoặc Bị từ chối.";
+			"Không thể sửa tour đang chờ duyệt, đang mở bán hoặc đã xóa. "
+			+ "Hãy tạm dừng tour trước khi sửa.";
+	static final String ERROR_TOUR_HAS_OPEN_DEPARTURE =
+			"Tour còn chuyến đang lên lịch hoặc đang chạy nên chưa thể sửa.";
+	static final String ERROR_STOP_HAS_HISTORY =
+			"Không thể xóa điểm dừng đã có lịch sử check-in hoặc điểm danh.";
+	static final String ERROR_NO_PENDING_ACTION =
+			"Tour không có yêu cầu tạm dừng hoặc xóa đang chờ duyệt.";
+	static final String ERROR_TOUR_NOT_RESUMABLE =
+			"Chỉ được mở bán lại tour đang tạm dừng.";
 	static final String ERROR_TOUR_NOT_SUBMITTABLE =
 			"Chỉ được gửi duyệt tour ở trạng thái Nháp hoặc Bị từ chối.";
 	static final String ERROR_PENDING_ACTION =

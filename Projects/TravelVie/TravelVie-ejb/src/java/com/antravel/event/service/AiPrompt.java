@@ -11,6 +11,12 @@
 //  Edit date	:	16/12/2026
 //  Content		:	Tích hợp AI Gemini hỗ trợ tổ chức sự kiện
 //  ChangedSign	:	@event
+
+//--------------------------- EDIT ---------------------------//
+//  Editor		:	Nhóm event
+//  Edit date	:	20/12/2026
+//  Content		:	Timeline có mức ưu tiên; rủi ro kèm phương án tổ chức
+//  ChangedSign	:	@event
 package com.antravel.event.service;
 
 import com.antravel.entity.EventCost;
@@ -49,8 +55,8 @@ public final class AiPrompt {
 
 	private static final String SCHEMA = "Mẫu JSON: {\"summary\":\"tóm tắt\","
 			+ "\"items\":[{\"title\":\"\",\"detail\":\"\",\"group\":\"\","
-			+ "\"partner\":\"\",\"priority\":3,\"amount\":0,"
-			+ "\"startOffsetMin\":0,\"durationMin\":60}],"
+			+ "\"partner\":\"\",\"assignee\":\"\",\"priority\":3,"
+			+ "\"amount\":0,\"startOffsetMin\":0,\"durationMin\":60}],"
 			+ "\"notes\":[\"lưu ý hoặc giả định\"]}. Chỉ điền trường mà "
 			+ "tác vụ yêu cầu, trường còn lại để rỗng hoặc bỏ qua. Tối đa "
 			+ "20 dòng trong items.";
@@ -74,10 +80,12 @@ public final class AiPrompt {
 		private List<EventTask> taskList = new ArrayList<EventTask>();
 		private Map<Integer, String> staffNameMap =
 				new HashMap<Integer, String>();
+		private Map<Integer, String> staffRoleMap =
+				new java.util.LinkedHashMap<Integer, String>();
 		private List<EventIncident> incidentList =
 				new ArrayList<EventIncident>();
 		private BigDecimal estimate = BigDecimal.ZERO;
-		private BigDecimal actualCost = BigDecimal.ZERO;
+		private BigDecimal committedCost = BigDecimal.ZERO;
 		private String userNote = "";
 
 		public void setEvent(EventPlan event) {
@@ -108,6 +116,24 @@ public final class AiPrompt {
 			this.staffNameMap = map;
 		}
 
+		/**
+		 * @param map Vai trò (tên tiếng Việt) của nhân sự đang hoạt động theo
+		 * mã người dùng; chỉ những người này được AI gợi ý phân công
+		 */
+		public void setStaffRoleMap(Map<Integer, String> map) {
+			this.staffRoleMap = map;
+		}
+
+		/** @return Tên nhân sự theo mã */
+		public Map<Integer, String> getStaffNameMap() {
+			return staffNameMap;
+		}
+
+		/** @return Vai trò của nhân sự đang hoạt động theo mã */
+		public Map<Integer, String> getStaffRoleMap() {
+			return staffRoleMap;
+		}
+
 		public void setIncidentList(List<EventIncident> incidentList) {
 			this.incidentList = incidentList;
 		}
@@ -116,8 +142,8 @@ public final class AiPrompt {
 			this.estimate = estimate;
 		}
 
-		public void setActualCost(BigDecimal actualCost) {
-			this.actualCost = actualCost;
+		public void setCommittedCost(BigDecimal committedCost) {
+			this.committedCost = committedCost;
 		}
 
 		public void setUserNote(String userNote) {
@@ -165,6 +191,9 @@ public final class AiPrompt {
 				&& feature != AiFeature.OPTIONS) {
 			appendTasks(text, context);
 		}
+		if (feature == AiFeature.TIMELINE || feature == AiFeature.CHECKLIST) {
+			appendStaff(text, context);
+		}
 		if (feature == AiFeature.RISK || feature == AiFeature.SUMMARY
 				|| feature == AiFeature.NOTICE) {
 			appendIncidents(text, context);
@@ -211,13 +240,30 @@ public final class AiPrompt {
 					+ "toán và so với ngân sách đã duyệt (nếu có); notes ghi "
 					+ "các giả định.";
 		case TIMELINE:
-			return "Lập timeline chương trình từ chuẩn bị đến dọn dẹp, "
-					+ "8-16 mốc sắp theo thời gian. startOffsetMin là số "
-					+ "phút so với giờ bắt đầu sự kiện (âm là trước khi bắt "
-					+ "đầu), nằm trong khoảng -1440 đến " + (minutes + 120)
-					+ "; durationMin từ 10 đến 480. group là một trong: Hậu "
-					+ "cần, Kỹ thuật, Chương trình, Đón tiếp, An ninh, Tài "
-					+ "chính, Khác. detail ghi nội dung và yêu cầu của mốc.";
+			return "Lập timeline thực tế để điều hành chạy sự kiện, 10-18 "
+					+ "mốc sắp theo thời gian, hợp với loại sự kiện, số khách "
+					+ "và địa điểm. Phải đủ các giai đoạn: chuẩn bị (chốt nhân "
+					+ "sự, kiểm tra địa điểm, vận chuyển và dựng sân khấu, âm "
+					+ "thanh ánh sáng, trang trí), tổng duyệt và kiểm tra thiết "
+					+ "bị trước giờ bắt đầu, đón khách, các phần chương trình "
+					+ "nối tiếp nhau trong giờ sự kiện, kết thúc, dọn dẹp và "
+					+ "bàn giao địa điểm. startOffsetMin là số phút so với giờ "
+					+ "bắt đầu sự kiện (âm là trước khi bắt đầu), trong khoảng "
+					+ "-1440 đến " + (minutes + 120) + ", là bội số của 15. "
+					+ "durationMin từ 15 đến 480, là bội số của 15 và sát thực "
+					+ "tế (dựng sân khấu 120-240 phút, tổng duyệt 60-90 phút, "
+					+ "đón khách 30-60 phút). Các phần chương trình trong giờ "
+					+ "sự kiện phải nối tiếp, không chồng lấn vô lý và nằm gọn "
+					+ "trong giờ sự kiện; chừa đệm 15-30 phút trước các khâu "
+					+ "quan trọng. Việc chuẩn bị nên rơi vào giờ làm việc "
+					+ "08:00-18:00 khi có thể. title ngắn gọn, bắt đầu bằng "
+					+ "động từ, tối đa 80 ký tự. group là một trong: Hậu cần, "
+					+ "Kỹ thuật, Chương trình, Đón tiếp, An ninh, Tài chính, "
+					+ "Khác. priority 1-5 (5 là gấp nhất). assignee là tên đúng "
+					+ "trong danh sách nhân sự, chọn theo vai trò và chia đều "
+					+ "khối lượng, để rỗng nếu không chắc. detail ghi cụ thể "
+					+ "cần làm gì và yêu cầu của mốc. Không lặp lại việc đã có "
+					+ "trong timeline.";
 		case QUOTE:
 			return "Phân tích báo giá đối tác theo từng hạng mục. Mỗi hạng "
 					+ "mục một dòng: title là hạng mục, partner là đối tác "
@@ -227,13 +273,17 @@ public final class AiPrompt {
 					+ "ghi chú, so với các báo giá khác). Bỏ qua báo giá đã "
 					+ "bị đối tác từ chối. notes nêu mức giá bất thường.";
 		case CHECKLIST:
-			return "Lập checklist 10-20 việc cần chuẩn bị trước sự kiện. "
-					+ "Mỗi dòng: title, group (Hậu cần, Kỹ thuật, Chương "
-					+ "trình, Đón tiếp, An ninh, Tài chính, Truyền thông, "
-					+ "Khác), priority 1-5 (5 là gấp nhất), startOffsetMin "
-					+ "là hạn hoàn thành tính bằng phút trước giờ bắt đầu "
-					+ "(số âm, ví dụ -4320 là trước 3 ngày), durationMin là "
-					+ "60.";
+			return "Lập checklist 10-20 việc cần chuẩn bị trước sự kiện, "
+					+ "sắp theo hạn. Mỗi dòng: title ngắn gọn bắt đầu bằng "
+					+ "động từ, group (Hậu cần, Kỹ thuật, Chương trình, Đón "
+					+ "tiếp, An ninh, Tài chính, Truyền thông, Khác), priority "
+					+ "1-5 (5 là gấp nhất), startOffsetMin là hạn hoàn thành "
+					+ "tính bằng phút trước giờ bắt đầu (số âm, bội số của 15, "
+					+ "ví dụ -4320 là trước 3 ngày; việc đặt dịch vụ, in ấn "
+					+ "cần làm sớm hơn việc kiểm tra), durationMin là 60, "
+					+ "assignee là tên đúng trong danh sách nhân sự theo vai "
+					+ "trò (rỗng nếu không chắc). Không lặp lại việc đã có "
+					+ "trong timeline.";
 		case CLASSIFY:
 			return "Phân loại từng công việc trong danh sách công việc. Giữ "
 					+ "nguyên title y hệt dữ liệu. group là một trong: Hậu "
@@ -250,7 +300,9 @@ public final class AiPrompt {
 			return "Nhận diện 5-10 rủi ro của sự kiện. title là rủi ro, "
 					+ "group là nhóm, priority là mức nghiêm trọng 1-5, "
 					+ "detail gồm tác động, biện pháp phòng ngừa và phương "
-					+ "án dự phòng. Cân nhắc cả các sự cố đã xảy ra.";
+					+ "án dự phòng. Cân nhắc cả các sự cố đã xảy ra. "
+					+ "summary nêu 2-3 phương án tổ chức (tiết kiệm, cân "
+					+ "bằng, an toàn) và phương án nên chọn.";
 		case OPTIONS:
 			return "Đề xuất 3 phương án tổ chức (tiết kiệm, cân bằng, cao "
 					+ "cấp). title là tên phương án, amount là tổng chi phí "
@@ -291,8 +343,8 @@ public final class AiPrompt {
 						: event.getBudgetLimit().toPlainString())
 				.append("\nDự toán hiện tại: ")
 				.append(context.estimate.toPlainString())
-				.append("\nChi phí thực tế (đối tác đã xác nhận): ")
-				.append(context.actualCost.toPlainString()).append("\n");
+				.append("\nChi phí cam kết (báo giá được xác nhận): ")
+				.append(context.committedCost.toPlainString()).append("\n");
 	}
 
 	private static void appendCosts(StringBuilder text, Context context) {
@@ -342,6 +394,24 @@ public final class AiPrompt {
 							: clean(context.staffNameMap.get(
 									task.getAssigneeId())))
 					.append("\n");
+		}
+	}
+
+	private static void appendStaff(StringBuilder text, Context context) {
+		int count = 0;
+
+		text.append("Nhân sự có thể phân công (chỉ dùng đúng tên này):\n");
+		if (context.staffRoleMap.isEmpty()) {
+			text.append("- (chưa có)\n");
+		}
+		for (Map.Entry<Integer, String> entry
+				: context.staffRoleMap.entrySet()) {
+			if (count++ >= MAX_LINES) {
+				break;
+			}
+			text.append("- ")
+					.append(clean(context.staffNameMap.get(entry.getKey())))
+					.append(" (").append(entry.getValue()).append(")\n");
 		}
 	}
 

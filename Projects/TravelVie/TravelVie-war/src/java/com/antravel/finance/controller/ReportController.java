@@ -16,6 +16,7 @@ package com.antravel.finance.controller;
 import com.antravel.common.BaseController;
 import com.antravel.common.BusinessException;
 import com.antravel.common.IConstants;
+import com.antravel.common.LookupService;
 import com.antravel.entity.DmCategory;
 import com.antravel.entity.Tour;
 import com.antravel.finance.service.ReportService;
@@ -50,6 +51,8 @@ public class ReportController extends BaseController
 
 	@EJB
 	private ReportService reportService;
+	@EJB
+	private LookupService lookupService;
 	private LocalDate fromDate;
 	private LocalDate toDate;
 	private Integer tourId;
@@ -269,11 +272,9 @@ public class ReportController extends BaseController
 	}
 
 	public List<Tour> getMyTourOptions() {
-		if (!IConstants.ROLE_TOUR_CREATOR.equals(getCurrentRole())) {
-			return java.util.List.of();
-		}
-		return reportService.findToursByCreator(getCurrentUserId());
-	}
+	 if (!IConstants.ROLE_TOUR_CREATOR.equals(getCurrentRole())) {
+		return java.util.List.of();	 }
+	 return lookupService.findToursByCreator(getCurrentUserId());	}
 
 	public void loadFinance() {
 		if (!canView()) {
@@ -353,10 +354,10 @@ public class ReportController extends BaseController
 	 }
 	}
 	public List<Tour> getTourOptions() {
-		return reportService.findTourOptions();
+		return lookupService.findAllTours();
 	}
 	public List<DmCategory> getCategoryOptions() {
-		return reportService.findCategoryOptions();
+		return lookupService.findVisibleCategories();
 	}
 	public void exportCsv(String reportType) {
 		try {

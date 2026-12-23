@@ -11,7 +11,7 @@
 			closeOnEscape="true" styleClass="ev-dialog"
 			header="#{eventController.updateEvent.eventId == null
 					? 'Tạo sự kiện mới' : 'Sửa thông tin sự kiện'}">
-		<p:ajax event="close" listener="#{eventController.actionCancelEdit}"
+		<p:ajax event="close" listener="#{eventController.actionCancelDialog}"
 				process="@this"/>
 		<div class="ev-dialog-body ev-form">
 			<p:messages id="eventDialogAlerts" closable="true"
@@ -70,12 +70,13 @@
 			<div class="ev-dialog-actions">
 				<p:commandButton value="Hủy" icon="pi pi-times"
 						styleClass="ui-button-flat"
-						action="#{eventController.actionCancelEdit}"
+						action="#{eventController.actionCancelDialog}"
 						process="@this" update="@form" immediate="true"
 						oncomplete="PF('eventDialog').hide()"/>
 				<p:commandButton value="Lưu" icon="pi pi-check"
 						action="#{eventController.actionSaveEvent}"
-						process="@form" update="@form"/>
+						process="@this eventDialog" update="@form"
+						oncomplete="if (args.validationFailed) PF('eventDialog').show()"/>
 			</div>
 		</div>
 	</p:dialog>

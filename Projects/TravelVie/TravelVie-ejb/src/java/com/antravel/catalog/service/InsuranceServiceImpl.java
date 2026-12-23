@@ -214,9 +214,6 @@ public class InsuranceServiceImpl extends AbstractCatalogImpl<DmInsurance>
 				.setScale(0, RoundingMode.HALF_UP));
 	 insurance.setPayoutRate(insurance.getPayoutRate()
 				.setScale(0, RoundingMode.HALF_UP));
-	 insurance.setFeePerDay(insurance.getFeeType() == null
-				|| !"PER_DAY".equals(insurance.getFeeType())
-				? BigDecimal.ZERO : insurance.getFeeAmount());
 	 DmInsurance old = insurance.getInsuranceId() == null ? null
 				: em.find(DmInsurance.class,
 						insurance.getInsuranceId());
@@ -285,7 +282,6 @@ public class InsuranceServiceImpl extends AbstractCatalogImpl<DmInsurance>
 		clone.setPartnerId(source.getPartnerId());
 		clone.setPlanName(source.getPlanName() + " - Sao chép");
 		clone.setBenefits(source.getBenefits());
-		clone.setFeePerDay(source.getFeePerDay());
 		clone.setFeeType(source.getFeeType());
 		clone.setFeeAmount(source.getFeeAmount());
 		clone.setPayoutRate(source.getPayoutRate());

@@ -1467,6 +1467,341 @@
 	padding: 16px 24px;
 }
 
+.catalog-toolbar {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-bottom: 16px;
+}
+
+.insurance-page {
+	--catalog-primary: #087c86;
+	--catalog-primary-dark: #075e67;
+	--catalog-primary-soft: #edf7f7;
+	--catalog-border: #dfe8e8;
+	--catalog-text: #17383d;
+	--catalog-muted: #71858a;
+}
+
+.insurance-page .booking-heading {
+	align-items: center;
+	margin-bottom: 20px;
+	padding-bottom: 18px;
+	border-bottom: 1px solid #e8eeee;
+}
+
+.insurance-page .booking-eyebrow {
+	margin-bottom: 6px;
+	color: #66868a;
+	font-size: .7rem;
+}
+
+.insurance-page .booking-heading h1 {
+	color: var(--catalog-text);
+	font-size: 1.65rem;
+}
+
+.insurance-page .history-filter-card {
+	margin-bottom: 18px;
+	padding: 20px;
+	border-color: var(--catalog-border);
+	border-radius: 14px;
+	box-shadow: 0 6px 20px rgba(27, 62, 67, .055);
+}
+
+.insurance-page .catalog-filter-heading {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	margin: -4px 0 14px;
+	padding-bottom: 12px;
+	border-bottom: 1px solid #edf2f2;
+}
+
+.insurance-page .catalog-filter-heading > div {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	color: #31565a;
+	font-size: .88rem;
+	font-weight: 800;
+}
+
+.insurance-page .catalog-filter-heading i {
+	display: inline-grid;
+	width: 28px;
+	height: 28px;
+	place-items: center;
+	border-radius: 8px;
+	background: #edf7f7;
+	color: var(--catalog-primary);
+	font-size: .8rem;
+}
+
+.insurance-page .catalog-filter-heading small {
+	color: #84979a;
+	font-size: .72rem;
+}
+
+.insurance-page .post-check-filter-grid {
+	gap: 14px;
+}
+
+.insurance-page .booking-field {
+	gap: 7px;
+}
+
+.insurance-page .booking-field label {
+	color: #4c666a;
+	font-size: .78rem;
+	font-weight: 750;
+}
+
+.insurance-page .booking-field .ui-inputfield,
+.insurance-page .booking-field .ui-selectonemenu,
+.insurance-page .booking-field .ui-selectonemenu-label {
+	min-height: 42px;
+	border-color: #d5e1e2;
+	border-radius: 8px;
+	background: #fff;
+}
+
+.insurance-page .booking-field .ui-selectonemenu {
+	width: 100%;
+}
+
+.insurance-page .booking-field .ui-selectonemenu-label {
+	display: flex;
+	align-items: center;
+	padding: 10px 34px 10px 12px;
+}
+
+.insurance-page .booking-field .ui-selectonemenu-trigger {
+	width: 34px;
+	height: 42px;
+	border: 0;
+}
+
+.insurance-page .booking-field .ui-inputfield:focus,
+.insurance-page .booking-field .ui-selectonemenu.ui-state-focus {
+	border-color: #72aaa8;
+	box-shadow: 0 0 0 3px rgba(8, 124, 134, .09);
+}
+
+.insurance-page .ui-selectbooleancheckbox {
+	margin-top: 14px;
+}
+
+.insurance-page .ui-selectbooleancheckbox label {
+	color: #5d7276;
+	font-size: .82rem;
+}
+
+.catalog-setup-note {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 40px;
+	padding: 9px 12px;
+	border: 1px solid #eed6ad;
+	border-radius: 10px;
+	background: #fffaf2;
+	color: #76592a;
+	font-size: .84rem;
+}
+
+.catalog-setup-note i {
+	color: var(--booking-warning);
+}
+
+.partner-edit-panel {
+	margin: 16px 0;
+}
+
+.partner-edit-panel .ui-panelgrid {
+	width: 100%;
+	margin-bottom: 12px;
+	padding: 16px;
+	border: 1px solid var(--booking-border);
+	border-radius: var(--booking-radius);
+	background: #fff;
+	box-shadow: var(--booking-shadow);
+}
+
+.partner-edit-panel .ui-panelgrid td {
+	padding: 10px;
+}
+
+.catalog-setup-note a {
+	margin-left: 4px;
+	color: var(--booking-primary-dark);
+	font-weight: 800;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.insurance-page .catalog-toolbar {
+	margin-bottom: 0;
+}
+
+.insurance-page .catalog-toolbar .ui-button {
+	min-height: 40px;
+	border-radius: 8px;
+}
+
+.insurance-page .catalog-toolbar .ui-button:not(.ui-state-disabled) {
+	border: 1px solid var(--catalog-primary);
+	background: var(--catalog-primary);
+	box-shadow: 0 5px 12px rgba(8, 124, 134, .16);
+}
+
+.insurance-page .catalog-toolbar .ui-button.ui-state-disabled {
+	border: 1px solid #b7caca;
+	background: #dfe8e8;
+	color: #7f9698;
+	opacity: 1;
+}
+
+.insurance-page .ui-datatable {
+	border: 1px solid var(--catalog-border);
+	border-radius: 14px;
+	overflow: hidden;
+	background: #fff;
+	box-shadow: 0 8px 24px rgba(27, 62, 67, .06);
+}
+
+.insurance-page .ui-datatable .ui-datatable-tablewrapper {
+	overflow-x: auto;
+}
+
+.insurance-page .ui-datatable table {
+	min-width: 900px;
+	border-collapse: separate;
+	border-spacing: 0;
+}
+
+.insurance-page .ui-datatable .ui-datatable-thead > tr > th {
+	padding: 13px 12px;
+	border-width: 0 0 1px 0;
+	border-color: #dfe8e8;
+	background: #f7f9f9;
+	color: #50686c;
+	font-size: .73rem;
+	font-weight: 800;
+	letter-spacing: .02em;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.insurance-page .ui-datatable .ui-datatable-data > tr {
+	transition: background .15s ease;
+}
+
+.insurance-page .ui-datatable .ui-datatable-data > tr.ui-widget-content:hover {
+	background: #f8fbfb;
+}
+
+.insurance-page .ui-datatable .ui-datatable-data > tr > td {
+	height: 58px;
+	padding: 12px;
+	border-width: 0 0 1px 0;
+	border-color: #edf2f2;
+	color: #3f5559;
+	font-size: .84rem;
+}
+
+.insurance-page .ui-datatable .ui-datatable-empty-message {
+	height: 132px;
+	color: #71858a;
+	font-size: .88rem;
+	text-align: center;
+}
+
+.insurance-page .ui-datatable .ui-datatable-empty-message::before {
+	display: block;
+	width: 42px;
+	height: 42px;
+	margin: 0 auto 9px;
+	border-radius: 50%;
+	background: #eef5f5;
+	color: #86a3a5;
+	content: "\e933";
+	font-family: "primeicons";
+	font-size: 18px;
+	line-height: 42px;
+}
+
+.insurance-page .ui-paginator {
+	padding: 10px 12px;
+	border: 0;
+	background: #fff;
+}
+
+.insurance-page .ui-paginator .ui-paginator-pages .ui-paginator-page {
+	min-width: 32px;
+	height: 32px;
+	border: 0;
+	border-radius: 8px;
+}
+
+.insurance-page .ui-paginator .ui-paginator-pages .ui-state-active {
+	background: var(--catalog-primary);
+	color: #fff;
+}
+.booking-page .ui-datatable {
+	border: 1px solid var(--booking-border);
+	border-radius: var(--booking-radius);
+	overflow: hidden;
+	background: #fff;
+	box-shadow: var(--booking-shadow);
+}
+
+.booking-page .ui-datatable .ui-datatable-header,
+.booking-page .ui-datatable .ui-datatable-footer {
+	border: 0;
+}
+
+.booking-page .ui-datatable .ui-datatable-thead > tr > th {
+	padding: 14px 10px;
+	border-color: var(--booking-border);
+	background: #f6f9f9;
+	color: var(--booking-ink);
+	font-size: .78rem;
+	white-space: normal;
+	vertical-align: middle;
+}
+
+.booking-page .ui-datatable .ui-datatable-data > tr > td {
+	padding: 12px 10px;
+	border-color: #edf2f2;
+	color: #3f5559;
+	font-size: .86rem;
+	vertical-align: middle;
+}
+
+.booking-page .ui-datatable .ui-datatable-empty-message {
+	padding: 32px 16px;
+	color: var(--booking-muted);
+	text-align: center;
+}
+
+.booking-page .ui-paginator {
+	border: 0;
+	background: #fff;
+}
+
+@media (max-width: 600px) {
+	.catalog-toolbar {
+		align-items: stretch;
+		flex-direction: column;
+	}
+
+	.catalog-setup-note {
+		align-items: flex-start;
+	}
+}
+
 .history-filter-grid {
 	display: grid;
 	grid-template-columns: 180px 180px 180px minmax(220px, 1fr) auto;

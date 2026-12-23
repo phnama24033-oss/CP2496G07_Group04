@@ -97,7 +97,7 @@ public class BookingServiceImpl extends AbstractService
 	// Methods ---------------------------------------------------
 
 	/**
-	 * Kiểm tra đơn còn hiệu lực thông qua các chuyến thuộc tour.
+	 * Kiểm tra đơn còn hiệu lực trên các chuyến chưa kết thúc của tour.
 	 * @param tourId Mã tour
 	 * @return true nếu có đơn HOLDING, PENDING hoặc CONFIRMED
 	 */
@@ -108,8 +108,12 @@ public class BookingServiceImpl extends AbstractService
 				"SELECT COUNT(b) FROM Booking b, Departure d "
 				+ "WHERE b.departureId = d.departureId "
 				+ "AND d.tourId = :tourId "
+				+ "AND d.status IN :openStatuses "
 				+ "AND b.status IN :activeStatuses", Long.class)
 				.setParameter("tourId", tourId)
+				.setParameter("openStatuses", Arrays.asList(
+						IConstants.DEPARTURE_SCHEDULED,
+						IConstants.DEPARTURE_RUNNING))
 				.setParameter("activeStatuses", Arrays.asList(
 						IConstants.BOOKING_HOLDING,
 						IConstants.BOOKING_PENDING,

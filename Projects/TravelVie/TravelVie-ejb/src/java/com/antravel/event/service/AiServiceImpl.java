@@ -11,6 +11,13 @@
 //  Edit date	:	16/12/2026
 //  Content		:	Cài đặt AI Gemini: dự toán, timeline, báo giá, checklist...
 //  ChangedSign	:	@event
+
+//--------------------------- EDIT ---------------------------//
+//  Editor		:	Nhóm event
+//  Edit date	:	20/12/2026
+//  Content		:	Việc tạo từ timeline, checklist tự gắn nhóm vào tên việc
+//				(thay cho tác vụ phân loại riêng)
+//  ChangedSign	:	@event
 package com.antravel.event.service;
 
 import com.antravel.account.service.AccountService;
@@ -144,7 +151,7 @@ public class AiServiceImpl extends AbstractService
 		reply = gateway.generate(AiConfig.getModelList(feature),
 				AiPrompt.systemText(), prompt, true);
 		result = AiParser.normalize(reply.getText(), feature,
-				plan.getStartAt(), plan.getEndAt());
+				plan.getStartAt(), plan.getEndAt(), assigneeIdMap(context));
 		suggestion.setUserId(userId);
 		suggestion.setEventId(eventId);
 		suggestion.setTaskType(feature.getTaskType());
@@ -157,18 +164,34 @@ public class AiServiceImpl extends AbstractService
 
 	@Override
 	public int acceptSuggestion(Integer suggestionId, Integer userId) {
+		return acceptSuggestion(suggestionId, userId, null);
+	}
+
+	@Override
+	public int acceptSuggestion(Integer suggestionId, Integer userId,
+			AiResult edited) {
 		AiSuggestion suggestion = requireSuggestion(suggestionId);
 		EventPlan plan = suggestion.getEventId() == null ? null
 				: eventService.findEvent(suggestion.getEventId());
 		AiResult result = null;
+		AiFeature feature = null;
 		int applied = 0;
 
 		check(IConstants.AI_DRAFT.equals(suggestion.getStatus()),
 				"Đề xuất này đã được xử lý.");
 		requireUser(userId, plan, true);
 		result = AiParser.fromJson(suggestion.getResponse());
-		applied = applyResult(AiFeature.fromCode(result.getFeatureCode()),
-				plan, result);
+		feature = AiFeature.fromCode(result.getFeatureCode());
+		if (edited != null) {
+			// Lưu đúng bản người dùng đã chấp nhận, không phải bản gốc của AI
+			result = AiParser.sanitize(edited, feature,
+					plan == null ? null : plan.getStartAt(),
+					plan == null ? null : plan.getEndAt());
+			result.setFeatureCode(AiParser.fromJson(suggestion.getResponse())
+					.getFeatureCode());
+			suggestion.setResponse(AiParser.toJson(result));
+		}
+		applied = applyResult(feature, plan, result, userId);
 		suggestion.setStatus(IConstants.AI_ACCEPTED);
 		return applied;
 	}
@@ -291,6 +314,45 @@ public class AiServiceImpl extends AbstractService
 		}
 	}
 
+	private String roleLabel(String role) {
+		if (IConstants.ROLE_GUIDE.equals(role)) {
+			return "hướng dẫn viên";
+		}
+		if (IConstants.ROLE_ACCOUNTANT.equals(role)) {
+			return "kế toán";
+		}
+		return "điều hành";
+	}
+
+	/**
+	 * Mã người dùng theo tên viết thường để đổi tên AI chọn thành người phụ
+	 * trách. Tên trùng nhau thì bỏ qua để không phân công nhầm người.
+	 * @author Project Team
+	 * @param context Dữ liệu sự kiện đã nạp
+	 * @return Bản đồ tên viết thường sang mã người dùng
+	 */
+	private Map<String, Integer> assigneeIdMap(AiPrompt.Context context) {
+		Map<String, Integer> idMap = new HashMap<String, Integer>();
+		Set<String> duplicateSet = new HashSet<String>();
+
+		for (Integer userId : context.getStaffRoleMap().keySet()) {
+			String name = context.getStaffNameMap().get(userId);
+			String key = name == null ? "" : name.trim().toLowerCase();
+
+			if (key.isEmpty()) {
+				continue;
+			}
+			if (idMap.containsKey(key)) {
+				duplicateSet.add(key);
+			}
+			idMap.put(key, userId);
+		}
+		for (String key : duplicateSet) {
+			idMap.remove(key);
+		}
+		return idMap;
+	}
+
 	private boolean isRejected(EventCost cost) {
 		return cost.getNote() != null
 				&& cost.getNote().startsWith(EventCostService.PARTNER_REJECTED);
@@ -301,6 +363,8 @@ public class AiServiceImpl extends AbstractService
 		DmPlace place = null;
 		Map<Integer, String> partnerMap = new HashMap<Integer, String>();
 		Map<Integer, String> staffMap = new HashMap<Integer, String>();
+		Map<Integer, String> roleMap =
+				new java.util.LinkedHashMap<Integer, String>();
 
 		context.setEvent(plan);
 		context.setUserNote(note);
@@ -318,18 +382,22 @@ public class AiServiceImpl extends AbstractService
 				IConstants.ROLE_GUIDE, IConstants.ROLE_ACCOUNTANT}) {
 			for (UserAccount user : accountService.findUsers(role)) {
 				staffMap.put(user.getUserId(), user.getFullName());
+				if (IConstants.USER_ACTIVE.equals(user.getStatus())) {
+					roleMap.put(user.getUserId(), roleLabel(role));
+				}
 			}
 		}
 		context.setPartnerNameMap(partnerMap);
 		context.setStaffNameMap(staffMap);
+		context.setStaffRoleMap(roleMap);
 		context.setCostList(eventCostService.findCosts(plan.getEventId()));
 		context.setTaskList(eventTaskService.findTasks(plan.getEventId()));
 		context.setIncidentList(incidentService
 				.findIncidents(plan.getEventId()));
 		context.setEstimate(eventCostService
 				.estimateBudget(plan.getEventId()));
-		context.setActualCost(eventCostService
-				.actualCost(plan.getEventId()));
+		context.setCommittedCost(eventCostService
+				.committedCost(plan.getEventId()));
 		return context;
 	}
 
@@ -342,20 +410,21 @@ public class AiServiceImpl extends AbstractService
 	 * @return Số công việc tạo mới hoặc cập nhật
 	 */
 	private int applyResult(AiFeature feature, EventPlan plan,
-			AiResult result) {
+			AiResult result, Integer userId) {
 		if (feature == null || plan == null) {
 			return 0;
 		}
 		if (feature.isTaskProducer()) {
-			return createTasks(plan, result);
+			return createTasks(plan, result, userId);
 		}
 		if (feature == AiFeature.CLASSIFY) {
-			return classifyTasks(plan, result);
+			return classifyTasks(plan, result, userId);
 		}
 		return 0;
 	}
 
-	private int createTasks(EventPlan plan, AiResult result) {
+	private int createTasks(EventPlan plan, AiResult result,
+			Integer userId) {
 		Set<String> titleSet = new HashSet<String>();
 		int created = 0;
 
@@ -365,27 +434,61 @@ public class AiServiceImpl extends AbstractService
 				"Chỉ chuyển thành công việc sau khi kế hoạch được duyệt. "
 				+ "Bây giờ bạn vẫn xem được gợi ý để tham khảo.");
 		for (EventTask task : eventTaskService.findTasks(plan.getEventId())) {
-			titleSet.add(task.getTitle().trim().toLowerCase());
+			titleSet.add(plainTitle(task.getTitle()));
 		}
 		for (AiItem item : result.getItemList()) {
 			EventTask task = new EventTask();
 
 			if (item.getStartAt() == null || item.getEndAt() == null
-					|| !titleSet.add(item.getTitle().toLowerCase())) {
+					|| !titleSet.add(plainTitle(item.getTitle()))) {
 				continue;
 			}
 			task.setEventId(plan.getEventId());
-			task.setTitle(item.getTitle());
+			task.setTitle(groupedTitle(item));
 			task.setStartAt(item.getStartAt());
 			task.setEndAt(item.getEndAt());
-			eventTaskService.addTask(task);
+			task.setAssigneeId(item.getAssigneeId());
+			eventTaskService.addTask(task, userId);
 			created++;
 		}
 		check(created > 0, "Các việc này đã có trong timeline.");
 		return created;
 	}
 
-	private int classifyTasks(EventPlan plan, AiResult result) {
+	/**
+	 * Bỏ tiền tố nhóm "[Nhóm] " và chuẩn hóa để so sánh trùng tên.
+	 *
+	 * @param title tên công việc
+	 * @return tên rút gọn, chữ thường
+	 */
+	private String plainTitle(String title) {
+		String text = title == null ? "" : title.trim();
+		int close = text.indexOf("] ");
+
+		if (text.startsWith("[") && close > 0) {
+			text = text.substring(close + 2);
+		}
+		return text.trim().toLowerCase();
+	}
+
+	/**
+	 * Ghép nhóm vào tên việc để timeline hiển thị theo nhóm.
+	 *
+	 * @param item dòng gợi ý của AI
+	 * @return tên việc dạng "[Nhóm] tên", tối đa 200 ký tự
+	 */
+	private String groupedTitle(AiItem item) {
+		String title = item.getTitle();
+
+		if (!item.getGroupName().isEmpty() && !title.startsWith("[")) {
+			title = "[" + item.getGroupName() + "] " + title;
+		}
+		return title.length() > MAX_TASK_TITLE
+				? title.substring(0, MAX_TASK_TITLE) : title;
+	}
+
+	private int classifyTasks(EventPlan plan, AiResult result,
+			Integer userId) {
 		Map<String, String> groupMap = new HashMap<String, String>();
 		int changed = 0;
 
@@ -412,7 +515,7 @@ public class AiServiceImpl extends AbstractService
 			update.setStartAt(task.getStartAt());
 			update.setEndAt(task.getEndAt());
 			update.setAssigneeId(task.getAssigneeId());
-			eventTaskService.addTask(update);
+			eventTaskService.addTask(update, userId);
 			changed++;
 		}
 		check(changed > 0, "Không có công việc nào cần gắn nhóm thêm.");

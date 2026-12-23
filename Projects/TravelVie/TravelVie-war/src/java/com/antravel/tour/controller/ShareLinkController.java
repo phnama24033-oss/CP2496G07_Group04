@@ -71,8 +71,8 @@ public class ShareLinkController extends BaseController
 	private List<ShareLink> links = new ArrayList<ShareLink>();
 	private List<PublicStopRow> publicStops =
 			new ArrayList<PublicStopRow>();
-	private List<FieldController.TrackPoint> publicTrackPoints =
-			new ArrayList<FieldController.TrackPoint>();
+	private String publicMapJson;
+	private String publicLatestLocation;
 	private List<Notification> publicNotices =
 			new ArrayList<Notification>();
 	private Integer selectedDepartureId;
@@ -215,15 +215,18 @@ public class ShareLinkController extends BaseController
 			checkins.put(checkin.getStopId(), checkin);
 		}
 		publicStops = new ArrayList<PublicStopRow>();
+		TourMapData map = new TourMapData();
 		for (TourStop stop : tourService.findStops(publicDeparture.getTourId())) {
 			DmPlace place = placeService.find(stop.getPlaceId());
+			map.addStop(stop, place, checkins.get(stop.getStopId()));
 			publicStops.add(new PublicStopRow(stop,
 					place == null ? "Địa điểm #" + stop.getPlaceId()
 							: place.getPlaceName(),
 					checkins.get(stop.getStopId())));
 		}
-		publicTrackPoints = FieldController.buildTrackPoints(
-				shareLinkService.findTrackByCode(secretCode));
+		List<TripLocation> track = shareLinkService.findTrackByCode(secretCode);
+		publicMapJson = map.toJson(track);
+		publicLatestLocation = TourMapData.latestLabel(track);
 		publicNotices = shareLinkService.findNotificationsByCode(secretCode);
 	}
 
@@ -234,7 +237,8 @@ public class ShareLinkController extends BaseController
 		publicDeparture = null;
 		publicTour = null;
 		publicStops = new ArrayList<PublicStopRow>();
-		publicTrackPoints = new ArrayList<FieldController.TrackPoint>();
+		publicMapJson = null;
+		publicLatestLocation = null;
 		publicNotices = new ArrayList<Notification>();
 	}
 
@@ -415,18 +419,12 @@ public class ShareLinkController extends BaseController
 		return publicStops;
 	}
 
-	/**
-	 * @return Đường GPS công khai
-	 */
-	public List<FieldController.TrackPoint> getPublicTrackPoints() {
-		return publicTrackPoints;
+	public String getPublicMapJson() {
+		return publicMapJson;
 	}
 
-	/**
-	 * @return Chuỗi tọa độ đường GPS SVG
-	 */
-	public String getPublicPolyline() {
-		return FieldController.polylinePoints(publicTrackPoints);
+	public String getPublicLatestLocation() {
+		return publicLatestLocation;
 	}
 
 	/**

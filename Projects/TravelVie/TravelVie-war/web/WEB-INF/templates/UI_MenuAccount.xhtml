@@ -4,8 +4,9 @@
 	xmlns:f="jakarta.faces.core"
 	xmlns:ui="jakarta.faces.facelets"
 	xmlns:p="http://primefaces.org/ui">
-	<p:submenu label="#{roleBean.loggedIn ? roleBean.fullName : 'Tài khoản'}"
-			icon="pi pi-user">
+	<p:submenu label="Tài khoản"
+			icon="pi pi-user"
+			expanded="#{request.requestURI.contains('/AC_')}">
 		<p:menuitem value="Vai trò: #{roleBean.roleLabel}" disabled="true"
 				rendered="#{roleBean.loggedIn}"/>
 		<p:menuitem value="Thông tin cá nhân" outcome="/AC_Profile"

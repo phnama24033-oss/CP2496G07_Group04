@@ -6,32 +6,46 @@
 	xmlns:p="http://primefaces.org/ui">
 	<ui:define name="title">Trang hướng dẫn viên</ui:define>
 	<ui:define name="content">
-		<div class="home-hero">
-			<h2>Xin chào, <h:outputText value="#{roleBean.fullName}"/></h2>
-			<p>Xem chuyến được phân công, điểm danh khách, check-in và xử lý SOS.</p>
-			<span class="home-role">Hướng dẫn viên</span>
+		<ui:include src="/UI_HM_Hero.xhtml">
+			<ui:param name="roleLabel" value="Hướng dẫn viên"/>
+			<ui:param name="text" value="Xem chuyến được phân công, công việc sự kiện, điểm danh khách và xử lý SOS."/>
+		</ui:include>
+		<div class="hm-section-head">
+			<div>
+				<span>YOUR WORKSPACE</span>
+				<h2>Không gian hướng dẫn viên</h2>
+			</div>
+			<p>Theo dõi lịch trình, nhiệm vụ và hỗ trợ hành khách.</p>
 		</div>
-		<div class="home-grid">
-			<div class="home-card">
-				<h3>Chuyến được phân công</h3>
-				<p>Lịch trình và đoàn khách của bạn.</p>
-				<span class="soon">Đang phát triển</span>
-			</div>
-			<div class="home-card">
-				<h3>Điểm danh &amp; check-in</h3>
-				<p>Điểm danh khách tại từng điểm dừng.</p>
-				<span class="soon">Đang phát triển</span>
-			</div>
-			<div class="home-card">
-				<h3>SOS &amp; thông báo</h3>
-				<p>Nhận cảnh báo và gửi thông báo cho đoàn.</p>
-				<span class="soon">Đang phát triển</span>
-			</div>
-			<div class="home-card">
-				<h3>Sự cố</h3>
-				<p>Báo cáo sự cố trong chuyến.</p>
-				<span class="soon">Đang phát triển</span>
-			</div>
+		<div class="hm-grid">
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-calendar-clock"/>
+				<ui:param name="tone" value="green"/>
+				<ui:param name="title" value="Công việc sự kiện"/>
+				<ui:param name="text" value="Việc được giao, cập nhật tiến độ, báo sự cố."/>
+				<ui:param name="outcome" value="/EV_DSEvent"/>
+			</ui:include>
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-map"/>
+				<ui:param name="tone" value="blue"/>
+				<ui:param name="title" value="Chuyến được phân công"/>
+				<ui:param name="text" value="Lịch trình và đoàn khách của bạn."/>
+				<ui:param name="outcome" value="/TR_LichCaNhan"/>
+			</ui:include>
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-check-square"/>
+				<ui:param name="tone" value="teal"/>
+				<ui:param name="title" value="Điểm danh và check-in"/>
+				<ui:param name="text" value="Điểm danh khách tại từng điểm dừng."/>
+				<ui:param name="outcome" value="/TR_ThucHienTour"/>
+			</ui:include>
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-bell"/>
+				<ui:param name="tone" value="red"/>
+				<ui:param name="title" value="SOS và thông báo"/>
+				<ui:param name="text" value="Nhận cảnh báo và gửi thông báo cho đoàn."/>
+				<ui:param name="outcome" value=""/>
+			</ui:include>
 		</div>
 	</ui:define>
 </ui:composition>

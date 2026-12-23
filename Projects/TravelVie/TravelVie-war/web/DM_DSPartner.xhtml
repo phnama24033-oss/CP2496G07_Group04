@@ -5,38 +5,51 @@
                 xmlns:ui="jakarta.faces.facelets"
                 xmlns:p="http://primefaces.org/ui">
     <ui:define name="title">Danh mục đối tác</ui:define>
+    <ui:define name="head">
+        <h:outputStylesheet name="css/booking.css"/>
+    </ui:define>
     <ui:define name="content">
-        <h:form id="partnerForm">
-            <p:growl id="alerts" showDetail="true" life="3000"/>
+        <main class="booking-page">
+            <header class="booking-heading">
+                 <div>
+                     <p class="booking-eyebrow">DANH MỤC</p>
+                     <h1>Đối tác dịch vụ</h1>
+                 </div>
+            </header>
+            <h:form id="partnerForm">
+                 <p:growl id="alerts" showDetail="true" life="3000"/>
 
-            <div style="margin-bottom: 12px; display: flex; align-items: center; gap: 16px;">
-                <p:selectBooleanCheckbox value="#{partnerController.showHidden}"
-                                         itemLabel="Hiện cả đối tác đã ẩn"
-                                         rendered="#{roleBean.hasRole('ADMIN')}">
-                    <p:ajax listener="#{partnerController.loadPartnerList}"
-                            process="@this"
-                            update=":partnerForm:partnerTable"/>
-                </p:selectBooleanCheckbox>
+                 <section class="booking-card history-filter-card">
+                     <div class="catalog-toolbar">
+                         <p:selectBooleanCheckbox value="#{partnerController.showHidden}"
+                                                  itemLabel="Hiện cả đối tác đã ẩn"
+                                                  rendered="#{roleBean.hasRole('ADMIN')}">
+                             <p:ajax listener="#{partnerController.loadPartnerList}"
+                                     process="@this"
+                                     update=":partnerForm:partnerTable"/>
+                         </p:selectBooleanCheckbox>
 
-                <p:commandButton value="Thêm"
-                                 icon="pi pi-plus"
-                                 action="#{partnerController.preAddPartner}"
-                                 process="@this"
-                                 update=":partnerForm:editPanel"
-                                 rendered="#{roleBean.hasRole('ADMIN')}"/>
-            </div>
+                         <p:commandButton value="Thêm đối tác"
+                                          icon="pi pi-plus"
+                                          action="#{partnerController.preAddPartner}"
+                                          process="@this"
+                                          update=":partnerForm:editPanel"
+                                          rendered="#{roleBean.hasRole('ADMIN')}"/>
+                     </div>
+                 </section>
 
-            <h:panelGroup id="editPanel" layout="block" style="margin-bottom: 16px;"
-                          rendered="#{roleBean.hasRole('ADMIN')}">
-                <ui:include src="/UI_DM_CNPartner.xhtml"/>
-            </h:panelGroup>
+                 <h:panelGroup id="editPanel" layout="block" styleClass="partner-edit-panel"
+                               rendered="#{roleBean.hasRole('ADMIN')}">
+                     <ui:include src="/UI_DM_CNPartner.xhtml"/>
+                 </h:panelGroup>
 
-            <p:dataTable id="partnerTable"
-                         var="item"
-                         value="#{partnerController.partnerList}"
-                         paginator="true"
-                         rows="10"
-                         emptyMessage="Chưa có dữ liệu đối tác.">
+                 <p:dataTable id="partnerTable"
+                              var="item"
+                              value="#{partnerController.partnerList}"
+                              paginator="true"
+                              rows="10"
+                              emptyMessage="Chưa có dữ liệu đối tác."
+                              styleClass="catalog-table">
                 <p:column headerText="Tên đơn vị">
                     <h:outputText value="#{item.partnerName}"/>
                 </p:column>
@@ -78,13 +91,14 @@
                                    icon="pi pi-exclamation-triangle"/>
                     </p:commandButton>
                 </p:column>
-            </p:dataTable>
+                </p:dataTable>
 
-            <p:confirmDialog global="true" showEffect="fade" hideEffect="fade" responsive="true" width="380"
-                             rendered="#{roleBean.hasRole('ADMIN')}">
-                <p:commandButton value="Hủy" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
-                <p:commandButton value="Đồng ý" type="button" styleClass="ui-confirmdialog-yes ui-button-danger"/>
-            </p:confirmDialog>
-        </h:form>
+                <p:confirmDialog global="true" showEffect="fade" hideEffect="fade" responsive="true" width="380"
+                                 rendered="#{roleBean.hasRole('ADMIN')}">
+                    <p:commandButton value="Hủy" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
+                    <p:commandButton value="Đồng ý" type="button" styleClass="ui-confirmdialog-yes ui-button-danger"/>
+                </p:confirmDialog>
+            </h:form>
+        </main>
     </ui:define>
 </ui:composition>
