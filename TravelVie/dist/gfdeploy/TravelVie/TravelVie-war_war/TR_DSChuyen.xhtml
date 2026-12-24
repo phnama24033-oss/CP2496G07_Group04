@@ -10,12 +10,12 @@
     </f:metadata>
     <ui:define name="title">#{roleBean.hasRole('ADMIN') ? 'Chuyến khởi hành' : 'Chuyến khởi hành của tôi'}</ui:define>
     <ui:define name="head">
-        <h:outputStylesheet name="css/tour.css"/>
+        <h:outputStylesheet name="css/tour-manage.css"/>
     </ui:define>
     <ui:define name="content">
         <main class="tour-page">
             <h:form id="departureForm">
-                <p:growl id="growl" showDetail="true" life="5000"/>
+                <p:growl id="growl" showDetail="false" life="5000"/>
 
                 <h:panelGroup layout="block"
                               styleClass="tour-prerequisite-notice"
@@ -124,7 +124,9 @@
                         <p:inputTextarea id="cancelReason"
                                          value="#{departureController.cancelReason}"
                                          rows="4"
+                                         autoResize="false"
                                          maxlength="255"
+                                         placeholder="Ví dụ: Thời tiết xấu, không đảm bảo an toàn"
                                          required="true"
                                          requiredMessage="Vui lòng nhập lý do hủy chuyến."
                                          style="width: 100%;"/>

@@ -123,6 +123,7 @@ public class RosterController extends BaseController
 	 * Tải danh sách phân công theo chuyến đang chọn.
 	 */
 	public void onDepartureChange() {
+		selectedUserId = null;
 		runAction(this::loadAssignments, null);
 	}
 
@@ -327,8 +328,16 @@ public class RosterController extends BaseController
 	 * @return Nhân sự được phép chọn theo nhiệm vụ
 	 */
 	public List<UserAccount> getAssignableUsers() {
-		return IConstants.DUTY_GUIDE.equals(selectedDuty)
-				? guideOptions : staffOptions;
+		List<UserAccount> result = new ArrayList<UserAccount>();
+		for (UserAccount user : IConstants.DUTY_GUIDE.equals(selectedDuty)
+				? guideOptions : staffOptions) {
+			// Người đã có trong chuyến thì không cho chọn lại
+			if (assignmentRows.stream().noneMatch(row -> user.getUserId()
+					.equals(row.getAssignment().getUserId()))) {
+				result.add(user);
+			}
+		}
+		return result;
 	}
 
 	/**

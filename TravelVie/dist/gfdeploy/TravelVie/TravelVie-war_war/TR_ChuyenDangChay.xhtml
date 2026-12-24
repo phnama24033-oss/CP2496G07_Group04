@@ -10,7 +10,7 @@
 	</f:metadata>
 	<ui:define name="title">Dashboard chuyến đang chạy</ui:define>
 	<ui:define name="head">
-		<h:outputStylesheet name="css/tour.css"/>
+		<h:outputStylesheet name="css/tour-manage.css"/>
 		<link rel="stylesheet"
 				href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
 				integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
@@ -22,7 +22,7 @@
 	<ui:define name="content">
 		<main class="tour-page">
 			<h:form id="runningForm">
-				<p:growl id="growl" showDetail="true" life="4000"/>
+				<p:growl id="growl" showDetail="false" life="4000"/>
 				<header class="tour-hero">
 					<div>
 						<h1>Chuyến đang chạy</h1>

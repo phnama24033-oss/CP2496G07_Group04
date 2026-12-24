@@ -10,12 +10,12 @@
     </f:metadata>
     <ui:define name="title">#{roleBean.hasRole('ADMIN') ? 'Danh sách tour' : 'Tour của tôi'}</ui:define>
     <ui:define name="head">
-        <h:outputStylesheet name="css/tour.css"/>
+        <h:outputStylesheet name="css/tour-manage.css"/>
     </ui:define>
     <ui:define name="content">
         <main class="tour-page">
             <h:form id="tourForm">
-                <p:growl id="growl" showDetail="true" life="4000"/>
+                <p:growl id="growl" showDetail="false" life="4000"/>
 
                 <header class="tour-hero">
                     <div>

@@ -10,12 +10,12 @@
 	</f:metadata>
 	<ui:define name="title">Phân công nhân sự</ui:define>
 	<ui:define name="head">
-		<h:outputStylesheet name="css/tour.css"/>
+		<h:outputStylesheet name="css/tour-manage.css"/>
 	</ui:define>
 	<ui:define name="content">
 		<main class="tour-page">
 			<h:form id="rosterForm">
-				<p:growl id="growl" showDetail="true" life="5000">
+				<p:growl id="growl" showDetail="false" life="5000">
 					<p:autoUpdate/>
 				</p:growl>
 				<header class="tour-hero">
@@ -40,7 +40,7 @@
 										itemLabel="#{option.tourName} - #{rosterController.departureTimeLabel(option.departure)}"/>
 								<p:ajax process="@this"
 										listener="#{rosterController.onDepartureChange}"
-										update="assignmentPanel growl"/>
+										update="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR') ? 'assignmentPanel staff growl' : 'assignmentPanel growl'}"/>
 							</p:selectOneMenu>
 						</div>
 						<ui:fragment rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR')}">
@@ -74,7 +74,7 @@
 							<p:commandButton value="Phân công"
 									icon="pi pi-user-plus"
 									process="@form"
-									update="assignmentPanel growl"
+									update="assignmentPanel staff growl"
 									action="#{rosterController.actionAssign}"
 									disabled="#{empty rosterController.departureOptions}"
 									styleClass="tour-primary-button"/>
@@ -83,7 +83,7 @@
 					</div>
 					<ui:fragment rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR')}">
 					<p class="tour-hint">
-						Nếu lịch nhân sự bị trùng, hệ thống vẫn lưu phân công và hiển thị cảnh báo để bạn cân nhắc.
+						Hướng dẫn viên trùng lịch với chuyến khác sẽ không được phân công. Nhân viên hỗ trợ trùng lịch vẫn được lưu kèm cảnh báo.
 					</p>
 					</ui:fragment>
 				</section>
@@ -114,7 +114,7 @@
 									<p:commandButton value="Bỏ phân công"
 											icon="pi pi-user-minus"
 											process="@this"
-											update=":rosterForm:assignmentPanel :rosterForm:growl"
+											update=":rosterForm:assignmentPanel :rosterForm:staff :rosterForm:growl"
 											action="#{rosterController.actionRemove(row)}"
 											styleClass="ui-button-danger">
 										<p:confirm header="Xác nhận"

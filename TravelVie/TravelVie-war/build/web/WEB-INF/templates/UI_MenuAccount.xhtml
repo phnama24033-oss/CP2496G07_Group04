@@ -18,7 +18,7 @@
 		<p:menuitem value="#{msg['nav.staffAccounts']}" outcome="/AC_DSStaff"
 				rendered="#{roleBean.canAccess('/AC_DSStaff.xhtml')}"/>
 		<p:menuitem value="#{msg['nav.changePassword']}" outcome="/AC_CNPassword"
-				rendered="#{roleBean.loggedIn}"/>
+				rendered="#{roleBean.passwordChangeAllowed}"/>
 		<p:menuitem value="#{msg['nav.logout']}" ajax="false"
 				action="#{accountController.actionLogout}"
 				rendered="#{roleBean.loggedIn}"/>

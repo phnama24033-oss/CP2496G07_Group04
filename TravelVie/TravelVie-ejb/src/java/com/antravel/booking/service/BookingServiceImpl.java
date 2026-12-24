@@ -1716,8 +1716,14 @@ public class BookingServiceImpl extends AbstractService
 
 	@Override
 	public List<Integer> findCustomerIds(Integer departureId) {
-		// Implementation go here
-		throw notImplemented();
+		check(departureId != null, "Vui lòng chọn chuyến.");
+		return em.createQuery("SELECT DISTINCT b.customerId FROM Booking b "
+				+ "WHERE b.departureId = :departureId "
+				+ "AND b.status = :status AND b.customerId IS NOT NULL",
+				Integer.class)
+				.setParameter("departureId", departureId)
+				.setParameter("status", IConstants.BOOKING_CONFIRMED)
+				.getResultList();
 	}
 
 	@Override

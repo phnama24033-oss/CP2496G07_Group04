@@ -32,6 +32,7 @@ import jakarta.persistence.LockModeType;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -102,7 +103,7 @@ public class TourServiceImpl extends AbstractService
 		boolean creating = tour.getTourId() == null;
 
 		if (creating) {
-			validateTour(tour);
+			validateTour(tour, actor.getUserId());
 			validateItinerary(tour, dayList, stopList, policyList);
 			savedTour = new Tour();
 			copyEditableFields(tour, savedTour);
@@ -119,7 +120,7 @@ public class TourServiceImpl extends AbstractService
 			check(actor.getUserId().equals(savedTour.getCreatorId()),
 					TourRules.ERROR_NOT_OWNER);
 			checkEditable(savedTour);
-			validateTour(tour);
+			validateTour(tour, actor.getUserId());
 			validateItinerary(tour, dayList, stopList, policyList);
 			oldDays = findDays(savedTour.getTourId());
 			oldStops = findStops(savedTour.getTourId());
@@ -164,8 +165,7 @@ public class TourServiceImpl extends AbstractService
 
 		List<TourDay> days = findDays(tourId);
 		List<TourStop> stops = findStops(tourId);
-		check(!days.isEmpty() && !stops.isEmpty(),
-				TourRules.ERROR_INCOMPLETE_ITINERARY);
+		validateForSubmit(tour, days, stops);
 
 		String oldData = stateJson(tour, tour.getStatus(),
 				tour.getPendingAction());
@@ -675,21 +675,122 @@ public class TourServiceImpl extends AbstractService
 	/**
 	 * Kiểm tra các trường bắt buộc và danh mục của tour.
 	 * @param tour Tour cần kiểm tra
+	 * @param creatorId Mã người tạo, dùng để kiểm tra trùng tên
 	 */
-	private void validateTour(Tour tour) {
+	private void validateTour(Tour tour, Integer creatorId) {
 		check(tour.getTourName() != null
 				&& !tour.getTourName().trim().isEmpty(),
 				TourRules.ERROR_NAME_REQUIRED);
+		String name = tour.getTourName().trim().replaceAll("\\s+", " ");
+		check(name.length() >= TourRules.MIN_NAME_LENGTH
+				&& name.length() <= TourRules.MAX_NAME_LENGTH,
+				TourRules.ERROR_NAME_LENGTH);
+		check(!hasDuplicateName(name, tour.getTourId(), creatorId),
+				TourRules.ERROR_NAME_DUPLICATE);
+		check(IConstants.TOUR_TYPE_GROUP.equals(tour.getTourType())
+				|| IConstants.TOUR_TYPE_FAMILY.equals(tour.getTourType()),
+				TourRules.ERROR_TYPE_INVALID);
 		check(tour.getCategoryId() != null
 				&& categoryService.find(tour.getCategoryId()) != null,
 				TourRules.ERROR_CATEGORY_INVALID);
 		check(tour.getDurationDays() != null
-				&& tour.getDurationDays() >= TourRules.MIN_DURATION_DAYS,
+				&& tour.getDurationDays() >= TourRules.MIN_DURATION_DAYS
+				&& tour.getDurationDays() <= TourRules.MAX_DURATION_DAYS,
 				TourRules.ERROR_DURATION_INVALID);
+		check(tour.getDescription() == null || tour.getDescription().length()
+				<= TourRules.MAX_DESCRIPTION_LENGTH,
+				TourRules.ERROR_DESCRIPTION_TOO_LONG);
 		check(tour.getBasePrice() != null
 				&& tour.getBasePrice().compareTo(BigDecimal.ZERO) >= 0,
 				TourRules.ERROR_PRICE_INVALID);
-		tour.setTourName(tour.getTourName().trim());
+		check(tour.getBasePrice().compareTo(TourRules.MAX_PRICE) <= 0,
+				TourRules.ERROR_PRICE_TOO_HIGH);
+		tour.setTourName(name);
+	}
+
+	/**
+	 * Kiểm tra người tạo đã có tour khác chưa xóa trùng tên hay chưa.
+	 * @param name Tên tour đã chuẩn hóa
+	 * @param tourId Mã tour đang sửa, null nếu tạo mới
+	 * @param creatorId Mã người tạo
+	 * @return true nếu bị trùng
+	 */
+	private boolean hasDuplicateName(String name, Integer tourId,
+			Integer creatorId) {
+		return em.createQuery("SELECT COUNT(t) FROM Tour t "
+				+ "WHERE t.creatorId = :creatorId "
+				+ "AND t.status <> :deleted AND t.tourId <> :tourId "
+				+ "AND LOWER(t.tourName) = :name", Long.class)
+				.setParameter("creatorId", creatorId)
+				.setParameter("deleted", IConstants.TOUR_DELETED)
+				.setParameter("tourId", tourId == null ? 0 : tourId)
+				.setParameter("name", name.toLowerCase(Locale.ROOT))
+				.getSingleResult() > 0;
+	}
+
+	/**
+	 * Tour gửi duyệt phải đủ mô tả, giá bán và điểm dừng cho từng ngày.
+	 * @param tour Tour cần gửi
+	 * @param days Lịch trình đã lưu
+	 * @param stops Điểm dừng đã lưu
+	 */
+	private void validateForSubmit(Tour tour, List<TourDay> days,
+			List<TourStop> stops) {
+		check(tour.getDescription() != null
+				&& !tour.getDescription().trim().isEmpty(),
+				TourRules.ERROR_SUBMIT_DESCRIPTION);
+		check(tour.getBasePrice() != null
+				&& tour.getBasePrice().signum() > 0,
+				TourRules.ERROR_SUBMIT_PRICE);
+		Set<Integer> daysWithStop = new HashSet<Integer>();
+		for (TourStop stop : stops) {
+			daysWithStop.add(stop.getDayNumber());
+		}
+		check(!days.isEmpty() && !stops.isEmpty()
+				&& tour.getDurationDays() != null
+				&& days.size() == tour.getDurationDays(),
+				TourRules.ERROR_INCOMPLETE_ITINERARY);
+		for (TourDay day : days) {
+			check(daysWithStop.contains(day.getDayNumber()),
+					"Ngày " + day.getDayNumber() + " chưa có điểm dừng. "
+					+ TourRules.ERROR_INCOMPLETE_ITINERARY);
+		}
+	}
+
+	/**
+	 * Giờ dự kiến trong một ngày phải tăng dần theo thứ tự điểm dừng.
+	 * @param stopList Danh sách điểm dừng đã kiểm tra thứ tự
+	 */
+	private void validateStopTimes(List<TourStop> stopList) {
+		List<TourStop> sorted = new ArrayList<TourStop>(stopList);
+		sorted.sort(Comparator.comparing(TourStop::getDayNumber)
+				.thenComparing(TourStop::getStopOrder));
+		TourStop previous = null;
+		for (TourStop stop : sorted) {
+			if (previous != null && previous.getDayNumber()
+					.equals(stop.getDayNumber())) {
+				check(stop.getPlannedTime().isAfter(
+						previous.getPlannedTime()),
+						"Ngày " + stop.getDayNumber() + ": giờ của điểm dừng "
+						+ stop.getStopOrder() + " phải sau điểm dừng "
+						+ previous.getStopOrder() + ".");
+			}
+			previous = stop;
+		}
+	}
+
+	/**
+	 * Hủy càng sớm thì tỷ lệ hoàn tiền không được thấp hơn hủy muộn.
+	 * @param policyList Danh sách chính sách đã kiểm tra từng mốc
+	 */
+	private void validatePolicyOrder(List<CancelPolicy> policyList) {
+		List<CancelPolicy> sorted = new ArrayList<CancelPolicy>(policyList);
+		sorted.sort(Comparator.comparing(CancelPolicy::getMinDays));
+		for (int i = 1; i < sorted.size(); i++) {
+			check(sorted.get(i).getRefundRate().compareTo(
+					sorted.get(i - 1).getRefundRate()) >= 0,
+					TourRules.ERROR_POLICY_NOT_INCREASING);
+		}
 	}
 
 	/**
@@ -709,6 +810,15 @@ public class TourServiceImpl extends AbstractService
 					TourRules.ERROR_DAY_INVALID);
 			check(dayNumbers.add(day.getDayNumber()),
 					TourRules.ERROR_DAY_DUPLICATE);
+			String prefix = "Ngày " + day.getDayNumber() + ": ";
+			check(day.getTitle() != null && !day.getTitle().trim().isEmpty(),
+					prefix + "vui lòng nhập tiêu đề.");
+			day.setTitle(day.getTitle().trim());
+			check(day.getTitle().length() <= TourRules.MAX_DAY_TITLE_LENGTH,
+					prefix + "tiêu đề không được vượt quá 150 ký tự.");
+			check(day.getContent() == null || day.getContent().length()
+					<= TourRules.MAX_DAY_CONTENT_LENGTH,
+					prefix + "nội dung không được vượt quá 2.000 ký tự.");
 		}
 
 		Map<Integer, Set<Integer>> stopOrders =
@@ -720,8 +830,15 @@ public class TourServiceImpl extends AbstractService
 					TourRules.ERROR_STOP_DAY_INVALID);
 			check(stop.getStopOrder() != null && stop.getStopOrder() >= 1,
 					TourRules.ERROR_STOP_ORDER_INVALID);
+			String prefix = "Ngày " + stop.getDayNumber() + ", điểm dừng "
+					+ stop.getStopOrder() + ": ";
 			check(stop.getPlaceId() != null,
-					TourRules.ERROR_PLACE_INVALID);
+					prefix + "vui lòng chọn địa điểm.");
+			check(stop.getPlannedTime() != null,
+					prefix + "vui lòng nhập giờ dự kiến.");
+			check(stop.getActivity() == null || stop.getActivity().length()
+					<= TourRules.MAX_ACTIVITY_LENGTH,
+					prefix + "hoạt động không được vượt quá 255 ký tự.");
 			selectedPlaceIds.add(stop.getPlaceId());
 			Set<Integer> orders = stopOrders.get(stop.getDayNumber());
 			if (orders == null) {
@@ -737,12 +854,14 @@ public class TourServiceImpl extends AbstractService
 						TourRules.ERROR_STOP_ORDER_GAP);
 			}
 		}
+		validateStopTimes(stopList);
 		validateVisiblePlaces(selectedPlaceIds);
 
 		Set<Integer> policyDays = new HashSet<Integer>();
 		for (CancelPolicy policy : policyList) {
 			check(policy != null && policy.getMinDays() != null
-					&& policy.getMinDays() >= 0,
+					&& policy.getMinDays() >= 0
+					&& policy.getMinDays() <= TourRules.MAX_POLICY_DAYS,
 					TourRules.ERROR_POLICY_DAYS_INVALID);
 			check(policyDays.add(policy.getMinDays()),
 					TourRules.ERROR_POLICY_DAYS_DUPLICATE);
@@ -752,6 +871,7 @@ public class TourServiceImpl extends AbstractService
 							TourRules.MAX_REFUND_RATE) <= 0,
 					TourRules.ERROR_REFUND_RATE_INVALID);
 		}
+		validatePolicyOrder(policyList);
 	}
 
 	/**

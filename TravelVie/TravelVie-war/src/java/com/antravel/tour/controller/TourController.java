@@ -48,6 +48,8 @@ public class TourController extends BaseController
 
 	private static final long serialVersionUID = 1L;
 
+	private static final int MAX_DAYS = 30;
+
 	// Private variables ---------------------------------------------
 
 	@EJB
@@ -337,6 +339,10 @@ public class TourController extends BaseController
 		if (dayList == null) {
 			dayList = new ArrayList<TourDay>();
 		}
+		if (dayList.size() >= MAX_DAYS) {
+			addError("Tour chỉ được tối đa " + MAX_DAYS + " ngày.");
+			return;
+		}
 		int nextDay = 1;
 		for (TourDay day : dayList) {
 			if (day.getDayNumber() != null
@@ -357,6 +363,10 @@ public class TourController extends BaseController
 	 * @param day Ngày cần xóa
 	 */
 	public void removeDay(TourDay day) {
+		if (dayList.size() <= 1) {
+			addError("Tour phải có ít nhất một ngày.");
+			return;
+		}
 		if (day == null || !dayList.remove(day)) {
 			return;
 		}

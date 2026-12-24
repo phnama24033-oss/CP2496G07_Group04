@@ -103,7 +103,7 @@
                             </h:link>
                             <h:link outcome="/AC_CNPassword"
                                     styleClass="account-action account-action-password"
-                                    rendered="#{roleBean.loggedIn}"
+                                    rendered="#{roleBean.passwordChangeAllowed}"
                                     title="#{msg['nav.changePassword']}">
                                 <i class="pi pi-lock"></i>
                                 <span>#{msg['nav.changePassword']}</span>
