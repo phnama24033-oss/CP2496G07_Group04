@@ -71,6 +71,11 @@ public class AuthFilter implements Filter {
 			response.sendError(HttpServletResponse.SC_FORBIDDEN);
 			return;
 		}
+		if ("/AC_CNPassword.xhtml".equals(path)
+				&& Boolean.TRUE.equals(session.getAttribute("googleLogin"))) {
+			response.sendError(HttpServletResponse.SC_FORBIDDEN);
+			return;
+		}
 		// Không cho trình duyệt lưu trang, để nút Back sau đăng xuất an toàn
 		response.setHeader("Cache-Control", "no-store");
 		chain.doFilter(request, response);

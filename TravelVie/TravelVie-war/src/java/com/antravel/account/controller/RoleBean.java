@@ -116,4 +116,11 @@ public class RoleBean extends BaseController implements Serializable {
 		return (String) FacesContext.getCurrentInstance()
 				.getExternalContext().getSessionMap().get("fullName");
 	}
+
+	/** @return true nếu đã đăng nhập và không phải phiên Google */
+	public boolean isPasswordChangeAllowed() {
+		return isLoggedIn() && !Boolean.TRUE.equals(jakarta.faces.context
+				.FacesContext.getCurrentInstance().getExternalContext()
+				.getSessionMap().get("googleLogin"));
+	}
 }
