@@ -1,0 +1,40 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<h:panelGroup rendered="#{partnerController.showEdit}" layout="block">
+		<p:panelGrid columns="2">
+			<p:outputLabel value="Tên đơn vị *"/>
+			<p:inputText value="#{partnerController.updatePartner.partnerName}" maxlength="150"/>
+			<p:outputLabel value="Lĩnh vực *"/>
+			<p:selectOneMenu value="#{partnerController.updatePartner.partnerType}">
+				<f:selectItem itemLabel="-- Chọn --" itemValue="#{null}"/>
+				<f:selectItem itemLabel="Nhà xe" itemValue="VEHICLE"/>
+				<f:selectItem itemLabel="Khách sạn" itemValue="HOTEL"/>
+				<f:selectItem itemLabel="Khu du lịch" itemValue="ATTRACTION"/>
+				<f:selectItem itemLabel="Địa điểm sự kiện" itemValue="VENUE"/>
+				<f:selectItem itemLabel="Nhà hàng" itemValue="RESTAURANT"/>
+				<f:selectItem itemLabel="#{msg['common.insurance']}" itemValue="INSURANCE"/>
+				<f:selectItem itemLabel="Tổ chức sự kiện" itemValue="EVENT"/>
+				<f:selectItem itemLabel="Khác" itemValue="OTHER"/>
+			</p:selectOneMenu>
+			<p:outputLabel value="Điện thoại"/>
+			<p:inputText value="#{partnerController.updatePartner.phone}" maxlength="15"/>
+			<p:outputLabel value="#{msg['common.email']}"/>
+			<p:inputText value="#{partnerController.updatePartner.email}" maxlength="100"/>
+			<p:outputLabel value="#{msg['common.address']}"/>
+			<p:inputText value="#{partnerController.updatePartner.address}" maxlength="255"/>
+			<p:outputLabel value="Mã số thuế"/>
+			<p:inputText value="#{partnerController.updatePartner.taxCode}" maxlength="20"/>
+			<p:outputLabel value="Ưu tiên (1-5)"/>
+			<p:spinner value="#{partnerController.updatePartner.priority}" min="1" max="5"/>
+		</p:panelGrid>
+		<p:commandButton value="#{msg['common.save']}" process="@form"
+				update="partnerTable editPanel alerts"
+				action="#{partnerController.actionSavePartner}"/>
+		<p:commandButton value="#{msg['common.cancel']}" process="@this" update="editPanel"
+				action="#{partnerController.actionCancel}"/>
+	</h:panelGroup>
+</ui:composition>

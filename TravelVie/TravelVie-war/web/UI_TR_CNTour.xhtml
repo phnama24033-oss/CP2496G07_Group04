@@ -1,0 +1,293 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="http://primefaces.org/ui">
+    <f:metadata>
+        <f:viewParam name="tourId" value="#{tourController.tourId}"/>
+        <f:viewAction action="#{tourController.initializeForm}"
+                      onPostback="false"/>
+    </f:metadata>
+    <ui:define name="title">Thông tin tour</ui:define>
+    <ui:define name="head">
+        <h:outputStylesheet name="css/tour.css"/>
+    </ui:define>
+    <ui:define name="content">
+        <main class="tour-page">
+        <h:form id="tourForm">
+            <p:growl id="growl" showDetail="true" life="4000"/>
+
+            <h:panelGroup id="editor" layout="block"
+                          rendered="#{tourController.formReady and roleBean.hasRole('OPERATOR,TOUR_CREATOR')}">
+                <header class="tour-editor-heading">
+                    <p class="tour-eyebrow">QUY TRÌNH QUẢN LÝ TOUR</p>
+                    <h1>#{tourController.current.tourId == null ? 'Tạo tour mới' : 'Cập nhật tour'}</h1>
+                    <p>Nhập thông tin tour, lịch trình và chính sách trên cùng một trang; bạn có thể lưu nháp để hoàn thiện sau.</p>
+                </header>
+                <div class="tour-editor-top-actions">
+                    <p:button value="Quay lại danh sách"
+                              icon="pi pi-arrow-left"
+                              outcome="TR_DSTour"
+                              styleClass="ui-button-secondary ui-button-outlined"/>
+                </div>
+
+                <p:panel header="Thông tin cơ bản" styleClass="tour-editor-panel">
+                    <p:panelGrid columns="2" styleClass="ui-noborder">
+                        <p:outputLabel for="tourName" value="Tên tour *"/>
+                        <p:inputText id="tourName"
+                                     value="#{tourController.current.tourName}"
+                                     maxlength="150"
+                                     required="true"
+                                     requiredMessage="Vui lòng nhập tên tour."
+                                     style="width: 100%;"/>
+
+                        <p:outputLabel for="tourType" value="Loại tour"/>
+                        <p:selectOneMenu id="tourType"
+                                         value="#{tourController.current.tourType}">
+                            <f:selectItem itemLabel="Tour đoàn" itemValue="GROUP"/>
+                            <f:selectItem itemLabel="Tour gia đình" itemValue="FAMILY"/>
+                        </p:selectOneMenu>
+
+                        <p:outputLabel for="category" value="Danh mục *"/>
+                        <p:selectOneMenu id="category"
+                                         value="#{tourController.current.categoryId}"
+                                         required="true"
+                                         requiredMessage="Vui lòng chọn danh mục tour.">
+                            <f:selectItem itemLabel="-- Chọn danh mục --"
+                                          itemValue="#{null}"/>
+                            <f:selectItems value="#{tourController.categoryList}"
+                                           var="category"
+                                           itemLabel="#{category.categoryName}"
+                                           itemValue="#{category.categoryId}"/>
+                        </p:selectOneMenu>
+
+                        <p:outputLabel for="basePrice" value="Giá cơ bản *"/>
+                        <p:inputNumber id="basePrice"
+                                       value="#{tourController.current.basePrice}"
+                                       minValue="0"
+                                       decimalPlaces="2"
+                                       required="true"
+                                       requiredMessage="Vui lòng nhập giá tour không âm."
+                                       converterMessage="Giá tour không hợp lệ."
+                                       validatorMessage="Giá tour phải lớn hơn hoặc bằng 0."/>
+
+                        <p:outputLabel value="Số ngày"/>
+                        <h:panelGroup id="duration">
+                            <h:outputText value="#{tourController.current.durationDays} ngày"/>
+                        </h:panelGroup>
+
+                        <p:outputLabel for="tourImageUpload" value="Ảnh đại diện"/>
+                        <h:panelGroup layout="block" styleClass="tour-image-upload">
+                            <div class="tour-image-upload-controls">
+                                <p:fileUpload id="tourImageUpload"
+                                              mode="advanced"
+                                              auto="true"
+                                              dragDrop="false"
+                                              accept=".jpg,.jpeg,.png,.webp"
+                                              chooseIcon="pi pi-image"
+                                              chooseButtonStyleClass="tour-upload-choose"
+                                              label="Chọn ảnh từ máy"
+                                              listener="#{tourController.handleTourImageUpload}"
+                                              update=":tourForm:tourImagePreview :tourForm:growl"/>
+                                <p class="tour-form-hint">JPG, PNG hoặc WebP · tối đa 5 MB</p>
+                            </div>
+                            <h:panelGroup id="tourImagePreview" layout="block"
+                                          styleClass="tour-image-preview #{not empty tourController.current.imageUrl ? 'has-image' : ''}">
+                                <h:graphicImage value="#{tourController.current.imageUrl}"
+                                                alt="Ảnh đại diện tour"
+                                                rendered="#{not empty tourController.current.imageUrl}">
+                                    <f:passThroughAttribute name="onerror"
+                                                            value="this.style.display='none'; this.parentElement.classList.remove('has-image');"/>
+                                </h:graphicImage>
+                                <span class="tour-image-placeholder">Ảnh xem trước sẽ hiển thị tại đây</span>
+                            </h:panelGroup>
+                        </h:panelGroup>
+
+                        <p:outputLabel for="description" value="Mô tả"/>
+                        <p:inputTextarea id="description"
+                                         value="#{tourController.current.description}"
+                                         rows="4"
+                                         autoResize="false"
+                                         maxlength="4000"
+                                         style="width: 100%;"/>
+                    </p:panelGrid>
+                </p:panel>
+
+                <p:panel header="Lịch trình theo ngày" style="margin-top: 18px;">
+                    <p class="tour-form-hint">Để gửi duyệt, tour cần có ít nhất một ngày và một điểm dừng.</p>
+                    <p:commandButton value="Thêm ngày"
+                                     icon="pi pi-plus"
+                                     process="@this :tourForm:days"
+                                     update=":tourForm:days"
+                                     action="#{tourController.addDay}"
+                                     style="margin-bottom: 10px;"/>
+
+                    <h:panelGroup id="days" layout="block">
+                        <ui:repeat value="#{tourController.dayList}" var="day">
+                            <p:panel header="Ngày #{day.dayNumber}"
+                                     style="margin-bottom: 10px;">
+                                <p:panelGrid columns="2" styleClass="ui-noborder">
+                                    <p:outputLabel for="dayTitle" value="Tiêu đề"/>
+                                    <p:inputText id="dayTitle"
+                                                 value="#{day.title}"
+                                                 maxlength="150"
+                                                 style="width: 100%;"/>
+                                    <p:outputLabel for="dayContent" value="Nội dung"/>
+                                    <p:inputTextarea id="dayContent"
+                                                     value="#{day.content}"
+                                                     rows="2"
+                                                     autoResize="false"
+                                                     maxlength="2000"
+                                                     style="width: 100%;"/>
+                                </p:panelGrid>
+
+                                <p:commandButton value="Thêm điểm dừng"
+                                                 icon="pi pi-plus"
+                                                 process="@this :tourForm:days"
+                                                 update=":tourForm:days"
+                                                 action="#{tourController.addStop(day)}"
+                                                 style="margin: 6px 0;"/>
+                                <p:commandButton value="Xóa ngày"
+                                                 icon="pi pi-trash"
+                                                 process="@this :tourForm:days"
+                                                 update=":tourForm:days"
+                                                 action="#{tourController.removeDay(day)}"
+                                                 styleClass="ui-button-danger"
+                                                 style="margin: 6px;">
+                                    <p:confirm header="#{msg['common.confirm']}"
+                                               message="Xóa ngày này và các điểm dừng thuộc ngày?"
+                                               icon="pi pi-exclamation-triangle"/>
+                                </p:commandButton>
+
+                                <p:dataTable var="stop"
+                                             value="#{tourController.stopsByDay(day.dayNumber)}"
+                                             emptyMessage="Ngày này chưa có điểm dừng."
+                                             style="margin-top: 6px;">
+                                    <p:column headerText="Thứ tự"
+                                              style="width: 210px; text-align:center;">
+                                        <h:outputText value="#{stop.stopOrder}"
+                                                      style="margin-right: 8px;"/>
+                                        <p:commandButton value="Lên"
+                                                         icon="pi pi-arrow-up"
+                                                         process="@this :tourForm:days"
+                                                         update=":tourForm:days"
+                                                         action="#{tourController.moveStop(stop, -1)}"
+                                                         styleClass="ui-button-secondary"
+                                                         style="margin-right: 4px;"/>
+                                        <p:commandButton value="Xuống"
+                                                         icon="pi pi-arrow-down"
+                                                         process="@this :tourForm:days"
+                                                         update=":tourForm:days"
+                                                         action="#{tourController.moveStop(stop, 1)}"
+                                                         styleClass="ui-button-secondary"/>
+                                    </p:column>
+                                    <p:column headerText="Địa điểm">
+                                        <p:selectOneMenu value="#{stop.placeId}">
+                                            <f:selectItem itemLabel="-- Chọn địa điểm --"
+                                                          itemValue="#{null}"/>
+                                            <f:selectItems value="#{tourController.placeList}"
+                                                           var="place"
+                                                           itemLabel="#{tourController.placeOptionLabel(place)}"
+                                                           itemValue="#{place.placeId}"/>
+                                        </p:selectOneMenu>
+                                    </p:column>
+                                    <p:column headerText="Giờ dự kiến"
+                                              style="width: 130px;">
+                                        <p:inputText value="#{stop.plannedTime}"
+                                                     placeholder="HH:mm"
+                                                     converterMessage="Giờ dự kiến phải theo định dạng HH:mm.">
+                                            <f:convertDateTime type="localTime"
+                                                               pattern="HH:mm"/>
+                                        </p:inputText>
+                                    </p:column>
+                                    <p:column headerText="Hoạt động">
+                                        <p:inputText value="#{stop.activity}"
+                                                     maxlength="255"
+                                                     style="width: 100%;"/>
+                                    </p:column>
+                                    <p:column headerText="#{msg['common.actions']}"
+                                              style="width: 90px; text-align:center;">
+                                        <p:commandButton value="#{msg['common.delete']}"
+                                                         icon="pi pi-trash"
+                                                         process="@this :tourForm:days"
+                                                         update=":tourForm:days"
+                                                         action="#{tourController.removeStop(stop)}"
+                                                         styleClass="ui-button-danger"/>
+                                    </p:column>
+                                </p:dataTable>
+                            </p:panel>
+                        </ui:repeat>
+                    </h:panelGroup>
+                </p:panel>
+
+                <p:panel header="Chính sách hủy" style="margin-top: 12px;">
+                    <p:commandButton value="Thêm mốc hủy"
+                                     icon="pi pi-plus"
+                                     process="@this :tourForm:policies"
+                                     update=":tourForm:policies"
+                                     action="#{tourController.addPolicy}"
+                                     style="margin-bottom: 10px;"/>
+                    <p:dataTable id="policies"
+                                 var="policy"
+                                 value="#{tourController.policyList}"
+                                 emptyMessage="Chưa có mốc chính sách hủy.">
+                        <p:column headerText="Số ngày tối thiểu">
+                            <p:inputNumber value="#{policy.minDays}"
+                                           minValue="0"
+                                           decimalPlaces="0"
+                                           converterMessage="Số ngày tối thiểu không hợp lệ."
+                                           validatorMessage="Số ngày tối thiểu phải từ 0 trở lên."/>
+                        </p:column>
+                        <p:column headerText="Tỷ lệ hoàn (%)">
+                            <p:inputNumber value="#{policy.refundRate}"
+                                           minValue="0"
+                                           maxValue="100"
+                                           decimalPlaces="2"
+                                           converterMessage="Tỷ lệ hoàn tiền không hợp lệ."
+                                           validatorMessage="Tỷ lệ hoàn tiền phải từ 0 đến 100."/>
+                        </p:column>
+                        <p:column headerText="#{msg['common.actions']}"
+                                  style="width: 90px; text-align:center;">
+                            <p:commandButton value="#{msg['common.delete']}"
+                                             icon="pi pi-trash"
+                                             process="@this :tourForm:policies"
+                                             update=":tourForm:policies"
+                                             action="#{tourController.removePolicy(policy)}"
+                                             styleClass="ui-button-danger"/>
+                        </p:column>
+                    </p:dataTable>
+                </p:panel>
+
+                <section class="tour-review-summary">
+                    <h2>Kiểm tra trước khi lưu</h2>
+                    <p>
+                        <strong>#{tourController.current.tourName}</strong>
+                        · #{tourController.current.durationDays} ngày
+                        · #{tourController.current.tourType eq 'GROUP' ? 'Tour đoàn' : 'Tour gia đình'}
+                    </p>
+                    <p>Để gửi duyệt, tour cần có ít nhất một ngày và một điểm dừng. Lưu nháp tại đây, sau đó chọn “Gửi duyệt” trong danh sách tour.</p>
+                </section>
+
+                <div class="tour-form-actions">
+                    <p:commandButton value="Lưu nháp"
+                                     icon="pi pi-save"
+                                     process="@form"
+                                     update=":tourForm:growl"
+                                     action="#{tourController.actionSave}"
+                                     styleClass="tour-primary-button"
+                                     style="margin-right: 8px;"/>
+                </div>
+            </h:panelGroup>
+
+            <p:confirmDialog global="true" showEffect="fade" hideEffect="fade"
+                             responsive="true" width="380">
+                <p:commandButton value="#{msg['common.cancel']}" type="button"
+                                 styleClass="ui-confirmdialog-no ui-button-flat"/>
+                <p:commandButton value="Đồng ý" type="button"
+                                 styleClass="ui-confirmdialog-yes ui-button-danger"/>
+            </p:confirmDialog>
+        </h:form>
+        </main>
+    </ui:define>
+</ui:composition>

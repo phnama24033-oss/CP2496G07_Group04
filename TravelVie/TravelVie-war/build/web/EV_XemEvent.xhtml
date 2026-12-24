@@ -1,0 +1,457 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<ui:define name="title">#{msg['event.overview.title']}</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/event.css"/>
+		<link rel="stylesheet"
+				href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+				integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+				crossorigin=""/>
+		<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+				integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+				crossorigin=""></script>
+		<h:outputScript name="js/event.js" target="head"/>
+	</ui:define>
+	<ui:define name="content">
+		<div class="ev-page">
+		<h:form id="eventForm">
+			<ui:include src="/UI_EV_XemHeader.xhtml">
+				<ui:param name="section" value="overview"/>
+				<ui:param name="extraOpen" value="#{false}"/>
+			</ui:include>
+			<h:panelGroup rendered="#{eventController.event != null}"
+					layout="block">
+
+				<h:panelGroup layout="block" styleClass="ev-card"
+						rendered="#{not eventController.completed
+								and not eventController.cancelled}">
+					<h3><i class="pi pi-list-check"></i>
+						#{msg['event.overview.readiness']}</h3>
+					<div class="ev-bar"><div class="fill ok"
+							style="width: #{eventController.readyWidth}"></div></div>
+					<ul class="ev-check">
+						<ui:repeat var="item" value="#{eventController.readinessList}">
+							<li class="#{item.done ? 'yes' : 'no'}">
+								<i class="pi #{item.done ? 'pi-check-circle' : 'pi-circle'}"></i>
+								<span>#{eventController.readinessLabel(item)}</span>
+								<h:panelGroup rendered="#{not item.done}">
+									<small class="ev-muted">
+										#{eventController.readinessMessage(item)}
+									</small>
+								</h:panelGroup>
+							</li>
+						</ui:repeat>
+					</ul>
+				</h:panelGroup>
+
+				<h:panelGroup layout="block" styleClass="ev-card"
+						rendered="#{eventController.completed}">
+					<h3><i class="pi pi-flag"></i>
+						#{msg['event.overview.summary']}</h3>
+					<h:outputText value="#{eventController.event.summaryNote}"
+							style="white-space: pre-wrap"
+							rendered="#{not empty eventController.event.summaryNote}"/>
+					<h:outputText value="#{msg['event.overview.summaryEmpty']}"
+							styleClass="ev-muted"
+							rendered="#{empty eventController.event.summaryNote}"/>
+				</h:panelGroup>
+
+				<h:panelGroup id="customerSharingPanel" layout="block"
+						styleClass="ev-card"
+						rendered="#{eventController.canManageCustomerAccess}">
+					<h3><i class="pi pi-users"></i>
+						#{msg['event.overview.shareTitle']}</h3>
+					<p class="ev-muted">
+						#{msg['event.overview.shareDescription']}
+					</p>
+					<h:panelGroup layout="block" styleClass="ev-form">
+						<label for="customerId">
+							#{msg['event.overview.customerAccount']}
+						</label>
+						<p:selectOneMenu id="customerId"
+								value="#{eventController.selectedCustomerId}"
+								style="width: 100%" filter="true"
+								filterMatchMode="contains">
+							<f:selectItem
+									itemLabel="#{msg['event.overview.chooseCustomer']}"
+									noSelectionOption="true"/>
+							<f:selectItems
+									value="#{eventController.customerOptionList}"/>
+						</p:selectOneMenu>
+						<label for="customerRole">
+							#{msg['event.overview.accessRole']}
+						</label>
+						<p:selectOneMenu id="customerRole"
+								value="#{eventController.selectedCustomerRole}"
+								style="width: 100%">
+							<f:selectItem
+									itemLabel="#{msg['event.overview.viewer']}"
+									itemValue="VIEWER"/>
+							<f:selectItem
+									itemLabel="#{msg['event.overview.customerRepresentative']}"
+									itemValue="OWNER"/>
+						</p:selectOneMenu>
+						<p:commandButton
+								value="#{msg['event.overview.invite']}"
+								icon="pi pi-user-plus"
+								action="#{eventController.actionInviteCustomer}"
+								process="@this customerId customerRole"
+								update="customerSharingPanel alerts"/>
+					</h:panelGroup>
+					<h:panelGroup layout="block"
+							rendered="#{not eventController.customerShareable}"
+							styleClass="ev-free">
+						#{msg['event.overview.notPublishable']}
+					</h:panelGroup>
+					<h:panelGroup layout="block"
+							rendered="#{eventController.customerShareable}">
+						<h:panelGroup rendered="#{eventController.customerPublished}"
+								styleClass="ev-free yes">
+							<i class="pi pi-eye"></i>
+							#{msg['event.overview.published']}
+						</h:panelGroup>
+						<h:panelGroup rendered="#{not eventController.customerPublished}"
+								styleClass="ev-free">
+							#{msg['event.overview.hidden']}
+						</h:panelGroup>
+						<p:commandButton
+								rendered="#{not eventController.customerPublished}"
+								value="#{msg['event.overview.publish']}"
+								icon="pi pi-send"
+								action="#{eventController.actionPublishToCustomers}"
+								process="@this" update="customerSharingPanel alerts"/>
+						<p:commandButton
+								rendered="#{eventController.customerPublished}"
+								value="#{msg['event.overview.hide']}"
+								icon="pi pi-eye-slash"
+								styleClass="ui-button-outlined"
+								action="#{eventController.actionUnpublishFromCustomers}"
+								process="@this" update="customerSharingPanel alerts"/>
+					</h:panelGroup>
+					<h:panelGroup layout="block"
+							rendered="#{empty eventController.customerAccessList}">
+						<p class="ev-muted">#{msg['event.overview.noInvites']}</p>
+					</h:panelGroup>
+					<ul class="ev-history">
+						<ui:repeat var="access"
+								value="#{eventController.customerAccessList}">
+							<li>
+								<strong>#{access.fullName}</strong>
+								<h:outputText value=" · #{access.email}"
+										rendered="#{not empty access.email}"/>
+								<br/>
+								<small class="ev-muted">
+									#{eventController.customerAccessRoleLabel(
+											access.accessRole)} ·
+									#{eventController.customerAccessStatusLabel(
+											access.accessStatus)}
+								</small>
+								<p:commandButton
+										value="#{msg['event.overview.revoke']}"
+										icon="pi pi-user-minus"
+										styleClass="ui-button-text ui-button-danger"
+										rendered="#{access.accessStatus ne 'REVOKED'}"
+										action="#{eventController.actionRevokeCustomer(access.accessId)}"
+										process="@this"
+										update=":eventForm:customerSharingPanel :eventForm:alerts"/>
+							</li>
+						</ui:repeat>
+					</ul>
+				</h:panelGroup>
+
+				<div class="ev-grid" style="margin-top: .9rem">
+					<h:panelGroup layout="block" id="venuePanel"
+							styleClass="ev-card ev-venue">
+						<h3><i class="pi pi-map-marker"></i>
+							#{msg['event.overview.venue']}</h3>
+						<h:panelGroup rendered="#{eventController.eventPlace != null}">
+							<strong>#{eventController.eventPlace.placeName}</strong>
+							<p>#{eventController.eventPlace.address}
+								<h:outputText value=", " rendered="#{not empty eventController.eventPlace.address}"/>
+								#{eventController.eventPlace.province}</p>
+							<ui:fragment rendered="#{eventController.eventPlace.capacity != null}">
+								<small class="ev-muted">
+									#{msg['event.overview.capacity']}
+								</small>
+								<div class="ev-bar slim"><div
+										class="fill #{eventController.overCapacity ? 'over' : 'ok'}"
+										style="width: #{eventController.capacityWidth}"></div></div>
+								<h:panelGroup styleClass="ev-free no"
+										rendered="#{eventController.overCapacity}">
+									<i class="pi pi-times-circle"></i>
+									#{msg['event.overview.overCapacity']}
+								</h:panelGroup>
+							</ui:fragment>
+							<p:commandButton type="button"
+									value="#{msg['event.overview.viewMap']}"
+									icon="pi pi-map"
+									onclick="PF('eventVenueMapDialog').show(); loadEventVenueMap(); return false;"
+									styleClass="ev-link"/>
+						</h:panelGroup>
+						<h:panelGroup rendered="#{eventController.eventPlace == null}">
+							<p class="ev-muted">
+								#{msg['event.overview.noVenue']}
+							</p>
+						</h:panelGroup>
+						<h:panelGroup layout="block" styleClass="ev-form"
+								rendered="#{eventController.planning and eventController.owner}">
+							<label>#{msg['event.overview.chooseVenue']}</label>
+							<p:selectOneMenu value="#{eventController.selectedPlaceId}"
+									style="width: 100%" filter="true"
+									filterMatchMode="contains">
+								<f:selectItem
+										itemLabel="#{msg['event.overview.selectVenue']}"
+										noSelectionOption="true"/>
+								<f:selectItems value="#{eventController.venueList}"
+										var="venue"
+										itemLabel="#{venue.placeName} (#{venue.province})"
+										itemValue="#{venue.placeId}"/>
+								<p:ajax event="change"
+										listener="#{eventController.actionPickVenue}"
+										process="@this" update="venuePanel alerts"/>
+							</p:selectOneMenu>
+							<h:panelGroup rendered="#{eventController.venueFree eq true}"
+									styleClass="ev-free yes">
+								<i class="pi pi-check-circle"></i>
+								#{msg['event.overview.venueAvailable']}
+							</h:panelGroup>
+							<h:panelGroup rendered="#{eventController.venueFree eq false}"
+									styleClass="ev-free no">
+								<i class="pi pi-times-circle"></i>
+								#{msg['event.overview.venueUnavailable']}
+							</h:panelGroup>
+							<p:commandButton
+									value="#{msg['event.overview.saveVenue']}"
+									icon="pi pi-check"
+									disabled="#{eventController.selectedPlaceId == null
+											or eventController.selectedPlaceId eq eventController.event.placeId
+											or eventController.venueFree ne true}"
+									action="#{eventController.actionChooseVenue}"
+									process="@this" update="@form"/>
+							<p:commandButton
+									value="#{msg['event.overview.venueCalendar']}"
+									icon="pi pi-calendar"
+									styleClass="ui-button-flat"
+									disabled="#{eventController.selectedPlaceId == null}"
+									action="#{eventController.actionShowVenueCalendar}"
+									process="@this" update="@form"
+									oncomplete="PF('venueCalendarDialog').show()"/>
+						</h:panelGroup>
+					</h:panelGroup>
+
+					<h:panelGroup layout="block" styleClass="ev-card"
+							rendered="#{eventController.canViewBudget}">
+						<h3><i class="pi pi-wallet"></i>
+							<h:link outcome="/EV_DSCost" 							value="#{msg['event.overview.budget']}">
+								<f:param name="eventId" value="#{eventController.eventId}"/>
+							</h:link></h3>
+						<div class="budget-waterfall"
+								style="--budget-threshold: #{eventController.budgetThresholdPosition}">
+							<div class="budget-chart-area">
+								<div class="budget-threshold">
+									<span>#{msg['event.overview.approvalThreshold']}</span>
+								</div>
+								<ui:repeat var="bar" value="#{eventController.budgetBarList}">
+									<div class="budget-stage">
+										<div class="budget-stage-fill #{bar.styleName}"
+												style="height: #{bar.widthText}"></div>
+									</div>
+								</ui:repeat>
+							</div>
+							<div class="budget-stage-labels">
+								<ui:repeat var="bar" value="#{eventController.budgetBarList}">
+									<div>
+										<strong><h:outputText value="#{bar.value}">
+											<f:convertNumber pattern="#,##0"/>
+										</h:outputText> đ</strong>
+										<small>#{bar.label}</small>
+									</div>
+								</ui:repeat>
+							</div>
+						</div>
+						<span class="ev-state #{eventController.budgetState}">
+							#{eventController.budgetStateLabel}</span>
+					</h:panelGroup>
+
+					<h:panelGroup layout="block" styleClass="ev-card"
+							rendered="#{eventController.canViewTimeline
+									and eventController.taskSectionVisible}">
+						<h3><i class="pi pi-calendar-clock"></i>
+							<h:link outcome="/EV_DSTask"
+									value="#{msg['event.overview.tasks']}">
+								<f:param name="eventId" value="#{eventController.eventId}"/>
+							</h:link></h3>
+						<h:panelGroup rendered="#{not empty taskController.taskList}">
+							<ui:include src="/UI_EV_XemDonut.xhtml">
+								<ui:param name="sliceList" value="#{taskController.statusSliceList}"/>
+								<ui:param name="centerText" value="#{taskController.doneText}"/>
+							</ui:include>
+						</h:panelGroup>
+						<h:panelGroup rendered="#{empty taskController.taskList}">
+							<p class="ev-muted">
+								#{msg['event.overview.noTasks']}
+							</p>
+						</h:panelGroup>
+					</h:panelGroup>
+
+					<h:panelGroup layout="block" styleClass="ev-card"
+							rendered="#{eventController.canViewTimeline
+									and eventController.incidentSectionVisible}">
+						<h3><i class="pi pi-exclamation-triangle"></i>
+							<h:link outcome="/EV_DSIncident"
+									value="#{msg['event.overview.incidents']}">
+								<f:param name="eventId" value="#{eventController.eventId}"/>
+							</h:link></h3>
+						<h:panelGroup rendered="#{not empty incidentController.incidentList}">
+							<ui:include src="/UI_EV_XemDonut.xhtml">
+								<ui:param name="sliceList" value="#{incidentController.stateSliceList}"/>
+								<ui:param name="centerText" value=""/>
+							</ui:include>
+						</h:panelGroup>
+						<h:panelGroup rendered="#{empty incidentController.incidentList}">
+							<p class="ev-free yes"><i class="pi pi-check-circle"></i>
+								#{msg['event.overview.noIncidents']}</p>
+						</h:panelGroup>
+					</h:panelGroup>
+				</div>
+
+				<p:fieldset legend="#{msg['event.overview.history']}"
+						toggleable="true"
+						collapsed="true" style="margin-top: .9rem"
+						rendered="#{eventController.canViewBudget}">
+					<h:panelGroup rendered="#{empty eventController.historyRowList}">
+						<p class="ev-muted">
+							#{msg['event.overview.noHistory']}
+						</p>
+					</h:panelGroup>
+					<ul class="ev-history">
+						<ui:repeat var="row" value="#{eventController.historyRowList}">
+							<li>
+								<span class="history-icon">
+									<i class="#{eventController.historyIcon(row.title)}"></i>
+								</span>
+								<div class="history-body">
+									<small class="ev-muted">
+										<h:outputText value="#{row.at}">
+											<f:convertDateTime type="localDateTime"
+													pattern="dd/MM/yyyy HH:mm"/>
+										</h:outputText>
+										· #{row.userName}
+									</small>
+									<strong>#{eventController.historyTitle(row.title)}</strong>
+									<h:outputText rendered="#{not empty row.detail}"
+											value="#{row.detail}"/>
+								</div>
+							</li>
+						</ui:repeat>
+					</ul>
+				</p:fieldset>
+			</h:panelGroup>
+			<p:remoteCommand name="loadEventVenueMap"
+					action="#{eventController.openEventMap}"
+					process="@this" update="eventMapContent"
+					oncomplete="EventVenueMap.refresh()"/>
+			<p:dialog id="eventVenueMapDialog"
+					widgetVar="eventVenueMapDialog" modal="true"
+					responsive="true" width="900" draggable="false"
+					resizable="false" closeOnEscape="true"
+					styleClass="ev-map-dialog"
+					header="#{msg['event.overview.mapHeader']}
+							#{eventController.eventPlace.placeName}"
+					rendered="#{eventController.eventPlace != null}"
+					onShow="EventVenueMap.refresh()">
+				<p class="ev-map-credit">
+					#{msg['event.overview.mapSearchCredit']}
+				</p>
+				<p:commandButton
+						value="#{msg['event.overview.searchMap']}"
+						icon="pi pi-search" styleClass="ui-button-flat"
+						action="#{eventController.searchEventMapLocation}"
+						process="@this" update="eventMapContent"
+						oncomplete="EventVenueMap.refresh()"/>
+				<h:panelGroup id="eventMapContent" layout="block">
+					<h:panelGroup layout="block"
+							rendered="#{eventController.eventMapLocationAvailable}">
+						<div id="eventVenueMap" class="ev-map-canvas"
+								data-latitude="#{eventController.eventMapLatitude}"
+								data-longitude="#{eventController.eventMapLongitude}"
+								role="application"
+								aria-label="#{msg['event.overview.mapAria']}">
+						</div>
+						<ui:fragment
+								rendered="#{not empty eventController.eventMapMessage}">
+							<p class="ev-map-status">
+								#{eventController.eventMapMessage}
+							</p>
+						</ui:fragment>
+					</h:panelGroup>
+					<h:panelGroup layout="block"
+							rendered="#{not eventController.eventMapLocationAvailable}">
+						<p id="eventMapStatus" class="ev-map-status">
+							#{eventController.eventMapMessage}
+						</p>
+					</h:panelGroup>
+					<h:panelGroup layout="block" styleClass="ev-map-results"
+							rendered="#{eventController.eventMapNeedsSelection}">
+						<strong>#{msg['event.overview.mapSelectResult']}</strong>
+						<ui:repeat var="result"
+								value="#{eventController.eventMapResultList}">
+							<p:commandLink value="#{result.displayName}"
+									title="#{result.displayName}"
+									action="#{eventController.selectEventMapLocation(result)}"
+									process="@this" update="eventMapContent"
+									oncomplete="EventVenueMap.refresh()"
+									styleClass="ev-map-result"/>
+						</ui:repeat>
+					</h:panelGroup>
+				</h:panelGroup>
+				<p class="ev-map-credit">
+					&#169; <a href="https://www.openstreetmap.org/copyright"
+							target="_blank" rel="noopener noreferrer">
+						OpenStreetMap contributors</a>.
+					#{msg['event.overview.mapCredit']}
+				</p>
+			</p:dialog>
+			<p:dialog id="venueCalendarDialog"
+					widgetVar="venueCalendarDialog" modal="true"
+					responsive="true" width="720" draggable="false"
+					resizable="false" closeOnEscape="true"
+					styleClass="ev-dialog"
+					header="#{msg['event.overview.calendarTitle']}">
+				<div class="venue-calendar">
+					<h3>#{eventController.venueCalendarTitle}</h3>
+					<div class="venue-weekdays">
+						<span>#{msg['event.overview.weekday.mon']}</span>
+						<span>#{msg['event.overview.weekday.tue']}</span>
+						<span>#{msg['event.overview.weekday.wed']}</span>
+						<span>#{msg['event.overview.weekday.thu']}</span>
+						<span>#{msg['event.overview.weekday.fri']}</span>
+						<span>#{msg['event.overview.weekday.sat']}</span>
+						<span>#{msg['event.overview.weekday.sun']}</span>
+					</div>
+					<div class="venue-month-grid">
+						<ui:repeat var="day"
+								value="#{eventController.venueCalendarDayList}">
+							<h:panelGroup layout="block"
+									styleClass="venue-day #{day.currentEvent ? 'current' : day.busy ? 'busy' : 'free'} #{day.inMonth ? '' : 'outside'}"
+									title="#{day.currentEvent ? msg['event.overview.calendar.currentTitle'] : day.busy ? msg['event.overview.calendar.busyTitle'] : msg['event.overview.calendar.freeTitle']}">
+								<strong>#{day.dayNumber}</strong>
+								<h:outputText styleClass="venue-day-state"
+										rendered="#{day.inMonth}"
+										value="#{day.currentEvent ? msg['event.overview.calendar.current'] : day.busy ? msg['event.overview.calendar.busy'] : msg['event.overview.calendar.free']}"/>
+							</h:panelGroup>
+						</ui:repeat>
+					</div>
+					<p class="ev-map-credit">
+						#{msg['event.overview.calendar.note']}
+					</p>
+				</div>
+			</p:dialog>
+		</h:form>
+		</div>
+	</ui:define>
+</ui:composition>

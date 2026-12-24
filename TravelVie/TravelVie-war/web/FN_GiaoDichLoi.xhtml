@@ -1,0 +1,211 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<f:metadata>
+		<f:viewAction action="#{paymentExceptionController.loadExceptionTransactions}"
+				onPostback="false"/>
+	</f:metadata>
+	<ui:define name="title">Xử lý giao dịch lỗi hoặc treo</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/booking.css"/>
+	</ui:define>
+	<ui:define name="content">
+		<main class="booking-page">
+			<header class="booking-heading">
+				<div>
+					<p class="booking-eyebrow">KẾ TOÁN</p>
+					<h1>Xử lý giao dịch lỗi hoặc treo</h1>
+				</div>
+				<p:commandButton value="Xuất danh sách"
+						icon="pi pi-file-excel"
+						action="#{paymentExceptionController.exportExceptionEntries}"
+						ajax="false"/>
+			</header>
+			<h:form id="exceptionForm">
+				<p:growl id="growl" showDetail="true" life="5000">
+					<p:autoUpdate/>
+				</p:growl>
+				<p:messages id="messages" showDetail="true" closable="true"/>
+
+				<section class="booking-card history-filter-card">
+					<div class="post-check-filter-grid">
+						<div class="booking-field">
+							<h:outputLabel for="exceptionMethod" value="#{msg['common.paymentMethod']}"/>
+							<p:selectOneMenu id="exceptionMethod"
+									value="#{paymentExceptionController.methodFilter}">
+								<f:selectItem itemLabel="#{msg['common.all']}" itemValue=""/>
+								<f:selectItem itemLabel="#{msg['common.cash']}" itemValue="CASH"/>
+								<f:selectItem itemLabel="Chuyển khoản" itemValue="BANK_TRANSFER"/>
+								<f:selectItem itemLabel="Thẻ" itemValue="CARD"/>
+								<f:selectItem itemLabel="Ví điện tử" itemValue="EWALLET"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="exceptionFrom" value="#{msg['common.date.from']}"/>
+							<p:datePicker id="exceptionFrom"
+									value="#{paymentExceptionController.fromDate}"
+									pattern="dd/MM/yyyy" showIcon="true"/>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="exceptionTo" value="#{msg['common.date.to']}"/>
+							<p:datePicker id="exceptionTo"
+									value="#{paymentExceptionController.toDate}"
+									pattern="dd/MM/yyyy" showIcon="true"/>
+						</div>
+						<p:commandButton value="#{msg['common.filter']}"
+								icon="pi pi-filter"
+								action="#{paymentExceptionController.loadExceptionTransactions}"
+								process="@form"
+								update="exceptionTabs growl messages"/>
+					</div>
+				</section>
+
+				<p:tabView id="exceptionTabs">
+					<p:tab title="Đang treo (#{paymentExceptionController.hangingCount})">
+						<p:dataTable value="#{paymentExceptionController.hangingEntries}"
+								var="entry" paginator="true" rows="20"
+								emptyMessage="Không có giao dịch treo."
+								rowStyleClass="#{paymentExceptionController.isOver48Hours(entry) ? 'finance-overdue-row' : ''}">
+							<p:column headerText="#{msg['common.transactionCode']}"><strong>#{entry.referenceCode}</strong></p:column>
+							<p:column headerText="Đơn">##{entry.bookingId}</p:column>
+							<p:column headerText="#{msg['common.customer']}">#{entry.createdBy}</p:column>
+							<p:column headerText="#{msg['common.amount']}"><strong>#{paymentExceptionController.formatMoney(entry.amount)}</strong></p:column>
+							<p:column headerText="#{msg['common.paymentMethod']}">#{paymentExceptionController.methodLabel(entry.payMethod)}</p:column>
+							<p:column headerText="Thời điểm">#{paymentExceptionController.formatDateTime(entry.entryAt)}</p:column>
+							<p:column headerText="Tuổi">#{paymentExceptionController.getHangingDuration(entry)}</p:column>
+							<p:column headerText="#{msg['common.note']}">#{entry.note}</p:column>
+							<p:column headerText="#{msg['common.action']}">
+								<p:commandButton value="Xác nhận đã nhận"
+										action="#{paymentExceptionController.openResolve(entry.entryId)}"
+										process="@this" update="exceptionDialog"
+										oncomplete="PF('exceptionDialog').show()"/>
+								<p:commandButton value="Đánh dấu lỗi"
+										styleClass="ui-button-danger"
+										action="#{paymentExceptionController.openResolve(entry.entryId)}"
+										process="@this" update="failureDialog"
+										oncomplete="PF('failureDialog').show()"/>
+							</p:column>
+						</p:dataTable>
+					</p:tab>
+
+					<p:tab title="Lỗi (#{paymentExceptionController.failedCount})">
+						<p:dataTable value="#{paymentExceptionController.failedEntries}"
+								var="entry" paginator="true" rows="20"
+								emptyMessage="Không có giao dịch lỗi."
+								rowStyleClass="finance-overdue-row">
+							<p:column headerText="#{msg['common.transactionCode']}"><strong>#{entry.referenceCode}</strong></p:column>
+							<p:column headerText="Đơn">##{entry.bookingId}</p:column>
+							<p:column headerText="#{msg['common.customer']}">#{entry.createdBy}</p:column>
+							<p:column headerText="#{msg['common.amount']}">#{paymentExceptionController.formatMoney(entry.amount)}</p:column>
+							<p:column headerText="#{msg['common.paymentMethod']}">#{paymentExceptionController.methodLabel(entry.payMethod)}</p:column>
+							<p:column headerText="Thời điểm">#{paymentExceptionController.formatDateTime(entry.entryAt)}</p:column>
+							<p:column headerText="Tuổi">#{paymentExceptionController.getAgeDays(entry)} ngày</p:column>
+							<p:column headerText="#{msg['common.note']}">#{entry.note}</p:column>
+							<p:column headerText="#{msg['common.action']}">
+								<p:commandButton value="Liên hệ khách"
+										action="#{paymentExceptionController.openContact(entry.entryId)}"
+										process="@this" update="contactDialog"
+										oncomplete="PF('contactDialog').show()"/>
+							</p:column>
+						</p:dataTable>
+					</p:tab>
+
+					<p:tab title="Tiền về muộn (#{paymentExceptionController.lateMoneyCount})">
+						<p:dataTable value="#{paymentExceptionController.lateMoneyEntries}"
+								var="entry" paginator="true" rows="20"
+								emptyMessage="Không có tiền về muộn."
+								rowStyleClass="finance-overdue-row">
+							<p:column headerText="#{msg['common.transactionCode']}"><strong>#{entry.referenceCode}</strong></p:column>
+							<p:column headerText="Đơn">##{entry.bookingId}</p:column>
+							<p:column headerText="#{msg['common.customer']}">#{entry.createdBy}</p:column>
+							<p:column headerText="#{msg['common.amount']}">#{paymentExceptionController.formatMoney(entry.amount)}</p:column>
+							<p:column headerText="#{msg['common.paymentMethod']}">#{paymentExceptionController.methodLabel(entry.payMethod)}</p:column>
+							<p:column headerText="Thời điểm">#{paymentExceptionController.formatDateTime(entry.entryAt)}</p:column>
+							<p:column headerText="Tuổi">#{paymentExceptionController.getAgeDays(entry)} ngày</p:column>
+							<p:column headerText="#{msg['common.note']}">#{entry.note}</p:column>
+							<p:column headerText="#{msg['common.action']}">
+								<p:commandButton value="Tạo yêu cầu hoàn tiền"
+										styleClass="ui-button-danger"
+										action="#{paymentExceptionController.createRefund(entry.entryId)}"
+										process="@this" update="exceptionTabs growl messages"/>
+							</p:column>
+						</p:dataTable>
+					</p:tab>
+
+					<p:tab title="Lệch số tiền (#{paymentExceptionController.mismatchedCount})">
+						<p:dataTable value="#{paymentExceptionController.mismatchedEntries}"
+								var="entry" paginator="true" rows="20"
+								emptyMessage="Không có giao dịch lệch số tiền."
+								rowStyleClass="finance-overdue-row">
+							<p:column headerText="#{msg['common.transactionCode']}"><strong>#{entry.referenceCode}</strong></p:column>
+							<p:column headerText="Đơn">##{entry.bookingId}</p:column>
+							<p:column headerText="#{msg['common.customer']}">#{entry.createdBy}</p:column>
+							<p:column headerText="#{msg['common.amount']}">#{paymentExceptionController.formatMoney(entry.amount)}</p:column>
+							<p:column headerText="#{msg['common.paymentMethod']}">#{paymentExceptionController.methodLabel(entry.payMethod)}</p:column>
+							<p:column headerText="Thời điểm">#{paymentExceptionController.formatDateTime(entry.entryAt)}</p:column>
+							<p:column headerText="Tuổi">#{paymentExceptionController.getAgeDays(entry)} ngày</p:column>
+							<p:column headerText="#{msg['common.note']}">#{entry.note}</p:column>
+							<p:column headerText="#{msg['common.action']}">
+								<p:commandButton value="Xác nhận đã nhận"
+										action="#{paymentExceptionController.openResolve(entry.entryId)}"
+										process="@this" update="exceptionDialog"
+										oncomplete="PF('exceptionDialog').show()"/>
+								<p:commandButton value="Đánh dấu lỗi"
+										styleClass="ui-button-danger"
+										action="#{paymentExceptionController.openResolve(entry.entryId)}"
+										process="@this" update="failureDialog"
+										oncomplete="PF('failureDialog').show()"/>
+							</p:column>
+						</p:dataTable>
+					</p:tab>
+				</p:tabView>
+
+				<p:dialog id="exceptionDialog" widgetVar="exceptionDialog"
+						header="Xác nhận đã nhận tiền" modal="true">
+					<div class="booking-field">
+						<h:outputLabel for="actualAmount" value="Số tiền thực nhận"/>
+						<p:inputNumber id="actualAmount"
+								value="#{paymentExceptionController.actualAmount}"
+								decimalPlaces="0" minValue="0"/>
+					</div>
+					<p:commandButton value="#{msg['common.confirm']}"
+							action="#{paymentExceptionController.resolvePending}"
+							process="exceptionDialog" update="exceptionTabs growl messages"
+							oncomplete="if(!args.validationFailed) PF('exceptionDialog').hide()"/>
+				</p:dialog>
+
+				<p:dialog id="failureDialog" widgetVar="failureDialog"
+						header="Đánh dấu giao dịch lỗi" modal="true">
+					<div class="booking-field">
+						<h:outputLabel for="failureReason" value="Lý do *"/>
+						<p:inputTextarea id="failureReason"
+								value="#{paymentExceptionController.failureReason}"
+								rows="4" maxlength="500"/>
+					</div>
+					<p:commandButton value="Đánh dấu lỗi"
+							styleClass="ui-button-danger"
+							action="#{paymentExceptionController.markFailed}"
+							process="failureDialog" update="exceptionTabs growl messages"
+							oncomplete="if(!args.validationFailed) PF('failureDialog').hide()"/>
+				</p:dialog>
+
+				<p:dialog id="contactDialog" widgetVar="contactDialog"
+						header="Liên hệ khách" modal="true">
+					<div class="booking-field">
+						<h:outputLabel for="contactMessage" value="Nội dung thông báo"/>
+						<p:inputTextarea id="contactMessage"
+								value="#{paymentExceptionController.contactMessage}"
+								rows="4" maxlength="500"/>
+					</div>
+					<p:commandButton value="Gửi thông báo"
+							action="#{paymentExceptionController.contactCustomer}"
+							process="contactDialog" update="growl messages"
+							oncomplete="PF('contactDialog').hide()"/>
+				</p:dialog>
+			</h:form>
+		</main>
+	</ui:define>
+</ui:composition>

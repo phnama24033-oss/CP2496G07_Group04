@@ -1,0 +1,51 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<ui:define name="title">#{msg['home.guide.title']}</ui:define>
+	<ui:define name="content">
+		<ui:include src="/UI_HM_Hero.xhtml">
+			<ui:param name="roleLabel" value="#{msg['role.guide']}"/>
+			<ui:param name="text" value="#{msg['home.guide.roleText']}"/>
+		</ui:include>
+		<div class="hm-section-head">
+			<div>
+				<span>#{msg['home.workspace']}</span>
+				<h2>#{msg['home.guide.sectionTitle']}</h2>
+			</div>
+			<p>#{msg['home.guide.sectionText']}</p>
+		</div>
+		<div class="hm-grid">
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-calendar-clock"/>
+				<ui:param name="tone" value="green"/>
+				<ui:param name="title" value="#{msg['home.guide.eventTasks']}"/>
+				<ui:param name="text" value="#{msg['home.guide.eventTasksText']}"/>
+				<ui:param name="outcome" value="/EV_DSEvent"/>
+			</ui:include>
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-map"/>
+				<ui:param name="tone" value="blue"/>
+				<ui:param name="title" value="#{msg['home.guide.departures']}"/>
+				<ui:param name="text" value="#{msg['home.guide.departuresText']}"/>
+				<ui:param name="outcome" value=""/>
+			</ui:include>
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-check-square"/>
+				<ui:param name="tone" value="teal"/>
+				<ui:param name="title" value="#{msg['home.guide.checkin']}"/>
+				<ui:param name="text" value="#{msg['home.guide.checkinText']}"/>
+				<ui:param name="outcome" value=""/>
+			</ui:include>
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-bell"/>
+				<ui:param name="tone" value="red"/>
+				<ui:param name="title" value="#{msg['home.guide.alerts']}"/>
+				<ui:param name="text" value="#{msg['home.guide.alertsText']}"/>
+				<ui:param name="outcome" value=""/>
+			</ui:include>
+		</div>
+	</ui:define>
+</ui:composition>

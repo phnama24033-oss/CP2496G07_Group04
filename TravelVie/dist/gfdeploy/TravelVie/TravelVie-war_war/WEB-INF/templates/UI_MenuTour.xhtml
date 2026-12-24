@@ -1,0 +1,45 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<p:submenu label="#{msg['nav.tours']}" icon="pi pi-map"
+			expanded="#{request.requestURI.contains('/TR_')}"
+			rendered="#{roleBean.hasRole('ADMIN,OPERATOR,TOUR_CREATOR,GUIDE,CUSTOMER')}">
+		<p:menuitem value="#{msg['nav.exploreTours']}" outcome="/TR_TimTour"
+				rendered="#{roleBean.hasRole('CUSTOMER')
+				and roleBean.canAccess('/TR_TimTour.xhtml')}"/>
+		<p:menuitem value="#{msg['nav.allTours']}" outcome="/TR_DSTour"
+				rendered="#{roleBean.hasRole('ADMIN')
+				and roleBean.canAccess('/TR_DSTour.xhtml')}"/>
+		<p:menuitem value="#{msg['nav.myTours']}" outcome="/TR_DSTour"
+				rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR')
+				and roleBean.canAccess('/TR_DSTour.xhtml')}"/>
+		<p:menuitem value="#{msg['nav.departures']}" outcome="/TR_DSChuyen"
+				rendered="#{roleBean.hasRole('ADMIN,OPERATOR,TOUR_CREATOR')
+				and roleBean.canAccess('/TR_DSChuyen.xhtml')}"/>
+		<p:menuitem value="#{msg['nav.staffAssignment']}" outcome="/TR_PhanCongNhanSu"
+				rendered="#{roleBean.hasRole('ADMIN,OPERATOR,TOUR_CREATOR')
+				and roleBean.canAccess('/TR_PhanCongNhanSu.xhtml')}"/>
+		<p:menuitem value="#{msg['nav.runningTripsDashboard']}" outcome="/TR_ChuyenDangChay"
+				rendered="#{roleBean.hasRole('ADMIN,OPERATOR,TOUR_CREATOR')
+				and roleBean.canAccess('/TR_ChuyenDangChay.xhtml')}"/>
+		<p:menuitem value="#{msg['nav.mySchedule']}" outcome="/TR_LichCaNhan"
+				rendered="#{roleBean.hasRole('GUIDE')
+				and roleBean.canAccess('/TR_LichCaNhan.xhtml')}"/>
+		<p:menuitem value="#{msg['nav.runTour']}" outcome="/TR_ThucHienTour"
+				rendered="#{roleBean.hasRole('GUIDE')
+				and roleBean.canAccess('/TR_ThucHienTour.xhtml')}"/>
+		<p:menuitem value="#{msg['nav.guideHistory']}" outcome="/TR_LichSuDanTour"
+				rendered="#{roleBean.hasRole('GUIDE')
+				and roleBean.canAccess('/TR_LichSuDanTour.xhtml')}"/>
+		<p:menuitem value="#{msg['nav.myCommission']}" outcome="/TR_HoaHongCuaToi"
+				rendered="#{roleBean.hasRole('GUIDE')
+				and roleBean.canAccess('/TR_HoaHongCuaToi.xhtml')}"/>
+		<p:menuitem value="#{msg['nav.trackTour']}" outcome="/TR_TheoDoiTour"
+				rendered="#{roleBean.hasRole('CUSTOMER')
+				and roleBean.canAccess('/TR_TheoDoiTour.xhtml')}"/>
+		<p:menuitem value="#{msg['nav.shareTrip']}" outcome="/TR_QuanLyLink"
+				rendered="#{roleBean.hasRole('CUSTOMER')
+				and roleBean.canAccess('/TR_QuanLyLink.xhtml')}"/>
+	</p:submenu>
+</ui:composition>

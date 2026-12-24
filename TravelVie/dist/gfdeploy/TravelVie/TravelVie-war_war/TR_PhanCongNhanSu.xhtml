@@ -1,0 +1,140 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<f:metadata>
+		<f:viewAction action="#{rosterController.initializeManager}"
+				onPostback="false"/>
+	</f:metadata>
+	<ui:define name="title">Phân công nhân sự</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/tour.css"/>
+	</ui:define>
+	<ui:define name="content">
+		<main class="tour-page">
+			<h:form id="rosterForm">
+				<p:growl id="growl" showDetail="true" life="5000">
+					<p:autoUpdate/>
+				</p:growl>
+				<header class="tour-hero">
+					<div>
+						<h1>Phân công nhân sự</h1>
+						<p class="tour-subtitle">
+							Sắp xếp hướng dẫn viên và nhân viên hỗ trợ, kiểm tra trùng lịch trước chuyến đi.
+						</p>
+					</div>
+				</header>
+
+				<section class="tour-filter-card">
+					<div class="tour-filter-grid">
+						<div class="tour-field">
+							<h:outputLabel for="departure" value="Chuyến khởi hành"/>
+							<p:selectOneMenu id="departure"
+									value="#{rosterController.selectedDepartureId}"
+									disabled="#{empty rosterController.departureOptions}">
+								<f:selectItems value="#{rosterController.departureOptions}"
+										var="option"
+										itemValue="#{option.departureId}"
+										itemLabel="#{option.tourName} - #{rosterController.departureTimeLabel(option.departure)}"/>
+								<p:ajax process="@this"
+										listener="#{rosterController.onDepartureChange}"
+										update="assignmentPanel growl"/>
+							</p:selectOneMenu>
+						</div>
+						<ui:fragment rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR')}">
+						<div class="tour-field">
+							<h:outputLabel for="duty" value="Nhiệm vụ"/>
+							<p:selectOneMenu id="duty"
+									value="#{rosterController.selectedDuty}">
+								<f:selectItem itemLabel="Hướng dẫn viên"
+										itemValue="GUIDE"/>
+								<f:selectItem itemLabel="Nhân viên hỗ trợ"
+										itemValue="STAFF"/>
+								<p:ajax process="@this"
+										listener="#{rosterController.onDutyChange}"
+										update="staff"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="tour-field">
+							<h:outputLabel for="staff" value="Nhân sự"/>
+							<p:selectOneMenu id="staff"
+									value="#{rosterController.selectedUserId}"
+									disabled="#{empty rosterController.assignableUsers}">
+								<f:selectItem itemLabel="Chọn nhân sự"
+										itemValue="#{null}" noSelectionOption="true"/>
+								<f:selectItems value="#{rosterController.assignableUsers}"
+										var="user"
+										itemValue="#{user.userId}"
+										itemLabel="#{user.fullName}"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="tour-field is-action">
+							<p:commandButton value="Phân công"
+									icon="pi pi-user-plus"
+									process="@form"
+									update="assignmentPanel growl"
+									action="#{rosterController.actionAssign}"
+									disabled="#{empty rosterController.departureOptions}"
+									styleClass="tour-primary-button"/>
+						</div>
+						</ui:fragment>
+					</div>
+					<ui:fragment rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR')}">
+					<p class="tour-hint">
+						Nếu lịch nhân sự bị trùng, hệ thống vẫn lưu phân công và hiển thị cảnh báo để bạn cân nhắc.
+					</p>
+					</ui:fragment>
+				</section>
+
+				<section class="tour-content-card">
+					<div class="tour-results-heading">
+						<div>
+							<h2>Nhân sự trong chuyến</h2>
+							<p>Chỉ chuyến đang lên lịch mới cho phép thay đổi phân công.</p>
+						</div>
+					</div>
+					<h:panelGroup id="assignmentPanel" layout="block">
+						<p:dataTable value="#{rosterController.assignmentRows}"
+								var="row" reflow="true"
+								emptyMessage="#{empty rosterController.departureOptions
+										? 'Chưa có chuyến nào đủ điều kiện phân công.'
+										: 'Chuyến này chưa có nhân sự được phân công.'}">
+							<p:column headerText="Nhân sự" styleClass="is-title">
+								<span class="tour-row-title">#{row.fullName}</span>
+							</p:column>
+							<p:column headerText="Nhiệm vụ">
+								<span class="tour-type-badge">#{rosterController.dutyLabel(row.assignment.duty)}</span>
+							</p:column>
+							<p:column headerText="Thao tác" styleClass="is-actions"
+									rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR')}"
+									style="width: 190px; text-align:right;">
+								<div class="tour-row-actions">
+									<p:commandButton value="Bỏ phân công"
+											icon="pi pi-user-minus"
+											process="@this"
+											update=":rosterForm:assignmentPanel :rosterForm:growl"
+											action="#{rosterController.actionRemove(row)}"
+											styleClass="ui-button-danger">
+										<p:confirm header="Xác nhận"
+												message="Bỏ nhân sự này khỏi chuyến?"
+												icon="pi pi-exclamation-triangle"/>
+									</p:commandButton>
+								</div>
+							</p:column>
+						</p:dataTable>
+					</h:panelGroup>
+				</section>
+
+				<p:confirmDialog global="true" showEffect="fade"
+						hideEffect="fade" responsive="true" width="380">
+					<p:commandButton value="Hủy" type="button"
+							styleClass="ui-confirmdialog-no ui-button-flat"/>
+					<p:commandButton value="Xác nhận" type="button"
+							styleClass="ui-confirmdialog-yes"/>
+				</p:confirmDialog>
+			</h:form>
+		</main>
+	</ui:define>
+</ui:composition>

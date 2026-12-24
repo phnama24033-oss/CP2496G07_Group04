@@ -1,0 +1,266 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<f:metadata>
+		<f:viewAction action="#{cashController.loadUnreconciledIncome}"
+				onPostback="false"/>
+	</f:metadata>
+
+	<ui:define name="title">Khoản thu chưa đối chiếu</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/booking.css"/>
+	</ui:define>
+	<ui:define name="content">
+		<main class="booking-page">
+			<header class="booking-heading">
+				<div>
+					<p class="booking-eyebrow">TÀI CHÍNH</p>
+					<h1>Khoản thu chưa đối chiếu</h1>
+					<p class="booking-breadcrumb">
+						<h:link outcome="HM_Accountant"
+								value="Trang Kế toán"/>
+						<span aria-hidden="true"> / </span>
+						<span>Khoản thu chưa đối chiếu</span>
+					</p>
+				</div>
+			</header>
+
+			<h:form id="unreconciledForm">
+				<p:growl id="growl" showDetail="true" life="5000">
+					<p:autoUpdate/>
+				</p:growl>
+				<p:messages id="messages" showDetail="true"
+						closable="true" severity="warn,error,fatal"/>
+				<p:tabView id="reconciliationTabs">
+					<p:tab title="Chuyển khoản / Online">
+						<section class="booking-card">
+							<div class="payment-card-heading">
+								<div>
+									<span class="payment-kicker">SAO KÊ CSV</span>
+									<h2>Tải và đối chiếu sao kê</h2>
+								</div>
+								<p:commandButton value="Tải file mẫu"
+										icon="pi pi-download"
+										action="#{cashController.downloadStatementTemplate}"
+										ajax="false"
+										styleClass="secondary-button"/>
+							</div>
+							<p:fileUpload mode="advanced" auto="true"
+									allowTypes="/(\\.csv)$/"
+									sizeLimit="5242880"
+									accept=".csv"
+									invalidFileMessage="Vui lòng chọn file sao kê (.csv)."
+									invalidSizeMessage="File vượt quá 5 MB."
+									label="Chọn file CSV"
+									listener="#{cashController.handleStatementUpload}"
+									update="@form"/>
+							<div class="reconciliation-date-grid">
+								<p:datePicker value="#{cashController.reconciliationFromDate}"
+										pattern="dd/MM/yyyy" placeholder="#{msg['common.date.from']}"
+										showIcon="true"/>
+								<p:datePicker value="#{cashController.reconciliationToDate}"
+										pattern="dd/MM/yyyy" placeholder="#{msg['common.date.to']}"
+										showIcon="true"/>
+								<p:commandButton value="Đối chiếu"
+										icon="pi pi-refresh"
+										action="#{cashController.matchStatement}"
+										process="@this"
+										update="@form"/>
+							</div>
+							<p:dataTable value="#{cashController.statementPreview}"
+									var="line" rendered="#{not empty cashController.statementPreview}"
+									paginator="true" rows="10" reflow="true">
+								<p:column headerText="Dòng">
+									<h:outputText value="#{line.lineNumber}"/>
+								</p:column>
+								<p:column headerText="#{msg['common.transactionCode']}">
+									<h:outputText value="#{line.referenceCode}"/>
+								</p:column>
+								<p:column headerText="#{msg['common.amount']}">
+									<h:outputText value="#{line.amount}">
+										<f:convertNumber locale="vi_VN" maxFractionDigits="0"/>
+									</h:outputText> ₫
+								</p:column>
+								<p:column headerText="#{msg['common.date']}">
+									<h:outputText value="#{line.date}">
+										<f:convertDateTime pattern="dd/MM/yyyy"/>
+									</h:outputText>
+								</p:column>
+								<p:column headerText="Lỗi">
+									<h:outputText value="#{line.error}"/>
+								</p:column>
+							</p:dataTable>
+
+							<h:panelGroup rendered="#{not empty cashController.statementResult}">
+								<p:commandButton value="Xuất nhóm lệch"
+										icon="pi pi-file-excel"
+										action="#{cashController.exportMismatchGroups}"
+										ajax="false"
+										styleClass="secondary-button"/>
+								<p:tabView>
+									<p:tab title="Khớp (#{cashController.statementResult.matched.size()})">
+										<strong>Tổng: #{cashController.formatMoney(cashController.statementResult.matchedTotal())}</strong>
+										<p:commandButton value="Chọn tất cả dòng khớp"
+												action="#{cashController.selectAllMatched}"
+												process="@this" update="matchedTable"/>
+										<p:dataTable id="matchedTable"
+												value="#{cashController.statementResult.matched}"
+												var="matched" reflow="true">
+											<p:column headerText="#{msg['common.select']}" style="width:4rem">
+												<p:commandButton
+														value="#{cashController.selectedMatchedIds.contains(matched.cashEntry.entryId) ? '✓' : ' '}"
+														action="#{cashController.toggleMatched(matched.cashEntry.entryId)}"
+														process="@this" update="@this"/>
+											</p:column>
+											<p:column headerText="#{msg['common.transactionCode']}">
+												<h:outputText value="#{matched.statementLine.referenceCode}"/>
+											</p:column>
+											<p:column headerText="Sao kê">
+												<h:outputText value="#{matched.statementLine.amount}">
+													<f:convertNumber locale="vi_VN" maxFractionDigits="0"/>
+												</h:outputText> ₫
+											</p:column>
+											<p:column headerText="Hệ thống">
+												<h:outputText value="#{matched.systemAmount}">
+													<f:convertNumber locale="vi_VN" maxFractionDigits="0"/>
+												</h:outputText> ₫
+											</p:column>
+										</p:dataTable>
+										<p:commandButton value="Xác nhận đã khớp"
+												action="#{cashController.confirmMatched}"
+												process="@this" update="@form"
+												disableOnAjax="true"/>
+									</p:tab>
+									<p:tab title="Lệch số tiền (#{cashController.statementResult.amountMismatch.size()})">
+										<strong>Tổng lệch: #{cashController.formatMoney(cashController.statementResult.mismatchTotal())}</strong>
+										<p:dataTable value="#{cashController.statementResult.amountMismatch}"
+												var="line" reflow="true">
+											<p:column headerText="Mã">
+												<h:outputText value="#{line.statementLine.referenceCode}"/>
+											</p:column>
+											<p:column headerText="Sao kê">
+												<h:outputText value="#{line.statementLine.amount}">
+													<f:convertNumber locale="vi_VN" maxFractionDigits="0"/>
+												</h:outputText> ₫
+											</p:column>
+											<p:column headerText="Hệ thống">
+												<h:outputText value="#{line.systemAmount}">
+													<f:convertNumber locale="vi_VN" maxFractionDigits="0"/>
+												</h:outputText> ₫
+											</p:column>
+											<p:column headerText="Chênh lệch">
+												<h:outputText value="#{line.difference}">
+													<f:convertNumber locale="vi_VN" maxFractionDigits="0"/>
+												</h:outputText> ₫
+											</p:column>
+											<p:column headerText="Xử lý">
+												<h:link outcome="FN_DonThanhToan" value="Chuyển sang xử lý"/>
+											</p:column>
+										</p:dataTable>
+									</p:tab>
+									<p:tab title="Không có trong hệ thống (#{cashController.statementResult.missingInSystem.size()})">
+										<strong>Tổng: #{cashController.formatMoney(cashController.statementResult.missingSystemTotal())}</strong>
+										<p:dataTable value="#{cashController.statementResult.missingInSystem}"
+												var="line" reflow="true">
+											<p:column headerText="Mã">
+												<h:outputText value="#{line.referenceCode}"/>
+											</p:column>
+											<p:column headerText="#{msg['common.amount']}">
+												<h:outputText value="#{line.amount}">
+													<f:convertNumber locale="vi_VN" maxFractionDigits="0"/>
+												</h:outputText> ₫
+											</p:column>
+											<p:column headerText="#{msg['common.date']}">
+												<h:outputText value="#{line.date}">
+													<f:convertDateTime pattern="dd/MM/yyyy"/>
+												</h:outputText>
+											</p:column>
+										</p:dataTable>
+									</p:tab>
+									<p:tab title="Không có trong sao kê (#{cashController.statementResult.missingInStatement.size()})">
+										<strong>Tổng: #{cashController.formatMoney(cashController.statementResult.missingStatementTotal())}</strong>
+										<p:dataTable value="#{cashController.statementResult.missingInStatement}"
+												var="entry" reflow="true">
+											<p:column headerText="Mã">
+												<h:outputText value="#{entry.referenceCode}"/>
+											</p:column>
+											<p:column headerText="#{msg['common.amount']}">
+												<h:outputText value="#{entry.amount}">
+													<f:convertNumber locale="vi_VN" maxFractionDigits="0"/>
+												</h:outputText> ₫
+											</p:column>
+											<p:column headerText="Xử lý">
+												<h:link outcome="FN_DonThanhToan" value="Chuyển sang xử lý"/>
+											</p:column>
+										</p:dataTable>
+									</p:tab>
+								</p:tabView>
+							</h:panelGroup>
+						</section>
+					</p:tab>
+
+					<p:tab title="#{msg['common.cash']}">
+						<section class="booking-card">
+							<div class="payment-card-heading">
+								<div>
+									<span class="payment-kicker">TIỀN MẶT</span>
+									<h2>Các khoản thu chưa đối chiếu</h2>
+								</div>
+							</div>
+							<p:dataTable value="#{cashController.unreconciledCash}"
+									var="entry" paginator="true" rows="20"
+									reflow="true">
+								<p:column headerText="#{msg['common.select']}" style="width:4rem">
+									<p:commandButton
+											value="#{cashController.selectedCashIds.contains(entry.entryId) ? '✓' : ' '}"
+											action="#{cashController.toggleCashEntry(entry.entryId)}"
+											process="@this" update="@this"/>
+								</p:column>
+								<p:column headerText="Người ghi nhận">
+									<h:outputText value="#{entry.createdBy}"/>
+								</p:column>
+								<p:column headerText="#{msg['common.date']}">
+									<h:outputText value="#{entry.entryAt}">
+										<f:convertDateTime pattern="dd/MM/yyyy"/>
+									</h:outputText>
+								</p:column>
+								<p:column headerText="Mã phiếu">
+									<h:outputText value="#{entry.referenceCode}"/>
+								</p:column>
+								<p:column headerText="#{msg['common.amount']}">
+									<h:outputText value="#{entry.amount}">
+										<f:convertNumber locale="vi_VN" maxFractionDigits="0"/>
+									</h:outputText> ₫
+								</p:column>
+							</p:dataTable>
+							<div class="cash-reconciliation-totals">
+								<div><span>Theo hệ thống</span>
+									<strong>#{cashController.formatMoney(cashController.selectedCashSystemTotal)}</strong></div>
+								<div class="booking-field">
+									<h:outputLabel for="actualCashAmount" value="Số tiền thực nhận"/>
+									<p:inputNumber id="actualCashAmount"
+											value="#{cashController.actualCashAmount}"
+											decimalPlaces="0" symbol=" ₫"
+											symbolPosition="s"/>
+								</div>
+								<div><span>Chênh lệch</span>
+									<strong class="#{cashController.cashDifference eq 0 ? 'cash-balanced' : 'cash-mismatch'}">
+										#{cashController.formatMoney(cashController.cashDifference)}
+									</strong></div>
+							</div>
+							<p:commandButton value="Xác nhận đối chiếu tiền mặt"
+									icon="pi pi-check"
+									action="#{cashController.confirmCashReconciliation}"
+									process="@this actualCashAmount"
+									update="@form"
+									disableOnAjax="true"/>
+						</section>
+					</p:tab>
+				</p:tabView>
+			</h:form>
+		</main>
+	</ui:define>
+</ui:composition>

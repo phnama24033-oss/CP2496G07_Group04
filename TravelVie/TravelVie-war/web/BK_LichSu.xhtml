@@ -1,0 +1,366 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<f:metadata>
+		<f:viewAction action="#{bookingHistoryController.initialize}"
+				onPostback="false"/>
+	</f:metadata>
+	<ui:define name="title">Lịch sử đặt tour | An Travel and Events</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/booking.css"/>
+	</ui:define>
+	<ui:define name="content">
+		<main class="booking-page history-page">
+			<header class="booking-heading">
+				<div>
+					<p class="booking-eyebrow">TÀI KHOẢN KHÁCH HÀNG</p>
+					<h1>Lịch sử đặt tour</h1>
+					<p class="booking-breadcrumb">
+						<h:link outcome="HM_Customer" value="Trang khách hàng"/>
+						<span aria-hidden="true"> / </span>
+						<span>Lịch sử đặt tour</span>
+					</p>
+				</div>
+			</header>
+
+			<h:form id="historyForm">
+				<p:growl id="growl" showDetail="true" life="5000">
+					<p:autoUpdate/>
+				</p:growl>
+				<p:messages id="messages" showDetail="true" closable="true"
+						severity="warn,error,fatal"/>
+
+				<section class="booking-card history-filter-card">
+					<div class="history-filter-grid">
+						<div class="booking-field">
+							<h:outputLabel for="statusFilter" value="#{msg['common.status']}"/>
+							<p:selectOneMenu id="statusFilter"
+									value="#{bookingHistoryController.statusFilter}">
+								<f:selectItem itemLabel="#{msg['common.all']}" itemValue=""/>
+								<f:selectItem itemLabel="Giữ chỗ" itemValue="HOLDING"/>
+								<f:selectItem itemLabel="Chờ xác nhận" itemValue="PENDING"/>
+								<f:selectItem itemLabel="Đã xác nhận" itemValue="CONFIRMED"/>
+								<f:selectItem itemLabel="#{msg['common.reject']}" itemValue="REJECTED"/>
+								<f:selectItem itemLabel="Đã hủy" itemValue="CANCELLED"/>
+								<f:selectItem itemLabel="Hết hạn" itemValue="EXPIRED"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="fromDate" value="#{msg['common.date.from']}"/>
+							<p:datePicker id="fromDate"
+									value="#{bookingHistoryController.fromDate}"
+									pattern="dd/MM/yyyy" showIcon="true"/>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="toDate" value="#{msg['common.date.to']}"/>
+							<p:datePicker id="toDate"
+									value="#{bookingHistoryController.toDate}"
+									pattern="dd/MM/yyyy" showIcon="true"/>
+						</div>
+						<div class="booking-field history-search">
+							<h:outputLabel for="searchText" value="Tên tour hoặc mã đơn"/>
+							<p:inputText id="searchText"
+									value="#{bookingHistoryController.searchText}"
+									placeholder="Nhập tên tour hoặc #mã đơn"/>
+						</div>
+						<p:commandButton value="#{msg['common.filter']}"
+								icon="pi pi-filter"
+								action="#{bookingHistoryController.applyFilter}"
+								process="@form"
+								update="historyTable historyEmpty"/>
+					</div>
+				</section>
+
+				<h:panelGroup id="historyEmpty" layout="block">
+					<h:panelGroup rendered="#{bookingHistoryController.totalCount eq 0}"
+							layout="block" styleClass="booking-empty history-empty">
+						<h:panelGroup rendered="#{empty bookingHistoryController.searchText and empty bookingHistoryController.statusFilter and empty bookingHistoryController.fromDate and empty bookingHistoryController.toDate}">
+							<strong>Bạn chưa có đơn đặt tour nào.</strong>
+							<p>Hãy khám phá các tour đang mở bán.</p>
+							<h:link outcome="HM_Customer"
+									styleClass="payment-primary-link"
+									value="Xem tour"/>
+						</h:panelGroup>
+						<h:panelGroup rendered="#{not empty bookingHistoryController.searchText or not empty bookingHistoryController.statusFilter or not empty bookingHistoryController.fromDate or not empty bookingHistoryController.toDate}">
+							<strong>Không tìm thấy đơn nào khớp bộ lọc.</strong>
+						</h:panelGroup>
+					</h:panelGroup>
+				</h:panelGroup>
+
+				<p:dataTable id="historyTable"
+						value="#{bookingHistoryController.bookingModel}"
+						var="row" lazy="true" paginator="true"
+						rows="10" rowsPerPageTemplate="10,20,50"
+						paginatorPosition="bottom"
+						rendered="#{bookingHistoryController.totalCount gt 0}"
+						responsiveLayout="scroll" reflow="true"
+						styleClass="history-table">
+					<p:column headerText="#{msg['common.booking']}">
+						<article class="history-card">
+							<div class="history-card-image">
+								<h:graphicImage rendered="#{not empty row.imageUrl}"
+										value="#{row.imageUrl}"
+										alt="#{row.tourName}"/>
+								<div rendered="#{empty row.imageUrl}"
+										class="history-image-placeholder">An Travel</div>
+							</div>
+							<div class="history-card-body">
+								<div class="history-card-heading">
+									<div>
+										<span class="history-booking-code">
+											Mã đơn #<h:outputText value="#{row.booking.bookingId}"/>
+										</span>
+										<h2><h:outputText value="#{row.tourName}"/></h2>
+									</div>
+									<span class="booking-badge #{bookingHistoryController.statusStyleClass(row.booking.status)}">
+										#{bookingHistoryController.statusLabel(row.booking.status)}
+									</span>
+								</div>
+								<p class="history-date">
+									#{bookingHistoryController.formatStartDate(row)}
+									<h:outputText rendered="#{bookingHistoryController.isSoon(row)}"
+											value="Sắp khởi hành"
+											styleClass="soon-chip"/>
+								</p>
+								<div class="history-meta">
+									<span>Người lớn: <strong>#{row.booking.adultCount}</strong></span>
+									<span>Trẻ em: <strong>#{row.booking.childCount}</strong></span>
+									<span class="history-total">
+										<strong><h:outputText value="#{row.booking.totalAmount}">
+											<f:convertNumber locale="vi_VN" maxFractionDigits="0"/>
+										</h:outputText> ₫</strong>
+									</span>
+								</div>
+								<h:panelGroup rendered="#{row.booking.status eq 'HOLDING' and bookingHistoryController.isHoldingActive(row)}"
+										styleClass="hold-notice">
+									Còn giữ chỗ:
+									<span class="history-countdown"
+											data-hold-until="#{row.holdUntilEpochMillis}">
+										Đang tính...
+									</span>
+								</h:panelGroup>
+								<h:panelGroup rendered="#{bookingHistoryController.isHoldingExpired(row)}"
+										styleClass="hold-notice hold-notice-expired">
+									Đã hết hạn giữ chỗ
+								</h:panelGroup>
+								<h:panelGroup rendered="#{row.booking.status eq 'REJECTED' or row.booking.status eq 'CANCELLED'}"
+										styleClass="history-status-note">
+									Lý do: <h:outputText value="#{row.booking.statusNote}"/>
+								</h:panelGroup>
+								<h:panelGroup rendered="#{not empty row.booking.resentAt}"
+										styleClass="resent-chip">
+									Đã gửi lại lúc #{bookingHistoryController.formatResentAt(row)}
+								</h:panelGroup>
+								<div class="history-actions">
+									<h:link outcome="BK_DatTour"
+											styleClass="payment-secondary-link"
+											rendered="#{not empty row.tourId}">
+										<f:param name="tourId" value="#{row.tourId}"/>
+										<h:outputText value="Xem tour"/>
+									</h:link>
+									<p:commandLink value="#{msg['common.detail']}"
+											action="#{bookingHistoryController.openDetail(row.booking.bookingId)}"
+											process="@this"
+											update="detailDialog"
+											oncomplete="PF('historyDetailDialog').show()"/>
+									<p:commandLink value="Sao chép mã"
+											type="button"
+											onclick="navigator.clipboard &amp;&amp; navigator.clipboard.writeText('#{row.booking.bookingId}')"/>
+									<h:link outcome="BK_ThanhToan"
+											rendered="#{bookingHistoryController.isHoldingActive(row)}"
+											includeViewParams="true">
+										<f:param name="bookingId" value="#{row.booking.bookingId}"/>
+										<h:outputText value="#{msg['common.payment']}"/>
+									</h:link>
+									<p:commandButton value="Gửi lại yêu cầu"
+											rendered="#{row.booking.status eq 'PENDING'}"
+											action="#{bookingHistoryController.openResendDialog(row.booking.bookingId)}"
+											process="@this"
+											update="@form"
+											disabled="#{not bookingHistoryController.canResend(row)}"
+											title="#{bookingHistoryController.resendAllowedTooltip(row)}"
+											oncomplete="PF('historyResendDialog').show()"/>
+									<p:commandButton value="Hủy tour"
+											rendered="#{bookingHistoryController.canCancel(row)}"
+											action="#{bookingHistoryController.openCancelDialog(row.booking.bookingId)}"
+											process="@this"
+											update="cancelDialog"
+											oncomplete="PF('historyCancelDialog').show()"/>
+									<h:link outcome="BK_GiaoDichCuaToi"
+											rendered="#{row.hasTransactions}">
+										<f:param name="invoiceBookingId"
+												value="#{row.booking.bookingId}"/>
+										<h:outputText value="Xem giao dịch"/>
+									</h:link>
+									<p:commandButton value="Xem chi tiết hợp đồng"
+											rendered="#{row.booking.status eq 'CONFIRMED'}"
+											action="#{bookingHistoryController.openDetail(row.booking.bookingId)}"
+											process="@this"
+											update="detailDialog"
+											oncomplete="PF('historyDetailDialog').show()"/>
+								</div>
+							</div>
+						</article>
+					</p:column>
+				</p:dataTable>
+
+				<p:dialog id="detailDialog" widgetVar="historyDetailDialog"
+						header="Chi tiết đơn đặt tour" modal="true"
+						responsive="true" fitViewport="true"
+						styleClass="history-detail-dialog">
+					<h:panelGroup rendered="#{not empty bookingHistoryController.selectedDetail}">
+						<section class="booking-detail-grid">
+							<h2>#{bookingHistoryController.selectedDetail.tourName}</h2>
+							<p>Khởi hành:
+								#{bookingHistoryController.formatDate(bookingHistoryController.selectedDetail.startAt)}
+							</p>
+							<h3>Thông tin liên hệ</h3>
+							<p>#{bookingHistoryController.selectedDetail.booking.contactName}
+								- #{bookingHistoryController.selectedDetail.booking.contactPhone}
+								- #{bookingHistoryController.selectedDetail.booking.contactEmail}</p>
+							<h3>#{msg['common.passengers']}</h3>
+							<p:dataTable value="#{bookingHistoryController.selectedDetail.passengers}"
+									var="passenger" reflow="true">
+								<p:column headerText="#{msg['common.fullName']}"><h:outputText value="#{passenger.fullName}"/></p:column>
+								<p:column headerText="Ngày sinh"><h:outputText value="#{passenger.birthDate}">
+									<f:convertDateTime pattern="dd/MM/yyyy"/>
+								</h:outputText></p:column>
+								<p:column headerText="SĐT"><h:outputText value="#{passenger.phone}"/></p:column>
+							</p:dataTable>
+							<h3>#{msg['common.insurance']}</h3>
+							<p>#{empty bookingHistoryController.selectedDetail.insurance ? 'Không mua bảo hiểm' : bookingHistoryController.selectedDetail.insurance.planName}</p>
+							<h3>Thông tin tiền</h3>
+							<p>Người lớn: #{bookingHistoryController.selectedDetail.booking.adultCount}
+								- Trẻ em: #{bookingHistoryController.selectedDetail.booking.childCount}</p>
+							<p><strong>Tổng tiền:
+								<h:outputText value="#{bookingHistoryController.selectedDetail.booking.totalAmount}">
+									<f:convertNumber locale="vi_VN" maxFractionDigits="0"/>
+								</h:outputText> ₫</strong></p>
+							<h3>Thời gian / trạng thái</h3>
+							<ui:repeat value="#{bookingHistoryController.selectedDetail.timeline}" var="log">
+								<p>#{log.createdAt} - #{log.actionName} - #{log.newData}</p>
+							</ui:repeat>
+							<h:panelGroup rendered="#{not empty bookingHistoryController.selectedDetail.booking.statusNote}">
+								<h3>Lý do</h3>
+								<p>#{bookingHistoryController.selectedDetail.booking.statusNote}</p>
+							</h:panelGroup>
+						</section>
+					</h:panelGroup>
+				</p:dialog>
+
+				<p:confirmDialog id="resendDialog" widgetVar="historyResendDialog"
+						header="Gửi lại yêu cầu"
+						message="Gửi yêu cầu xử lý đơn này đến Điều hành?"
+						visible="false" severity="info">
+					<p:commandButton value="Gửi yêu cầu"
+							action="#{bookingHistoryController.confirmResendRequest}"
+							process="@this"
+							update="@form"
+							disableOnAjax="true"
+							oncomplete="PF('historyResendDialog').hide()"/>
+					<p:commandButton value="#{msg['common.close']}"
+							type="button"
+							styleClass="secondary-button"
+							onclick="PF('historyResendDialog').hide()"/>
+				</p:confirmDialog>
+
+				<p:dialog id="cancelDialog" widgetVar="historyCancelDialog"
+						header="Hủy tour" modal="true" responsive="true"
+						fitViewport="true" styleClass="cancel-refund-dialog">
+					<h:panelGroup rendered="#{not empty bookingHistoryController.refundPreview}">
+						<h2>Bước 1 - Tiền hoàn dự kiến</h2>
+						<div class="refund-preview-grid">
+							<div><span>Đã thanh toán</span>
+								<strong>#{bookingHistoryController.formatMoney(bookingHistoryController.refundPreview.paidAmount)}</strong></div>
+							<div><span>Số ngày còn lại</span>
+								<strong>#{bookingHistoryController.refundPreview.daysRemaining} ngày</strong></div>
+							<div><span>Tỷ lệ hoàn áp dụng</span>
+								<strong>#{bookingHistoryController.refundPreview.refundRate}%</strong></div>
+							<div><span>Số tiền hoàn</span>
+								<strong class="refund-amount">#{bookingHistoryController.formatMoney(bookingHistoryController.refundPreview.refundAmount)}</strong></div>
+							<div><span>Số tiền giữ lại</span>
+								<strong>#{bookingHistoryController.formatMoney(bookingHistoryController.refundPreview.retainedAmount)}</strong></div>
+						</div>
+						<h3>Chính sách áp dụng</h3>
+						<p:dataTable value="#{bookingHistoryController.refundPreview.policies}"
+								var="policy" styleClass="refund-policy-table">
+							<p:column headerText="Mốc">
+								Trước khởi hành #{policy.minDays} ngày
+							</p:column>
+							<p:column headerText="Tỷ lệ hoàn">
+								<strong class="#{policy.applied ? 'policy-applied' : ''}">
+									#{policy.refundRate}%
+								</strong>
+							</p:column>
+						</p:dataTable>
+						<div class="refund-warning">
+							Số tiền trên chỉ là dự kiến. Kế toán sẽ xử lý khoản hoàn theo giao dịch thực tế.
+						</div>
+						<h2>Bước 2 - Xác nhận hủy</h2>
+						<div class="booking-field">
+							<h:outputLabel for="cancelReasonChoice" value="Lý do hủy"/>
+							<p:selectOneMenu id="cancelReasonChoice"
+									value="#{bookingHistoryController.cancelReasonChoice}">
+								<f:selectItem itemLabel="Khách thay đổi kế hoạch"
+										itemValue="Khách thay đổi kế hoạch"/>
+								<f:selectItem itemLabel="Gia đình/đối tác có việc bận"
+										itemValue="Gia đình/đối tác có việc bận"/>
+								<f:selectItem itemLabel="Thay đổi lịch trình"
+										itemValue="Thay đổi lịch trình"/>
+								<f:selectItem itemLabel="Lý do sức khỏe"
+										itemValue="Lý do sức khỏe"/>
+								<f:selectItem itemLabel="Khác"
+										itemValue="Khác"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="cancelReason" value="Ghi chú (tùy chọn)"/>
+							<p:inputTextarea id="cancelReason"
+									value="#{bookingHistoryController.cancelReason}"
+									rows="3" maxlength="500"/>
+						</div>
+						<div class="booking-field">
+							<p:selectBooleanCheckbox id="cancelUnderstood"
+									value="#{bookingHistoryController.cancelUnderstood}"
+									itemLabel="Tôi hiểu việc hủy không thể hoàn tác"/>
+						</div>
+						<div class="wizard-actions">
+							<p:commandButton value="Xác nhận hủy tour"
+									styleClass="ui-button-danger"
+									action="#{bookingHistoryController.cancelBooking}"
+									process="cancelReasonChoice cancelReason cancelUnderstood @this"
+									update="@form"
+									disableOnAjax="true"
+									oncomplete="if(!args.validationFailed) PF('historyCancelDialog').hide()"/>
+							<p:commandButton value="#{msg['common.close']}"
+									type="button"
+									styleClass="secondary-button"
+									onclick="PF('historyCancelDialog').hide()"/>
+						</div>
+					</h:panelGroup>
+				</p:dialog>
+			</h:form>
+		</main>
+		<script type="text/javascript">
+			function updateHistoryCountdowns() {
+				var now = Date.now();
+				document.querySelectorAll('.history-countdown').forEach(function(el) {
+					var until = Number(el.getAttribute('data-hold-until'));
+					var diff = until - now;
+					if (!until || diff &lt;= 0) {
+						el.textContent = 'Đã hết hạn';
+						el.style.color = '#b83b3b';
+					} else {
+						var hours = Math.floor(diff / 3600000);
+						var minutes = Math.floor((diff % 3600000) / 60000);
+						el.textContent = hours + 'g ' + minutes + 'p';
+					}
+				});
+			}
+			setInterval(updateHistoryCountdowns, 1000);
+		</script>
+	</ui:define>
+</ui:composition>

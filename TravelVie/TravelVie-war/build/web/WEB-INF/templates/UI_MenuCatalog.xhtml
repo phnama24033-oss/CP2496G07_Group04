@@ -1,0 +1,31 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<p:submenu label="#{msg['nav.catalog']}" icon="pi pi-folder-open"
+			expanded="#{request.requestURI.contains('/DM_')}"
+			rendered="#{roleBean.canAccess('/DM_DSCategory.xhtml') or roleBean.canAccess('/DM_DSInsurance.xhtml') or roleBean.canAccess('/DM_DSRestaurant.xhtml') or roleBean.canAccess('/DM_DSPlace.xhtml') or roleBean.canAccess('/DM_DSVehicle.xhtml')}">
+		<p:menuitem value="#{msg['nav.tourCategories']}" outcome="/DM_DSCategory"
+				rendered="#{roleBean.canAccess('/DM_DSCategory.xhtml')}"/>
+		<p:menuitem value="#{msg['nav.vehicles']}"
+				icon="pi pi-car"
+				outcome="/DM_DSVehicle"
+				rendered="#{roleBean.canAccess('/DM_DSVehicle.xhtml')}"/>
+		<p:menuitem value="#{msg['nav.placesHotels']}"
+				icon="pi pi-map-marker"
+				outcome="/DM_DSPlace"
+				rendered="#{roleBean.canAccess('/DM_DSPlace.xhtml')}"/>
+		<p:menuitem value="#{msg['nav.partners']}"
+				icon="pi pi-building"
+				outcome="/DM_DSPartner"
+				rendered="#{roleBean.canAccess('/DM_DSPartner.xhtml')}"/>
+		<p:menuitem value="#{msg['nav.travelInsurance']}"
+				icon="pi pi-shield"
+				outcome="/DM_DSInsurance"
+				rendered="#{roleBean.canAccess('/DM_DSInsurance.xhtml')}"/>
+		<p:menuitem value="#{msg['nav.restaurants']}"
+				icon="pi pi-shop"
+				outcome="/DM_DSRestaurant"
+				rendered="#{roleBean.canAccess('/DM_DSRestaurant.xhtml')}"/>
+	</p:submenu>
+</ui:composition>

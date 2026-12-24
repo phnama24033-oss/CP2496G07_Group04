@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project-private xmlns="http://www.netbeans.org/ns/project-private/1">
+    <editor-bookmarks xmlns="http://www.netbeans.org/ns/editor-bookmarks/2" lastBookmarkId="0"/>
+    <open-files xmlns="http://www.netbeans.org/ns/projectui-open-files/2">
+        <group>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/web/EV_XemAi.xhtml</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/web/RP_TongHop.xhtml</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/web/BK_DSTheoChuyen.xhtml</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/web/EV_XemEvent.xhtml</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/web/UI_EV_CNEvent.xhtml</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/web/EV_DSEvent.xhtml</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/src/java/com/antravel/common/RoleAccess.java</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/web/resources/js/chat.js</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/src/java/com/antravel/account/servlet/AuthFilter.java</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/src/java/com/antravel/account/controller/AccountController.java</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/web/AC_Login.xhtml</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/src/java/com/antravel/account/controller/ProfileController.java</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/src/java/com/antravel/account/controller/RecoveryController.java</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/web/DM_DSCategory.xhtml</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/web/TR_LichSuDanTour.xhtml</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/web/HM_Admin.xhtml</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/web/WEB-INF/templates/UI_MenuAccount.xhtml</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/web/DC_DSTemplate.xhtml</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/web/resources/components/passengerList.xhtml</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/web/resources/css/event.css</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/web/WEB-INF/templates/auth_layout.xhtml</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/web/WEB-INF/templates/UI_MenuBooking.xhtml</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/web/WEB-INF/templates/UI_MenuDocument.xhtml</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/web/resources/css/tour.css</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/web/TR_ThucHienTour.xhtml</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/web/WEB-INF/templates/UI_MenuContent.xhtml</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/web/resources/css/home.css</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/web/UI_TR_CNTour.xhtml</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/web/index.xhtml</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/web/WEB-INF/templates/layout.xhtml</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/web/resources/css/layout.css</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/web/FN_DonThanhToan.xhtml</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/web/DM_DSVehicle.xhtml</file>
+            <file>file:/D:/ASEM4_G4/TravelVie/Projects/TravelVie/TravelVie-war/web/DM_DSRestaurant.xhtml</file>
+        </group>
+    </open-files>
+</project-private>
