@@ -1,0 +1,65 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<ui:define name="title">#{msg['home.customer.title']}</ui:define>
+	<ui:define name="content">
+		<ui:include src="/UI_HM_Hero.xhtml">
+			<ui:param name="roleLabel" value="#{msg['role.customer']}"/>
+			<ui:param name="text" value="#{msg['home.customer.roleText']}"/>
+		</ui:include>
+		<div class="hm-section-head">
+			<div>
+				<span>#{msg['home.workspace']}</span>
+				<h2>#{msg['home.customer.sectionTitle']}</h2>
+			</div>
+			<p>#{msg['home.customer.sectionText']}</p>
+		</div>
+		<div class="hm-grid">
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-compass"/>
+				<ui:param name="tone" value="blue"/>
+				<ui:param name="title" value="#{msg['home.customer.explore']}"/>
+				<ui:param name="text" value="#{msg['home.customer.exploreText']}"/>
+				<ui:param name="outcome" value="/TR_TimTour"/>
+			</ui:include>
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-ticket"/>
+				<ui:param name="tone" value="orange"/>
+				<ui:param name="title" value="#{msg['home.customer.bookings']}"/>
+				<ui:param name="text" value="#{msg['home.customer.bookingsText']}"/>
+				<ui:param name="outcome" value=""/>
+			</ui:include>
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-map-marker"/>
+				<ui:param name="tone" value="teal"/>
+				<ui:param name="title" value="#{msg['home.customer.trips']}"/>
+				<ui:param name="text" value="#{msg['home.customer.tripsText']}"/>
+				<ui:param name="outcome" value="/TR_TheoDoiTour"/>
+			</ui:include>
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-star"/>
+				<ui:param name="tone" value="purple"/>
+				<ui:param name="title" value="#{msg['home.customer.reviews']}"/>
+				<ui:param name="text" value="#{msg['home.customer.reviewsText']}"/>
+				<ui:param name="outcome" value=""/>
+			</ui:include>
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-comments"/>
+				<ui:param name="tone" value="green"/>
+				<ui:param name="title" value="#{msg['home.customer.support']}"/>
+				<ui:param name="text" value="#{msg['home.customer.supportText']}"/>
+				<ui:param name="outcome" value=""/>
+			</ui:include>
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-calendar"/>
+				<ui:param name="tone" value="teal"/>
+				<ui:param name="title" value="#{msg['home.customer.events']}"/>
+				<ui:param name="text" value="#{msg['home.customer.eventsText']}"/>
+				<ui:param name="outcome" value="/CUS_DSEvent"/>
+			</ui:include>
+		</div>
+	</ui:define>
+</ui:composition>

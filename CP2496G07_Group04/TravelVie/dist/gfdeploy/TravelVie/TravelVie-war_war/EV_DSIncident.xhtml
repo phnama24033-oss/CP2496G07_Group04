@@ -1,0 +1,94 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<ui:define name="title">Quản lý sự cố</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/event.css"/>
+		<h:outputScript name="js/event.js" target="head"/>
+	</ui:define>
+	<ui:define name="content">
+		<div class="ev-page">
+		<h:form id="eventForm">
+			<ui:include src="/UI_EV_XemHeader.xhtml">
+				<ui:param name="section" value="incident"/>
+				<ui:param name="extraOpen"
+						value="#{incidentController.showEdit or incidentController.showResolve}"/>
+			</ui:include>
+			<h:panelGroup layout="block" styleClass="ev-card"
+					rendered="#{eventController.event != null
+							and not eventController.canViewTimeline}">
+				Bạn không có quyền xem sự cố của sự kiện này.
+			</h:panelGroup>
+			<h:panelGroup layout="block" styleClass="ev-card"
+					rendered="#{eventController.event != null
+							and eventController.canViewTimeline
+							and not eventController.incidentSectionVisible}">
+				Sự cố sẽ hiển thị khi sự kiện bắt đầu bước chuẩn bị.
+			</h:panelGroup>
+			<h:panelGroup rendered="#{eventController.event != null
+					and eventController.canViewTimeline
+					and eventController.incidentSectionVisible}" layout="block">
+				<div class="ev-grid">
+					<div class="ev-card">
+						<h3><i class="pi pi-chart-pie"></i> Tình trạng sự cố</h3>
+						<h:panelGroup rendered="#{not empty incidentController.incidentList}">
+							<ui:include src="/UI_EV_XemDonut.xhtml">
+								<ui:param name="sliceList" value="#{incidentController.stateSliceList}"/>
+								<ui:param name="centerText" value=""/>
+							</ui:include>
+						</h:panelGroup>
+						<h:panelGroup rendered="#{empty incidentController.incidentList}">
+							<p class="ev-free yes"><i class="pi pi-check-circle"></i>
+								Chưa có sự cố nào.</p>
+						</h:panelGroup>
+					</div>
+					<div class="ev-card">
+						<h3><i class="pi pi-plus-circle"></i> Ghi nhận</h3>
+						<p class="ev-muted">Gặp sự cố trong lúc chuẩn bị hoặc tổ chức,
+							ghi lại ngay để cả nhóm cùng xử lý.</p>
+						<p:commandButton value="Ghi nhận sự cố"
+								icon="pi pi-exclamation-triangle"
+								rendered="#{incidentController.canRecord}"
+								action="#{incidentController.preAddIncident}"
+								process="@this" update="@form"/>
+						<h:panelGroup rendered="#{not incidentController.canRecord}">
+							<small class="ev-muted">Chỉ ghi nhận được khi sự kiện đang
+								chuẩn bị hoặc tổ chức, bởi điều hành hoặc người được giao
+								việc.</small>
+						</h:panelGroup>
+					</div>
+				</div>
+				<ui:repeat var="incident" value="#{incidentController.incidentList}">
+					<div class="ev-card ev-incident #{incidentController.isOpen(incident) ? 'open' : ''}">
+						<div class="ev-qhead">
+							<span class="ev-state #{incidentController.isOpen(incident) ? 'OVER' : 'OK'}">
+								#{incidentController.isOpen(incident) ? 'Chưa xử lý' : 'Đã xử lý'}
+							</span>
+							<small>#{incidentController.reporterName(incident.reporterId)} ·
+								<h:outputText value="#{incident.createdAt}">
+									<f:convertDateTime type="localDateTime"
+											pattern="dd/MM/yyyy HH:mm"/>
+								</h:outputText></small>
+						</div>
+						<p>#{incident.description}</p>
+						<h:panelGroup rendered="#{not incidentController.isOpen(incident)}">
+							<p><i class="pi pi-check" style="color: #43a96b"></i>
+								#{incident.resolution}</p>
+						</h:panelGroup>
+						<p:commandButton
+								value="#{incidentController.isOpen(incident) ? 'Ghi cách xử lý' : 'Sửa cách xử lý'}"
+								icon="pi pi-wrench" styleClass="ui-button-flat"
+								rendered="#{incidentController.canResolve}"
+								action="#{incidentController.preResolve(incident)}"
+								process="@this" update="@form"/>
+					</div>
+				</ui:repeat>
+				<ui:include src="/UI_EV_CNIncidentDialog.xhtml"/>
+			</h:panelGroup>
+		</h:form>
+		</div>
+	</ui:define>
+</ui:composition>

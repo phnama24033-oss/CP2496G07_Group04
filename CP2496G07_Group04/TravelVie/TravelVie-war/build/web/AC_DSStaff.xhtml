@@ -1,0 +1,62 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<ui:define name="title">#{msg['staff.title']}</ui:define>
+	<ui:define name="content">
+		<h2>#{msg['staff.title']}</h2>
+		<h:form id="staffForm">
+			<p:messages id="alerts" closable="true"/>
+			<p:selectOneMenu value="#{staffController.filterRole}">
+				<f:selectItem itemLabel="#{msg['staff.filter.all']}" itemValue=""/>
+				<f:selectItem itemLabel="#{msg['staff.role.operator']}" itemValue="OPERATOR"/>
+				<f:selectItem itemLabel="#{msg['staff.role.guide']}" itemValue="GUIDE"/>
+				<f:selectItem itemLabel="#{msg['staff.role.accountant']}" itemValue="ACCOUNTANT"/>
+				<p:ajax listener="#{staffController.actionChangeFilter}"
+						update="staffTable"/>
+			</p:selectOneMenu>
+			<p:commandButton value="#{msg['staff.add']}" icon="pi pi-plus"
+					action="#{staffController.preAddStaff}"
+					process="@this" update="editPanel"/>
+			<p:dataTable id="staffTable" var="item"
+					value="#{staffController.staffList}"
+					emptyMessage="#{msg['staff.empty']}">
+				<p:column headerText="#{msg['staff.column.fullName']}">
+					<h:outputText value="#{item.fullName}"/>
+				</p:column>
+				<p:column headerText="#{msg['staff.column.role']}">
+					<h:outputText value="#{staffController.roleLabel(item.roleName)}"/>
+				</p:column>
+				<p:column headerText="#{msg['staff.column.email']}">
+					<h:outputText value="#{item.email}"/>
+				</p:column>
+				<p:column headerText="#{msg['staff.column.phone']}">
+					<h:outputText value="#{item.phone}"/>
+				</p:column>
+				<p:column headerText="#{msg['staff.column.status']}">
+					<h:outputText value="#{staffController.statusLabel(item)}"/>
+				</p:column>
+				<p:column>
+					<p:commandButton value="#{msg['staff.edit']}"
+							action="#{staffController.preEditStaff(item)}"
+							process="@this" update=":staffForm:editPanel"/>
+					<p:commandButton
+							value="#{staffController.isLocked(item) ? msg['staff.unlock'] : msg['staff.lock']}"
+							action="#{staffController.actionChangeLock(item)}"
+							process="@this" update=":staffForm:staffTable :staffForm:alerts">
+						<p:confirm header="#{msg['staff.confirm.header']}" message="#{msg['staff.confirm.lock']}"/>
+					</p:commandButton>
+				</p:column>
+			</p:dataTable>
+			<p:confirmDialog global="true">
+				<p:commandButton value="#{msg['common.confirm']}" type="button" styleClass="ui-confirmdialog-yes"/>
+				<p:commandButton value="#{msg['common.cancel']}" type="button" styleClass="ui-confirmdialog-no"/>
+			</p:confirmDialog>
+			<h:panelGroup id="editPanel" layout="block">
+				<ui:include src="/UI_AC_CNStaff.xhtml"/>
+			</h:panelGroup>
+		</h:form>
+	</ui:define>
+</ui:composition>

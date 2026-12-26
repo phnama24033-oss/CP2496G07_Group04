@@ -1,0 +1,29 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<!-- Báo đang tải và lỗi mạng cho mọi thao tác AJAX của trang.
+		Thao tác nhanh dưới 0,3 giây và lần tự làm mới không hiện gì. Độ trễ
+		đặt trong CSS vì thuộc tính delay làm mất thông báo lỗi khi rớt mạng.
+		Cần facet success, nếu không chữ "Đang tải" bị giữ lại sau khi có lỗi -->
+	<p:ajaxStatus styleClass="tour-ajax-status">
+		<f:facet name="start">
+			<div class="tour-ajax-note" role="status">
+				<i class="pi pi-spin pi-spinner" aria-hidden="true"/>
+				#{msg['tour.loading']}
+			</div>
+		</f:facet>
+		<f:facet name="success">
+			<h:outputText value=""/>
+		</f:facet>
+		<f:facet name="error">
+			<div class="tour-ajax-note is-error" role="alert">
+				<i class="pi pi-exclamation-circle" aria-hidden="true"/>
+				#{msg['tour.loadError']}
+				<a href="" onclick="window.location.reload(); return false;">#{msg['tour.reloadPage']}</a>
+			</div>
+		</f:facet>
+	</p:ajaxStatus>
+</ui:composition>

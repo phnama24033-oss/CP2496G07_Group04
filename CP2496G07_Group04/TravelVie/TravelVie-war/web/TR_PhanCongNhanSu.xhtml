@@ -1,0 +1,236 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<f:metadata>
+		<f:viewAction action="#{rosterController.initializeManager}"
+				onPostback="false"/>
+	</f:metadata>
+	<ui:define name="title">Phân công nhân sự</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/tour-manage.css"/>
+		<h:outputStylesheet name="css/tour-stat.css"/>
+		<h:outputScript name="js/tour-charts.js"/>
+	</ui:define>
+	<ui:define name="content">
+		<main class="tour-page">
+			<h:form id="rosterForm">
+				<p:growl id="growl" showDetail="false" life="5000">
+					<p:autoUpdate/>
+				</p:growl>
+				<header class="tour-hero">
+					<div>
+						<h1>Phân công nhân sự</h1>
+						<p class="tour-subtitle">
+							Sắp xếp hướng dẫn viên và nhân viên hỗ trợ, kiểm tra trùng lịch trước chuyến đi.
+						</p>
+					</div>
+				</header>
+
+				<section class="tour-filter-card">
+					<div class="tour-filter-grid">
+						<div class="tour-field">
+							<h:outputLabel for="departure" value="Chuyến khởi hành"/>
+							<p:selectOneMenu id="departure"
+									value="#{rosterController.selectedDepartureId}"
+									disabled="#{empty rosterController.departureOptions}">
+								<f:selectItems value="#{rosterController.departureOptions}"
+										var="option"
+										itemValue="#{option.departure.departureId}"
+										itemLabel="#{option.tourName} - #{rosterController.departureTimeLabel(option.departure)}"/>
+								<p:ajax process="@this"
+										listener="#{rosterController.onDepartureChange}"
+										update="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR') ? 'assignmentPanel workloadPanel staff conflictPanel assign growl' : 'assignmentPanel workloadPanel growl'}"/>
+							</p:selectOneMenu>
+						</div>
+						<ui:fragment rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR')}">
+						<div class="tour-field">
+							<h:outputLabel for="duty" value="Nhiệm vụ"/>
+							<p:selectOneMenu id="duty"
+									value="#{rosterController.selectedDuty}">
+								<f:selectItem itemLabel="Hướng dẫn viên"
+										itemValue="GUIDE"/>
+								<f:selectItem itemLabel="Nhân viên hỗ trợ"
+										itemValue="STAFF"/>
+								<p:ajax process="@this"
+										listener="#{rosterController.onDutyChange}"
+										update="staff conflictPanel assign"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="tour-field">
+							<h:outputLabel for="staff" value="Nhân sự"/>
+							<p:selectOneMenu id="staff"
+									value="#{rosterController.selectedUserId}"
+									disabled="#{empty rosterController.assignableUsers}">
+								<f:selectItem itemLabel="Chọn nhân sự"
+										itemValue="#{null}" noSelectionOption="true"/>
+								<f:selectItems value="#{rosterController.assignableUsers}"
+										var="user"
+										itemValue="#{user.userId}"
+										itemLabel="#{user.fullName}"/>
+								<p:ajax process="@this"
+										listener="#{rosterController.onStaffChange}"
+										update="conflictPanel assign growl"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="tour-field is-action">
+							<p:commandButton id="assign" value="Phân công"
+									icon="pi pi-user-plus"
+									process="@form"
+									update="assignmentPanel workloadPanel staff conflictPanel assign growl"
+									action="#{rosterController.actionAssign}"
+									disabled="#{empty rosterController.departureOptions or rosterController.assignBlocked}"/>
+						</div>
+						</ui:fragment>
+					</div>
+					<ui:fragment rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR')}">
+					<h:panelGroup id="conflictPanel" layout="block">
+						<h:panelGroup layout="block" rendered="#{not empty rosterController.conflicts}"
+								styleClass="roster-conflict #{rosterController.assignBlocked ? 'is-blocked' : ''}">
+							<strong role="alert">#{rosterController.assignBlocked
+									? msg['roster.conflict.blocked'] : msg['roster.conflict.warning']}</strong>
+							<ul>
+								<ui:repeat value="#{rosterController.conflicts}" var="conflict">
+									<li>#{rosterController.conflictLabel(conflict)}</li>
+								</ui:repeat>
+							</ul>
+						</h:panelGroup>
+					</h:panelGroup>
+					<p class="tour-hint">
+						Hướng dẫn viên trùng lịch với chuyến khác sẽ không được phân công. Nhân viên hỗ trợ trùng lịch vẫn được lưu kèm cảnh báo.
+					</p>
+					</ui:fragment>
+				</section>
+
+				<section class="tour-content-card">
+					<div class="tour-results-heading">
+						<div>
+							<h2>Nhân sự trong chuyến</h2>
+							<p>Chỉ chuyến đang lên lịch mới cho phép thay đổi phân công.</p>
+						</div>
+					</div>
+					<h:panelGroup id="assignmentPanel" layout="block">
+						<p:dataTable value="#{rosterController.assignmentRows}"
+								var="row" reflow="true">
+							<f:facet name="emptyMessage">
+								<ui:fragment rendered="#{empty rosterController.departureOptions}">
+									<ui:include src="/WEB-INF/templates/UI_TR_TrangThaiRong.xhtml">
+										<ui:param name="icon" value="pi-calendar"/>
+										<ui:param name="title" value="#{msg['tour.empty.roster']}"/>
+										<ui:param name="text" value="#{msg['tour.empty.roster.text']}"/>
+										<ui:param name="actionLabel" value="#{msg['tour.empty.running.action']}"/>
+										<ui:param name="actionIcon" value="pi-calendar"/>
+										<ui:param name="actionOutcome" value="/TR_DSChuyen"/>
+									</ui:include>
+								</ui:fragment>
+								<ui:fragment rendered="#{not empty rosterController.departureOptions}">
+									<ui:include src="/WEB-INF/templates/UI_TR_TrangThaiRong.xhtml">
+										<ui:param name="icon" value="pi-users"/>
+										<ui:param name="title" value="#{msg['tour.empty.staff']}"/>
+										<ui:param name="text" value="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR') ? msg['tour.empty.staff.text'] : ''}"/>
+									</ui:include>
+								</ui:fragment>
+							</f:facet>
+							<p:column headerText="Nhân sự" styleClass="is-title">
+								<span class="tour-row-title">#{row.fullName}</span>
+							</p:column>
+							<p:column headerText="Nhiệm vụ">
+								<span class="tour-type-badge">#{rosterController.dutyLabel(row.assignment.duty)}</span>
+							</p:column>
+							<p:column headerText="Thao tác" styleClass="is-actions"
+									rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR')}"
+									style="width: 190px; text-align:right;">
+								<div class="tour-row-actions">
+									<p:commandButton value="Bỏ phân công"
+											icon="pi pi-user-minus"
+											process="@this"
+											update=":rosterForm:assignmentPanel :rosterForm:workloadPanel :rosterForm:staff :rosterForm:growl"
+											action="#{rosterController.actionRemove(row)}"
+											styleClass="ui-button-danger">
+										<p:confirm header="Xác nhận"
+												message="Bỏ nhân sự này khỏi chuyến?"
+												icon="pi pi-exclamation-triangle"/>
+									</p:commandButton>
+								</div>
+							</p:column>
+						</p:dataTable>
+					</h:panelGroup>
+				</section>
+
+				<h:panelGroup id="workloadPanel" layout="block"
+						styleClass="stat-panel">
+					<section class="tour-content-card">
+						<div class="tour-results-heading">
+							<div>
+								<h2>#{msg['roster.workload.title']} #{rosterController.workloadMonthLabel}</h2>
+								<p>#{roleBean.hasRole('ADMIN') ? msg['roster.workload.adminHint'] : msg['roster.workload.hint']}</p>
+							</div>
+							<div class="stat-month-nav">
+								<p:commandButton icon="pi pi-chevron-left"
+										title="#{msg['roster.month.previous']}"
+										ariaLabel="#{msg['roster.month.previous']}"
+										process="@this" update="workloadPanel growl"
+										action="#{rosterController.actionShiftMonth(-1)}"
+										styleClass="ui-button-outlined"/>
+								<p:commandButton icon="pi pi-chevron-right"
+										title="#{msg['roster.month.next']}"
+										ariaLabel="#{msg['roster.month.next']}"
+										process="@this" update="workloadPanel growl"
+										action="#{rosterController.actionShiftMonth(1)}"
+										styleClass="ui-button-outlined"/>
+							</div>
+						</div>
+						<ui:include src="/WEB-INF/templates/UI_TourChart.xhtml">
+							<ui:param name="chart" value="#{rosterController.workloadChart}"/>
+							<ui:param name="title" value="#{msg['stat.chart.workload']}"/>
+							<ui:param name="hint" value="#{msg['stat.chart.workloadHint']}"/>
+						</ui:include>
+						<h3 class="stat-heading">#{msg['roster.timeline.title']}</h3>
+						<h:panelGroup layout="block" styleClass="roster-conflict is-blocked"
+								rendered="#{rosterController.workloadConflicted}">
+							<strong>#{msg['roster.timeline.conflict']}</strong>
+						</h:panelGroup>
+						<div class="guide-timeline-scroll" tabindex="0" role="region"
+								aria-label="#{msg['roster.timeline.title']}">
+							<div class="guide-timeline"
+									style="--days: #{rosterController.workloadDays.size()};">
+								<div class="guide-timeline-name">#{msg['common.tourGuide']}</div>
+								<div class="guide-timeline-days">
+									<ui:repeat value="#{rosterController.workloadDays}" var="day">
+										<span>#{day}</span>
+									</ui:repeat>
+								</div>
+								<ui:repeat value="#{rosterController.workloads}" var="guide">
+									<div class="guide-timeline-name">#{guide.fullName}</div>
+									<ul class="guide-timeline-row"
+											style="#{rosterController.rowStyle(guide)}">
+										<ui:repeat value="#{guide.trips}" var="trip">
+											<li class="guide-trip #{trip.conflicted ? 'is-conflict' : ''}"
+													style="#{rosterController.tripStyle(trip)}"
+													title="#{trip.tourName} · #{rosterController.departureTimeLabel(trip.departure)}#{trip.conflicted ? ' · '.concat(msg['roster.timeline.overlap']) : ''}">
+												<h:outputText styleClass="pi pi-exclamation-triangle"
+														rendered="#{trip.conflicted}"/>
+												<span>#{trip.tourName}</span>
+											</li>
+										</ui:repeat>
+									</ul>
+								</ui:repeat>
+							</div>
+						</div>
+					</section>
+				</h:panelGroup>
+
+				<p:confirmDialog global="true" showEffect="fade"
+						hideEffect="fade" responsive="true" width="380">
+					<p:commandButton value="Hủy" type="button"
+							styleClass="ui-confirmdialog-no ui-button-flat"/>
+					<p:commandButton value="Xác nhận" type="button"
+							styleClass="ui-confirmdialog-yes"/>
+				</p:confirmDialog>
+			</h:form>
+			<ui:include src="/WEB-INF/templates/UI_TR_DangTai.xhtml"/>
+		</main>
+	</ui:define>
+</ui:composition>

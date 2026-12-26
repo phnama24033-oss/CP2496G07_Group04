@@ -1,0 +1,17 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<!-- Trạng thái rỗng hoặc lỗi của một trang, một bảng.
+		Tham số: icon (pi-...), title, text, tone (is-error khi là lỗi),
+		actionLabel, actionIcon, actionOutcome (để trống nếu không có nút) -->
+	<div class="tour-empty-state #{tone}">
+		<i class="pi #{icon}" aria-hidden="true"/>
+		<h3>#{title}</h3>
+		<p>#{text}</p>
+		<p:button value="#{actionLabel}" icon="pi #{actionIcon}"
+				outcome="#{actionOutcome}"
+				rendered="#{not empty actionOutcome}"/>
+	</div>
+</ui:composition>

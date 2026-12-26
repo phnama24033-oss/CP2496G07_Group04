@@ -1,0 +1,39 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<ui:define name="title">Báo cáo SOS</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/sos.css"/>
+	</ui:define>
+	<ui:define name="content">
+		<h2>Báo cáo SOS</h2>
+		<h:form id="reportForm">
+			<p:messages id="alerts" closable="true"/>
+			<p:datePicker value="#{sosController.fromTime}" showTime="true"/>
+			<p:datePicker value="#{sosController.toTime}" showTime="true"/>
+			<p:commandButton value="Xem" action="#{sosController.actionSearch}"
+					update="@form"/>
+			<p>Tổng: <h:outputText value="#{sosController.alertList.size()}"/> |
+				Mới: <h:outputText value="#{sosController.countByStatus('NEW')}"/> |
+				Đang xử lý: <h:outputText value="#{sosController.countByStatus('ACCEPTED')}"/> |
+				Xong: <h:outputText value="#{sosController.countByStatus('RESOLVED')}"/></p>
+			<p:dataTable var="item" value="#{sosController.alertList}"
+					emptyMessage="Không có cảnh báo trong khoảng này.">
+				<p:column headerText="Gửi lúc"><h:outputText value="#{item.createdAt}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText></p:column>
+				<p:column headerText="#{msg['common.customer']}"><h:outputText value="#{sosController.userName(item.customerId)}"/></p:column>
+				<p:column headerText="Chuyến"><h:outputText value="##{item.departureId}"/></p:column>
+				<p:column headerText="Nội dung"><h:outputText value="#{item.message}"/></p:column>
+				<p:column headerText="#{msg['common.status']}">
+					<span class="sos-tag #{item.status}"><h:outputText value="#{sosController.statusLabel(item.status)}"/></span>
+				</p:column>
+				<p:column headerText="Người xử lý"><h:outputText value="#{sosController.userName(item.handlerId)}"/></p:column>
+				<p:column headerText="Tiếp nhận"><h:outputText value="#{item.acceptedAt}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText></p:column>
+				<p:column headerText="Xử lý xong"><h:outputText value="#{item.resolvedAt}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText></p:column>
+				<p:column headerText="Kết quả"><h:outputText value="#{item.resultNote}"/></p:column>
+			</p:dataTable>
+		</h:form>
+	</ui:define>
+</ui:composition>

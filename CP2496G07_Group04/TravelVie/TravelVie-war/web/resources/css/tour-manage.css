@@ -1,0 +1,1442 @@
+/*
+ * NỀN CHUNG CHO MỌI TRANG CỦA MODULE TOUR: khung trang, thẻ, trường nhập, nút,
+ * nhãn trạng thái, bảng. Màu và font lấy từ theme.css.
+ * Nạp theo thứ tự: tour-manage.css, tour.css (phần riêng của trang khách và
+ * hướng dẫn viên), tour-stat.css (thẻ số liệu, biểu đồ, dòng thời gian).
+ *
+ * Màu trạng thái dùng thống nhất, luôn đi kèm chữ hoặc biểu tượng:
+ *   xanh lá = đúng giờ, đang bán, đang chạy     vàng = trễ, chờ duyệt
+ *   đỏ = quá giờ, hủy, từ chối, đình chỉ        xanh dương = sắp tới
+ *   xám = chưa đến, nháp, đã xong
+ */
+:root {
+	--tour-ink: var(--ink, #1d302d);
+	--tour-muted: #5b6963;
+	--tour-primary: var(--brand-700, #287166);
+	--tour-primary-dark: var(--brand-900, #163b38);
+	--tour-primary-soft: var(--brand-100, #e3f0eb);
+	--tour-border: var(--line, #e6e3d9);
+	--tour-surface: #ffffff;
+	--tour-soft: #f7f6f1;
+	--tour-accent: #ab4b27;
+	--tour-control: #cfd6cf;
+	--tour-focus: var(--brand-600, #368b7b);
+	--tour-radius: 18px;
+	--tour-shadow: 0 6px 20px rgba(25, 48, 43, .06);
+	--tour-green: #1f6b4f;
+	--tour-green-soft: #e0f2e8;
+	--tour-amber: #82560f;
+	--tour-amber-soft: #fdf0d3;
+	--tour-red: #a23a31;
+	--tour-red-soft: #fbe7e4;
+	--tour-blue: #22597c;
+	--tour-blue-soft: #e2eff7;
+	--tour-gray: #55605b;
+	--tour-gray-soft: #eceae3;
+	/* Màu đậm cho chấm, cột biểu đồ, bản đồ; trùng với TourChartJson */
+	--tour-mark-green: #2e9a63;
+	--tour-mark-amber: #e0a020;
+	--tour-mark-red: #c43c35;
+	--tour-mark-blue: #3f8fd2;
+	--tour-mark-gray: #a3ada8;
+}
+
+/* ---------- Khung trang ---------- */
+.tour-page {
+	max-width: 1240px;
+	margin: 0 auto;
+	padding: 24px 24px 56px;
+	color: var(--tour-ink);
+	font-family: var(--font-ui);
+	font-size: .94rem;
+	line-height: 1.55;
+}
+
+.tour-page h1,
+.tour-page h2,
+.tour-page h3 {
+	color: var(--tour-ink);
+	font-family: inherit;
+	letter-spacing: -.02em;
+	line-height: 1.25;
+}
+
+.tour-page h2 {
+	margin: 0;
+	font-size: 1.2rem;
+	font-weight: 700;
+}
+
+.tour-page h3 {
+	margin: 0;
+	font-size: 1.02rem;
+	font-weight: 700;
+}
+
+.tour-page .pi {
+	font-family: primeicons;
+}
+
+.tour-muted {
+	color: var(--tour-muted);
+}
+
+/* Vị trí đang chọn khi dùng bàn phím */
+.tour-page :focus-visible,
+.ui-confirm-dialog .ui-button:focus-visible {
+	/* PrimeFaces tắt outline ở nhiều nút nên cần !important */
+	outline: 3px solid var(--tour-focus) !important;
+	outline-offset: 2px;
+}
+
+.tour-page .tour-hero .ui-button:focus-visible {
+	outline-color: #ffffff !important;
+}
+
+/* PrimeFaces đặt focus ở ô ẩn bên trong, viền phải vẽ ở khung ngoài */
+.tour-page .ui-selectonemenu:focus-within,
+.tour-page .ui-chkbox:focus-within .ui-chkbox-box,
+.tour-page .ui-fileupload-choose:focus-within {
+	outline: 3px solid var(--tour-focus);
+	outline-offset: 2px;
+}
+
+.tour-page .ui-selectonemenu :focus-visible,
+.tour-page .ui-chkbox :focus-visible {
+	outline: 0 !important;
+}
+
+/* ---------- Đầu trang ---------- */
+.tour-hero {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 20px 28px;
+	margin-bottom: 22px;
+	padding: 28px 34px;
+	overflow: hidden;
+	border-radius: 24px;
+	background: linear-gradient(110deg, var(--brand-950, #102b2a), var(--brand-800, #20534d));
+	color: #ffffff;
+}
+
+/* Tuyến đường chấm nét nối các điểm dừng */
+.tour-hero::after {
+	position: absolute;
+	inset: 0;
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 170'%3E%3Cg fill='none' stroke='%23fff'%3E%3Cpath d='M-10 150C70 150 90 60 170 66s90 80 170 62 80-104 150-104 60 40 90 40' stroke-width='3' stroke-dasharray='2 11' stroke-linecap='round' opacity='.42'/%3E%3Cpath d='M250 190c30-60 120-40 170-70s60-10 160-40M200 190c40-90 150-60 210-96s80-20 170-46' opacity='.1'/%3E%3C/g%3E%3Cg fill='%23fff' opacity='.6'%3E%3Ccircle cx='170' cy='66' r='6'/%3E%3Ccircle cx='340' cy='128' r='6'/%3E%3C/g%3E%3Cpath d='M490 24c-13-26-21-31-21-43a21 21 0 0 1 42 0c0 12-8 17-21 43z' transform='translate(0 28)' fill='%23ef865e'/%3E%3Ccircle cx='490' cy='9' r='7' fill='%23fff'/%3E%3C/svg%3E") right center / auto 100% no-repeat;
+	-webkit-mask-image: linear-gradient(90deg, transparent 56%, #000 78%);
+	mask-image: linear-gradient(90deg, transparent 56%, #000 78%);
+	content: "";
+	pointer-events: none;
+}
+
+/* Chừa chỗ cho nút ở đầu trang */
+.tour-hero:has(.tour-hero-actions .ui-button)::after {
+	right: 200px;
+}
+
+.tour-hero > * {
+	position: relative;
+	z-index: 1;
+}
+
+.tour-hero h1 {
+	margin: 0;
+	color: #ffffff;
+	font-size: clamp(1.55rem, 2.6vw, 2.1rem);
+	font-weight: 750;
+}
+
+.tour-hero .tour-subtitle {
+	max-width: 56ch;
+	margin: 8px 0 0;
+	color: #d5e5df;
+}
+
+.tour-hero-actions {
+	display: flex;
+	flex: 0 0 auto;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+.tour-hero-actions:not(:has(.ui-button)) {
+	display: none;
+}
+
+body .tour-hero-actions .ui-button {
+	border-color: #ffffff;
+	background: #ffffff;
+	color: var(--tour-primary-dark);
+}
+
+body .tour-hero-actions .ui-button:not(:disabled):hover {
+	border-color: #ffe9de;
+	background: #ffe9de;
+	color: var(--tour-primary-dark);
+}
+
+.tour-eyebrow {
+	margin: 0 0 6px;
+	color: var(--tour-accent);
+	font-size: .82rem;
+	font-weight: 700;
+}
+
+/* ---------- Thẻ nội dung ---------- */
+.tour-filter-card,
+.tour-content-card {
+	border: 1px solid var(--tour-border);
+	border-radius: var(--tour-radius);
+	background: var(--tour-surface);
+	box-shadow: var(--tour-shadow);
+}
+
+.tour-filter-card {
+	margin-bottom: 24px;
+	padding: 20px 22px;
+}
+
+.tour-content-card {
+	min-width: 0;
+	padding: 22px 24px;
+}
+
+.tour-content-card + .tour-content-card {
+	margin-top: 18px;
+}
+
+.tour-results-heading {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px 18px;
+	margin-bottom: 16px;
+}
+
+.tour-results-heading > div {
+	min-width: 0;
+}
+
+.tour-results-heading h2 {
+	overflow-wrap: anywhere;
+}
+
+.tour-results-heading > .tour-status,
+.tour-results-heading > .ui-button {
+	flex: 0 0 auto;
+}
+
+.tour-results-heading p {
+	margin: 4px 0 0;
+	color: var(--tour-muted);
+	font-size: .88rem;
+}
+
+.tour-results-heading .tour-eyebrow {
+	margin: 0 0 4px;
+	color: var(--tour-accent);
+}
+
+.tour-empty-state {
+	padding: 40px 20px;
+	border: 1px dashed #cfcbbd;
+	border-radius: var(--tour-radius);
+	background: var(--tour-soft);
+	text-align: center;
+}
+
+.tour-empty-state > .pi {
+	margin-bottom: 10px;
+	color: var(--tour-primary);
+	font-size: 1.8rem;
+}
+
+.tour-empty-state p {
+	margin: 6px 0 0;
+	color: var(--tour-muted);
+}
+
+.tour-empty-state .ui-button {
+	margin-top: 16px;
+}
+
+.tour-empty-state.is-error > .pi {
+	color: var(--tour-red);
+}
+
+/* Trạng thái rỗng nằm trong bảng: bảng đã có khung nên bỏ khung bên trong */
+.tour-page .ui-datatable .tour-empty-state {
+	padding: 14px 8px;
+	border: 0;
+	background: transparent;
+}
+
+/* ---------- Đang tải và lỗi mạng ---------- */
+.tour-ajax-status {
+	position: fixed;
+	z-index: 1900;
+	bottom: 24px;
+	left: 50%;
+	max-width: calc(100vw - 32px);
+	transform: translateX(-50%);
+	font-family: var(--font-ui);
+	font-size: .9rem;
+	pointer-events: none;
+}
+
+.tour-ajax-note {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 10px 18px;
+	border-radius: 999px;
+	background: var(--tour-primary-dark);
+	box-shadow: 0 14px 34px rgba(16, 43, 42, .3);
+	color: #ffffff;
+	font-weight: 600;
+	animation: tour-appear .15s .3s both;
+}
+
+@keyframes tour-appear {
+	from { opacity: 0; }
+}
+
+.tour-ajax-note.is-error {
+	animation-delay: 0s;
+	border-radius: 14px;
+	background: var(--tour-red);
+	pointer-events: auto;
+}
+
+.tour-ajax-note a {
+	color: #ffffff;
+	white-space: nowrap;
+}
+
+.tour-content-card .tour-empty-state {
+	padding: 24px 16px;
+}
+
+.tour-muted + .tour-empty-state {
+	margin-top: 14px;
+}
+
+/* ---------- Trường nhập ---------- */
+.tour-filter-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+	gap: 14px 16px;
+}
+
+.tour-form-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 18px 22px;
+}
+
+.tour-form-grid.is-three {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.tour-field.is-wide {
+	grid-column: 1 / -1;
+}
+
+.tour-field {
+	display: grid;
+	align-content: start;
+	min-width: 0;
+	gap: 6px;
+}
+
+.tour-field label {
+	color: var(--tour-ink);
+	font-size: .84rem;
+	font-weight: 650;
+}
+
+.tour-page .tour-field .ui-inputfield,
+.tour-page .tour-field .ui-inputnumber,
+.tour-page .tour-field .p-datepicker,
+.tour-page .tour-field .ui-spinner,
+.tour-page .tour-field .ui-selectonemenu {
+	width: 100%;
+	box-sizing: border-box;
+}
+
+/* PrimeFaces gắn min-width trực tiếp theo nội dung, làm ô chọn tràn cột */
+.tour-page .tour-field .ui-selectonemenu,
+.tour-page .tour-stop-editor .ui-selectonemenu {
+	min-width: 0 !important;
+}
+
+.tour-page .tour-field .ui-inputfield,
+.tour-page .tour-field .ui-selectonemenu {
+	min-height: 44px;
+}
+
+.tour-page .ui-selectonemenu .ui-selectonemenu-label {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tour-page .tour-field .p-datepicker {
+	display: flex;
+	gap: 8px;
+}
+
+.tour-page .tour-field .p-datepicker .ui-inputfield {
+	flex: 1 1 auto;
+	width: 1%;
+	border-radius: 11px;
+}
+
+.tour-page .tour-field .p-datepicker .ui-datepicker-trigger {
+	flex: 0 0 44px;
+	width: 44px;
+	border: 1px solid var(--tour-control);
+	border-radius: 11px;
+	background: #ffffff;
+	color: var(--tour-primary);
+}
+
+.tour-hint {
+	margin: 0;
+	color: var(--tour-muted);
+	font-size: .84rem;
+}
+
+.tour-filter-grid + .tour-hint {
+	margin-top: 14px;
+}
+
+.tour-filter-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	margin-top: 18px;
+}
+
+
+.tour-field.is-action {
+	align-self: end;
+}
+
+.tour-field.is-action .ui-button {
+	width: 100%;
+	min-height: 44px;
+	white-space: nowrap;
+}
+
+.tour-field.is-check {
+	align-content: center;
+	align-self: end;
+	min-height: 44px;
+}
+
+.tour-page .tour-field .ui-spinner .ui-inputfield {
+	min-height: 44px;
+}
+
+.tour-page .ui-datatable .ui-inputnumber,
+.tour-page .ui-datatable .ui-inputnumber .ui-inputfield {
+	width: 100%;
+	box-sizing: border-box;
+}
+
+/* ---------- Nút ---------- */
+.tour-page .ui-button {
+	min-height: 40px;
+}
+
+/* Biểu tượng nằm sát chữ, kể cả khi nút rộng hết khung */
+.tour-page .ui-button.ui-button-text-icon-left:not(.ui-fileupload-choose),
+.tour-page .ui-button.ui-button-text-icon-right {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 0 16px;
+}
+
+.tour-page .ui-button.ui-button-text-icon-left:not(.ui-fileupload-choose) .ui-icon,
+.tour-page .ui-button.ui-button-text-icon-right .ui-icon {
+	position: static;
+	margin: 0;
+}
+
+.tour-page .ui-button.ui-button-text-icon-right .ui-icon {
+	order: 1;
+}
+
+.tour-page .ui-button.ui-button-text-icon-left:not(.ui-fileupload-choose) .ui-button-text,
+.tour-page .ui-button.ui-button-text-icon-right .ui-button-text {
+	padding: 0;
+	white-space: nowrap;
+}
+
+.tour-page .ui-spinner .ui-spinner-button {
+	min-height: 0;
+}
+
+.tour-page .ui-button.ui-button-secondary,
+.tour-page .ui-button.ui-button-outlined {
+	border: 1px solid var(--tour-control);
+	background: #ffffff;
+	color: var(--tour-primary-dark);
+}
+
+.tour-page .ui-button.ui-button-secondary:not(:disabled):hover,
+.tour-page .ui-button.ui-button-outlined:not(:disabled):hover {
+	border-color: var(--tour-primary);
+	background: var(--tour-primary-soft);
+	color: var(--tour-primary-dark);
+}
+
+.tour-page .ui-button.ui-button-danger {
+	border-color: var(--tour-red);
+	background: var(--tour-red);
+	color: #ffffff;
+}
+
+.tour-page .ui-button.ui-button-danger:not(:disabled):hover {
+	border-color: #832c24;
+	background: #832c24;
+}
+
+.tour-page .ui-button.ui-button-success {
+	border-color: var(--tour-primary);
+	background: var(--tour-primary);
+	color: #ffffff;
+}
+
+/* Nút chỉ có biểu tượng: bỏ phần chữ rỗng để biểu tượng nằm giữa */
+.tour-page .ui-menubutton .ui-button.ui-button-icon-only {
+	gap: 0;
+	padding: 0;
+}
+
+.tour-page .ui-menubutton .ui-button-icon-only .ui-button-text {
+	display: none;
+}
+
+/* Trong từng dòng: nút phụ nhẹ, chỉ hành động chính được tô đậm */
+.tour-row-actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 8px;
+}
+
+.tour-page .tour-row-actions .ui-button {
+	min-height: 38px;
+	margin: 0;
+	border: 1px solid var(--tour-control);
+	background: #ffffff;
+	color: var(--tour-primary-dark);
+	font-size: .85rem;
+	white-space: nowrap;
+}
+
+.tour-page .tour-row-actions .ui-button:not(:disabled):hover {
+	border-color: var(--tour-primary);
+	background: var(--tour-primary-soft);
+	color: var(--tour-primary-dark);
+}
+
+.tour-page .tour-row-actions .ui-button.ui-button-success {
+	border-color: var(--tour-primary);
+	background: var(--tour-primary);
+	color: #ffffff;
+}
+
+.tour-page .tour-row-actions .ui-button.ui-button-success:not(:disabled):hover {
+	background: var(--tour-primary-dark);
+	color: #ffffff;
+}
+
+.tour-page .tour-row-actions .ui-button.ui-button-danger {
+	border-color: #e7c4bf;
+	background: #ffffff;
+	color: var(--tour-red);
+}
+
+.tour-page .tour-row-actions .ui-button.ui-button-danger:not(:disabled):hover {
+	border-color: var(--tour-red);
+	background: var(--tour-red-soft);
+	color: var(--tour-red);
+}
+
+/* Menu thao tác phụ, PrimeFaces đưa ra ngoài .tour-page khi mở */
+.tour-row-menu.ui-menu {
+	width: auto;
+	min-width: 190px;
+	padding: 6px;
+	border: 1px solid var(--tour-border);
+	border-radius: 14px;
+	background: #ffffff;
+	box-shadow: 0 16px 36px rgba(16, 43, 42, .18);
+	font-family: var(--font-ui);
+}
+
+.tour-row-menu .ui-menuitem-link {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 44px;
+	padding: 8px 12px;
+	border-radius: 10px;
+	color: var(--tour-ink);
+	font-size: .9rem;
+	font-weight: 600;
+}
+
+.tour-row-menu .ui-menuitem-link .ui-menuitem-icon {
+	margin: 0;
+	color: inherit;
+}
+
+.tour-row-menu .ui-menuitem-link:hover,
+.tour-row-menu .ui-menuitem-link:focus {
+	background: var(--tour-primary-soft);
+	color: var(--tour-primary-dark);
+}
+
+.tour-row-menu .ui-menuitem-link:focus-visible {
+	outline: 3px solid var(--tour-focus);
+	outline-offset: -2px;
+}
+
+.tour-row-menu .is-danger .ui-menuitem-link,
+.tour-row-menu .is-danger .ui-menuitem-link .ui-menuitem-text {
+	color: var(--tour-red);
+}
+
+.tour-row-menu .is-danger .ui-menuitem-link:hover,
+.tour-row-menu .is-danger .ui-menuitem-link:focus {
+	background: var(--tour-red-soft);
+}
+
+/* ---------- Nhãn trạng thái ---------- */
+.tour-type-badge,
+.tour-status {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	padding: 4px 11px;
+	border-radius: 999px;
+	background: var(--tour-gray-soft);
+	color: var(--tour-gray);
+	font-size: .8rem;
+	font-weight: 700;
+	line-height: 1.5;
+	white-space: nowrap;
+}
+
+.tour-status::before {
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: currentColor;
+	content: "";
+}
+
+.tour-type-badge {
+	background: var(--tour-primary-soft);
+	color: var(--tour-primary-dark);
+}
+
+.status-APPROVED,
+.status-RUNNING,
+.status-ACTIVE,
+.status-ON_TIME {
+	background: var(--tour-green-soft);
+	color: var(--tour-green);
+}
+
+.status-SCHEDULED {
+	background: var(--tour-blue-soft);
+	color: var(--tour-blue);
+}
+
+.status-PENDING,
+.status-PAUSED,
+.status-LATE {
+	background: var(--tour-amber-soft);
+	color: var(--tour-amber);
+}
+
+.status-REJECTED,
+.status-SUSPENDED,
+.status-CANCELLED,
+.status-OVERDUE,
+.status-REVOKED {
+	background: var(--tour-red-soft);
+	color: var(--tour-red);
+}
+
+.status-RUNNING::before {
+	animation: tour-pulse 1.8s ease-out infinite;
+}
+
+@keyframes tour-pulse {
+	0% { box-shadow: 0 0 0 0 rgba(31, 107, 79, .5); }
+	100% { box-shadow: 0 0 0 8px rgba(31, 107, 79, 0); }
+}
+
+/* ---------- Bảng ---------- */
+.tour-page .ui-datatable {
+	overflow: hidden;
+	border: 1px solid var(--tour-border);
+	border-radius: var(--tour-radius);
+	background: #ffffff;
+	box-shadow: var(--tour-shadow);
+}
+
+.tour-content-card .ui-datatable {
+	border-radius: 14px;
+	box-shadow: none;
+}
+
+.tour-page .ui-datatable-tablewrapper {
+	overflow-x: auto;
+}
+
+.tour-page .ui-datatable table {
+	table-layout: auto;
+}
+
+.tour-page .ui-datatable th.is-title {
+	min-width: 190px;
+}
+
+.tour-page .ui-datatable thead th {
+	box-sizing: border-box;
+	padding: 12px 16px;
+	border: 0;
+	border-bottom: 1px solid var(--tour-border);
+	background: var(--tour-soft);
+	color: var(--tour-muted);
+	font-size: .82rem;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.tour-page .ui-datatable tbody > tr > td {
+	box-sizing: border-box;
+	padding: 14px 16px;
+	border: 0;
+	border-bottom: 1px solid var(--tour-border);
+	color: var(--tour-ink);
+	overflow-wrap: break-word;
+	vertical-align: middle;
+}
+
+.tour-page .ui-datatable tbody > tr:last-child > td {
+	border-bottom: 0;
+}
+
+.tour-page .ui-datatable tbody > tr:not(.ui-datatable-empty-message):hover {
+	background: #fbfaf6;
+}
+
+.tour-page .ui-datatable .ui-datatable-empty-message td {
+	padding: 34px 16px;
+	color: var(--tour-muted);
+	text-align: center;
+}
+
+.tour-page .ui-datatable .ui-paginator {
+	padding: 10px 12px;
+	border: 0;
+	border-top: 1px solid var(--tour-border);
+	background: #ffffff;
+}
+
+.tour-page .ui-paginator .ui-paginator-page.ui-state-active {
+	background: var(--tour-primary);
+	color: #ffffff;
+}
+
+.tour-row-title {
+	display: block;
+	font-weight: 700;
+	line-height: 1.4;
+	overflow-wrap: anywhere;
+}
+
+.tour-row-sub {
+	display: block;
+	margin-top: 3px;
+	color: var(--tour-muted);
+	font-size: .85rem;
+}
+
+.tour-row-note {
+	display: block;
+	margin-top: 7px;
+	color: var(--tour-amber);
+	font-size: .83rem;
+	font-weight: 600;
+	line-height: 1.45;
+	overflow-wrap: anywhere;
+}
+
+.tour-row-note.is-reason {
+	color: var(--tour-red);
+}
+
+.tour-num {
+	font-variant-numeric: tabular-nums;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.tour-page .ui-datatable th.is-num,
+.tour-page .ui-datatable td.is-num {
+	text-align: right;
+}
+
+.tour-seats {
+	display: block;
+	height: 6px;
+	margin: 0 0 6px;
+	overflow: hidden;
+	border-radius: 999px;
+	background: var(--tour-gray-soft);
+}
+
+.tour-seats > span {
+	display: block;
+	height: 100%;
+	border-radius: inherit;
+	background: var(--tour-primary);
+}
+
+/* ---------- Tiến độ, bản đồ, cảnh báo ---------- */
+.field-progress-track {
+	height: 8px;
+	overflow: hidden;
+	border-radius: 999px;
+	background: var(--tour-gray-soft);
+}
+
+.field-progress-value {
+	height: 100%;
+	border-radius: inherit;
+	background: var(--tour-primary);
+	transition: width .25s ease;
+}
+
+.field-progress-label {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+	margin: 14px 0 6px;
+	color: var(--tour-muted);
+	font-size: .87rem;
+}
+
+.field-progress-label strong {
+	color: var(--tour-ink);
+	font-variant-numeric: tabular-nums;
+}
+
+.tour-live-map {
+	position: relative;
+	z-index: 0;
+	width: 100%;
+	height: 400px;
+	margin: 16px 0 0;
+	overflow: hidden;
+	border: 1px solid var(--tour-border);
+	border-radius: 14px;
+	background: #e6efec;
+	font-family: inherit;
+}
+
+.tour-live-map + * {
+	margin-top: 10px;
+}
+
+.place-map {
+	display: block;
+	width: 100%;
+	height: 62vh;
+	min-height: 320px;
+	margin-bottom: 10px;
+	border: 0;
+	border-radius: 14px;
+	background: #e6efec;
+}
+
+.tour-live-map-message {
+	padding: 24px;
+	color: var(--tour-muted);
+	text-align: center;
+}
+
+.field-delay-banner,
+.field-on-time-banner {
+	display: flex;
+	align-items: baseline;
+	gap: 9px;
+	margin: 14px 0 0;
+	padding: 11px 14px;
+	border-radius: 12px;
+	font-size: .9rem;
+	font-weight: 650;
+}
+
+.field-delay-banner {
+	background: var(--tour-amber-soft);
+	color: var(--tour-amber);
+}
+
+.field-delay-banner.is-overdue {
+	background: var(--tour-red-soft);
+	color: var(--tour-red);
+}
+
+.field-on-time-banner {
+	background: var(--tour-green-soft);
+	color: var(--tour-green);
+}
+
+/* ---------- Dashboard chuyến đang chạy ---------- */
+.field-dashboard-grid {
+	display: grid;
+	gap: 20px;
+}
+
+.field-dashboard-card.tour-content-card {
+	margin: 0;
+	container-type: inline-size;
+}
+
+.field-dashboard-body {
+	display: grid;
+	gap: 0 24px;
+}
+
+.field-dashboard-card .tour-live-map {
+	height: 320px;
+}
+
+@container (min-width: 760px) {
+	.field-dashboard-body {
+		grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+	}
+
+	.field-dashboard-card .tour-live-map {
+		margin-top: 0;
+	}
+}
+
+/* ---------- Thông báo nổi thời gian thực ---------- */
+.trip-toast-stack {
+	position: fixed;
+	z-index: 2000;
+	top: 20px;
+	right: 20px;
+	display: grid;
+	gap: 10px;
+	width: min(340px, calc(100vw - 40px));
+	font-family: var(--font-ui);
+}
+
+.trip-toast {
+	padding: 14px 16px;
+	border: 1px solid rgba(255, 255, 255, .16);
+	border-radius: 14px;
+	background: var(--tour-primary-dark);
+	box-shadow: 0 14px 34px rgba(16, 43, 42, .3);
+	color: #ffffff;
+}
+
+.trip-toast p {
+	margin: 4px 0 0;
+	color: #d5e5df;
+}
+
+/* ---------- Biểu mẫu tour, chuyến ---------- */
+.tour-form-section {
+	margin-bottom: 18px;
+}
+
+.tour-form-section > .tour-results-heading {
+	margin-bottom: 18px;
+}
+
+.tour-day-editor {
+	margin-bottom: 16px;
+	border: 1px solid var(--tour-border);
+	border-radius: 16px;
+	background: var(--tour-soft);
+}
+
+.tour-day-editor > header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 12px 18px;
+	border-bottom: 1px solid var(--tour-border);
+}
+
+.tour-day-editor > header h3 {
+	flex: 0 0 auto;
+}
+
+.tour-day-editor > .tour-form-grid {
+	padding: 16px 18px;
+}
+
+.tour-stop-editor {
+	padding: 0 18px 16px;
+}
+
+.tour-page .tour-stop-editor .ui-datatable tbody > tr > td {
+	padding: 10px 12px;
+}
+
+.tour-page .tour-stop-editor .ui-inputfield,
+.tour-page .tour-stop-editor .ui-selectonemenu {
+	width: 100%;
+	min-height: 40px;
+	box-sizing: border-box;
+}
+
+.tour-page .tour-stop-editor th.is-place,
+.tour-page .tour-stop-editor th.is-activity {
+	min-width: 200px;
+}
+
+.tour-stop-order {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.tour-stop-order .tour-num {
+	min-width: 1.4em;
+	text-align: center;
+}
+
+.tour-page .tour-stop-order .ui-button.ui-button-icon-only,
+.tour-page .tour-row-actions .ui-button.ui-button-icon-only {
+	width: 38px;
+	min-height: 38px;
+}
+
+.tour-page .tour-stop-editor > .ui-button {
+	margin-top: 12px;
+}
+
+.tour-image-upload {
+	display: grid;
+	grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+	align-items: center;
+	gap: 18px;
+}
+
+.tour-image-upload-controls {
+	min-width: 0;
+}
+
+.tour-page .tour-image-upload .ui-fileupload,
+.tour-page .tour-image-upload .ui-fileupload-buttonbar,
+.tour-page .tour-image-upload .ui-fileupload-content {
+	min-height: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+}
+
+.tour-image-upload .tour-hint {
+	margin-top: 8px;
+}
+
+.tour-image-preview {
+	position: relative;
+	display: grid;
+	height: 160px;
+	place-items: center;
+	overflow: hidden;
+	border: 1px dashed #c3c8bd;
+	border-radius: 14px;
+	background: var(--tour-soft);
+}
+
+.tour-image-preview img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.tour-image-placeholder {
+	padding: 12px;
+	color: var(--tour-muted);
+	font-size: .87rem;
+	text-align: center;
+}
+
+.tour-image-preview.has-image .tour-image-placeholder {
+	display: none;
+}
+
+.tour-save-bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px 20px;
+	padding: 14px 20px;
+	border: 1px solid var(--tour-border);
+	border-radius: 16px;
+	background: #ffffff;
+	box-shadow: var(--tour-shadow);
+}
+
+.tour-save-bar p {
+	margin: 0;
+	color: var(--tour-muted);
+	font-size: .87rem;
+}
+
+.tour-prerequisite-notice {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px 20px;
+	margin: 0 0 20px;
+	padding: 16px 20px;
+	border-radius: 14px;
+	background: var(--tour-amber-soft);
+	color: var(--tour-amber);
+}
+
+.tour-prerequisite-notice p {
+	margin: 4px 0 0;
+}
+
+/* Cảnh báo trùng lịch, đỏ khi không được phép phân công */
+.roster-conflict {
+	margin: 16px 0 10px;
+	padding: 12px 16px;
+	border-left: 4px solid var(--tour-mark-amber);
+	border-radius: 12px;
+	background: var(--tour-amber-soft);
+	color: var(--tour-amber);
+}
+
+.roster-conflict.is-blocked {
+	border-left-color: var(--tour-mark-red);
+	background: var(--tour-red-soft);
+	color: var(--tour-red);
+}
+
+.roster-conflict ul {
+	margin: 6px 0 0;
+	padding-left: 20px;
+}
+
+.tour-inline-message {
+	margin: 0 0 18px;
+	padding: 12px 16px;
+	border-radius: 12px;
+}
+
+.tour-notice-button {
+	flex: 0 0 auto;
+}
+
+/* ---------- Hộp thoại ---------- */
+.tour-page .ui-dialog {
+	overflow: hidden;
+	border: 0;
+	border-radius: 20px;
+	background: #ffffff;
+	box-shadow: 0 26px 70px rgba(16, 43, 42, .28);
+}
+
+/* Hộp thoại khai báo width cố định nên phải giới hạn theo màn hình điện thoại.
+   Hộp xác nhận được PrimeFaces đưa ra ngoài .tour-page nên viết selector riêng. */
+.tour-page .ui-dialog,
+.ui-confirm-dialog.ui-dialog {
+	max-width: calc(100vw - 24px);
+	max-height: calc(100vh - 24px);
+	box-sizing: border-box;
+}
+
+.tour-page .ui-dialog .ui-dialog-content {
+	max-height: calc(100vh - 110px);
+	box-sizing: border-box;
+	overflow-y: auto;
+}
+
+.ui-confirm-dialog .ui-button.ui-button-flat {
+	border-color: var(--tour-control);
+	background: #ffffff;
+	color: var(--tour-ink);
+}
+
+.tour-page .ui-dialog .ui-dialog-titlebar-close,
+.ui-confirm-dialog .ui-dialog-titlebar-close {
+	text-decoration: none;
+}
+
+@media (max-width: 640px) {
+	.tour-page .ui-dialog .ui-dialog-titlebar-close,
+	.ui-confirm-dialog .ui-dialog-titlebar-close {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 44px;
+		min-height: 44px;
+	}
+
+	.ui-confirm-dialog .ui-button {
+		min-height: 44px;
+	}
+}
+
+.tour-page .ui-dialog .ui-dialog-titlebar {
+	padding: 18px 22px 8px;
+	border: 0;
+	background: #ffffff;
+	color: var(--tour-ink);
+}
+
+.tour-page .ui-dialog .ui-dialog-content {
+	padding-inline: 22px;
+	background: #ffffff;
+}
+
+.tour-page .ui-dialog .ui-dialog-footer,
+.tour-page .ui-dialog .ui-dialog-buttonpane {
+	padding: 12px 22px 20px;
+	border: 0;
+	background: #ffffff;
+}
+
+.tour-page .ui-dialog textarea {
+	width: 100%;
+	box-sizing: border-box;
+}
+
+.tour-dialog-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 10px;
+	margin: 16px 0 6px;
+}
+
+/* ---------- Màn hình nhỏ ---------- */
+@media (max-width: 1100px) {
+	.tour-form-grid.is-three {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 640px) {
+	.tour-page {
+		padding: 14px 12px 88px;
+	}
+
+	/* Ngón tay cần vùng chạm tối thiểu 44px */
+	.tour-page .ui-button,
+	.tour-page .tour-row-actions .ui-button,
+	.tour-page .tour-row-actions .ui-button.ui-button-icon-only,
+	.tour-page .tour-stop-order .ui-button.ui-button-icon-only {
+		min-width: 44px;
+		min-height: 44px;
+	}
+
+	.tour-page .ui-datatable .ui-inputfield,
+	.tour-page .tour-stop-editor .ui-inputfield,
+	.tour-page .tour-stop-editor .ui-selectonemenu {
+		min-height: 44px;
+	}
+
+	.tour-page .ui-spinner .ui-spinner-button {
+		min-width: 0;
+		min-height: 0;
+	}
+
+	.tour-hero {
+		align-items: stretch;
+		flex-direction: column;
+		padding: 24px 20px;
+		border-radius: 20px;
+	}
+
+	.tour-hero::after,
+	.tour-hero:has(.tour-hero-actions .ui-button)::after {
+		display: none;
+	}
+
+	.tour-hero-actions .ui-button {
+		flex: 1 1 auto;
+		min-height: 46px;
+	}
+
+	.tour-content-card,
+	.tour-filter-card {
+		padding: 18px 16px;
+	}
+
+	.tour-form-grid,
+	.tour-form-grid.is-three,
+	.tour-image-upload {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.tour-page .ui-inputfield,
+	.tour-page .ui-selectonemenu-label {
+		font-size: 16px;
+	}
+
+	/* PrimeFaces thu nút chọn ảnh còn biểu tượng, trả lại chữ cho dễ hiểu */
+	.tour-page .tour-image-upload .ui-fileupload-buttonbar .tour-upload-choose {
+		width: auto;
+		padding: 0;
+	}
+
+	.tour-page .tour-image-upload .ui-fileupload-buttonbar .tour-upload-choose .ui-button-text {
+		display: block;
+		padding: .6em 1em .6em 2.4em;
+		text-indent: 0;
+	}
+
+	.tour-page .tour-image-upload .ui-fileupload-buttonbar .tour-upload-choose .ui-icon {
+		left: .9em !important;
+		margin-left: 0 !important;
+	}
+
+	.tour-filter-actions .ui-button {
+		flex: 1 1 100%;
+		min-height: 46px;
+	}
+
+	.tour-results-heading,
+	.tour-prerequisite-notice {
+		align-items: stretch;
+		flex-direction: column;
+	}
+
+	.tour-results-heading > .tour-status,
+	.tour-results-heading > .tour-type-badge {
+		align-self: flex-start;
+	}
+
+	.tour-live-map {
+		height: 300px;
+	}
+
+	.tour-save-bar {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.tour-save-bar p {
+		display: none;
+	}
+}
+
+@media (max-width: 900px) {
+	/* Mỗi dòng của bảng thành một thẻ, nhãn cột nằm bên trái */
+	.tour-page .ui-datatable-reflow thead {
+		display: none;
+	}
+
+	.tour-page .ui-datatable-reflow .ui-datatable-data > tr {
+		display: block;
+		padding: 10px 0;
+		border-bottom: 1px solid var(--tour-border);
+	}
+
+	.tour-page .ui-datatable-reflow .ui-datatable-data > tr:last-child {
+		border-bottom: 0;
+	}
+
+	.tour-page .ui-datatable-reflow .ui-datatable-data > tr:not(.ui-datatable-empty-message) > td {
+		position: relative;
+		display: block;
+		float: none;
+		clear: both;
+		width: auto !important;
+		min-height: 24px;
+		padding: 6px 16px 6px 124px;
+		border: 0;
+		text-align: left !important;
+	}
+
+	.tour-page .ui-datatable-reflow .ui-datatable-data > tr > td > .ui-column-title {
+		position: absolute;
+		top: 6px;
+		left: 16px;
+		display: block;
+		width: 100px;
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		color: var(--tour-muted);
+		font-size: .84rem;
+		font-weight: 600;
+	}
+
+	.tour-page .ui-datatable-reflow .ui-datatable-data > tr > td.is-title,
+	.tour-page .ui-datatable-reflow .ui-datatable-data > tr > td.is-actions {
+		padding-left: 16px;
+	}
+
+	.tour-page .ui-datatable-reflow .ui-datatable-data > tr > td.is-title > .ui-column-title,
+	.tour-page .ui-datatable-reflow .ui-datatable-data > tr > td.is-actions > .ui-column-title {
+		display: none;
+	}
+
+	.tour-page .ui-datatable-reflow .ui-datatable-data > tr > td.is-actions:not(:has(.ui-button)) {
+		display: none !important;
+	}
+
+	.tour-page .is-title .tour-row-title {
+		font-size: 1.02rem;
+	}
+
+	/* Dòng chỉ có menu thao tác: đặt menu ở góc phải, ngang tên */
+	.tour-page .ui-datatable-reflow .ui-datatable-data > tr {
+		position: relative;
+	}
+
+	.tour-page .ui-datatable-reflow .ui-datatable-data > tr:has(.tour-row-actions > .ui-menubutton:only-child) > td.is-title {
+		min-height: 44px;
+		padding-right: 72px;
+	}
+
+	.tour-page .ui-datatable-reflow .ui-datatable-data > tr > td.is-actions:has(.tour-row-actions > .ui-menubutton:only-child) {
+		position: absolute;
+		top: 10px;
+		right: 0;
+		padding: 6px 16px;
+	}
+
+	.tour-page .is-actions .tour-row-actions {
+		justify-content: flex-start;
+	}
+
+	.tour-page .is-actions .tour-row-actions .ui-button:not(.ui-button-icon-only) {
+		flex: 0 1 auto;
+		min-height: 44px;
+	}
+}
+
+@media (max-width: 640px) {
+	.tour-page .is-actions .tour-row-actions .ui-button:not(.ui-button-icon-only) {
+		flex-grow: 1;
+	}
+}

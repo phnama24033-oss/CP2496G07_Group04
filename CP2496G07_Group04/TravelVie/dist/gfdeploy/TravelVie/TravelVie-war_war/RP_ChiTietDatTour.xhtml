@@ -1,0 +1,53 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<f:metadata>
+		<f:viewParam name="status" value="#{reportController.detailStatus}"/>
+		<f:viewAction action="#{reportController.initializeDetails}" onPostback="false"/>
+	</f:metadata>
+	<ui:define name="title">Chi tiết đặt tour</ui:define>
+	<ui:define name="head"><h:outputStylesheet name="css/booking.css"/></ui:define>
+	<ui:define name="content">
+		<main class="booking-page">
+			<header class="booking-heading"><div><p class="booking-eyebrow">QUẢN TRỊ</p><h1>Chi tiết đặt tour</h1></div>
+				<div>
+					<p:commandButton value="Excel" ajax="false"><p:dataExporter type="xls" target="bookingDetailTable" fileName="ChiTietDatTour_#{reportController.formatDateFile(reportController.fromDate)}_#{reportController.formatDateFile(reportController.toDate)}"/></p:commandButton>
+					<p:commandButton value="PDF" ajax="false"><p:dataExporter type="pdf" target="bookingDetailTable" fileName="ChiTietDatTour_#{reportController.formatDateFile(reportController.fromDate)}_#{reportController.formatDateFile(reportController.toDate)}"/></p:commandButton>
+					<p:commandButton value="CSV" action="#{reportController.exportCsv('BOOKINGS')}" ajax="false"/>
+				</div>
+			</header>
+			<h:form id="bookingDetailForm">
+				<p:growl id="growl" showDetail="true" life="5000"><p:autoUpdate/></p:growl>
+				<p:messages id="messages" closable="true"/>
+				<section class="booking-card history-filter-card"><div class="post-check-filter-grid">
+					<div class="booking-field"><h:outputLabel for="from" value="#{msg['common.date.from']}"/><p:datePicker id="from" value="#{reportController.fromDate}" pattern="dd/MM/yyyy" showIcon="true"/></div>
+					<div class="booking-field"><h:outputLabel for="to" value="#{msg['common.date.to']}"/><p:datePicker id="to" value="#{reportController.toDate}" pattern="dd/MM/yyyy" showIcon="true"/></div>
+					<div class="booking-field"><h:outputLabel for="status" value="#{msg['common.status']}"/><p:selectOneMenu id="status" value="#{reportController.detailStatus}"><f:selectItem itemLabel="#{msg['common.all']}" itemValue=""/><f:selectItem itemLabel="HOLDING" itemValue="HOLDING"/><f:selectItem itemLabel="PENDING" itemValue="PENDING"/><f:selectItem itemLabel="CONFIRMED" itemValue="CONFIRMED"/><f:selectItem itemLabel="CANCELLED" itemValue="CANCELLED"/><f:selectItem itemLabel="EXPIRED" itemValue="EXPIRED"/><f:selectItem itemLabel="REJECTED" itemValue="REJECTED"/></p:selectOneMenu></div>
+					<div class="booking-field"><h:outputLabel for="tour" value="Tour"/><p:selectOneMenu id="tour" value="#{reportController.tourId}"><f:selectItem itemLabel="#{msg['common.all']}" itemValue="#{null}"/><f:selectItems value="#{reportController.tourOptions}" var="tour" itemLabel="#{tour.tourName}" itemValue="#{tour.tourId}"/></p:selectOneMenu></div>
+					<div class="booking-field"><h:outputLabel for="category" value="#{msg['common.category']}"/><p:selectOneMenu id="category" value="#{reportController.categoryId}"><f:selectItem itemLabel="#{msg['common.all']}" itemValue="#{null}"/><f:selectItems value="#{reportController.categoryOptions}" var="category" itemLabel="#{category.categoryName}" itemValue="#{category.categoryId}"/></p:selectOneMenu></div>
+					<div class="booking-field"><h:outputLabel for="min" value="Tiền tối thiểu"/><p:inputNumber id="min" value="#{reportController.minAmount}" decimalPlaces="0"/></div>
+					<div class="booking-field"><h:outputLabel for="max" value="Tiền tối đa"/><p:inputNumber id="max" value="#{reportController.maxAmount}" decimalPlaces="0"/></div>
+					<div class="booking-field"><h:outputLabel for="search" value="Tìm khách"/><p:inputText id="search" value="#{reportController.detailSearch}"/></div>
+					<p:commandButton value="#{msg['common.filter']}" icon="pi pi-filter" action="#{reportController.loadDetails}" process="@form" update="bookingDetailTable growl"/>
+				</div></section>
+				<p:dataTable id="bookingDetailTable" value="#{reportController.detailModel}" var="row"
+						paginator="true" rows="20" lazy="true"
+						emptyMessage="Không có đơn nào khớp bộ lọc."
+						sortMode="single">
+					<p:column headerText="Mã" sortBy="bookingId">##{row.bookingId}</p:column>
+					<p:column headerText="#{msg['common.customer']}" sortBy="customerName">#{row.customerName}</p:column>
+					<p:column headerText="Tour">#{row.tourName}</p:column>
+					<p:column headerText="Chuyến">#{row.departureName}</p:column>
+					<p:column headerText="#{msg['common.status']}" sortBy="status"><span class="booking-badge">#{row.status}</span></p:column>
+					<p:column headerText="Tổng tiền" sortBy="totalAmount">#{reportController.formatMoney(row.totalAmount)}</p:column>
+					<p:column headerText="Thực thu">#{reportController.formatMoney(row.paidAmount)}</p:column>
+					<p:column headerText="Ngày đặt" sortBy="createdAt">#{reportController.formatDate(row.createdAt)}</p:column>
+					<p:column headerText="Liên kết"><h:link outcome="BK_DatHo" value="Xem đơn"><f:param name="bookingId" value="#{row.bookingId}"/></h:link></p:column>
+				</p:dataTable>
+			</h:form>
+		</main>
+	</ui:define>
+</ui:composition>

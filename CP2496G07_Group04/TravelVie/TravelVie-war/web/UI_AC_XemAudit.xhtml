@@ -1,0 +1,23 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<h:panelGroup rendered="#{auditController.showDetail}" layout="block"
+			styleClass="home-card">
+		<h3>Chi tiết nhật ký #<h:outputText value="#{auditController.selectedLog.logId}"/></h3>
+		<p>
+			<h:outputText value="#{auditController.getUserName(auditController.selectedLog.userId)}"/>
+			· <h:outputText value="#{auditController.selectedLog.moduleName}"/>
+			· <h:outputText value="#{auditController.selectedLog.actionName}"/>
+			· bản ghi <h:outputText value="#{auditController.selectedLog.recordId}"/>
+		</p>
+		<h4>Dữ liệu trước khi sửa</h4>
+		<pre style="white-space:pre-wrap"><h:outputText value="#{empty auditController.selectedLog.oldData ? '(không có)' : auditController.selectedLog.oldData}"/></pre>
+		<h4>Dữ liệu sau khi sửa</h4>
+		<pre style="white-space:pre-wrap"><h:outputText value="#{empty auditController.selectedLog.newData ? '(không có)' : auditController.selectedLog.newData}"/></pre>
+		<p:commandButton value="#{msg['common.close']}" action="#{auditController.actionCloseDetail}"
+				process="@this" update="detailPanel"/>
+	</h:panelGroup>
+</ui:composition>

@@ -1,0 +1,112 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<p:dialog id="operatorPaymentDialog"
+			widgetVar="operatorPaymentDialog"
+			header="Ghi nhận thanh toán"
+			modal="true" closable="true" resizable="false"
+			styleClass="operator-payment-dialog">
+		<div class="payment-details-grid">
+			<div class="booking-field">
+				<span>#{msg['common.bookingCode']}</span>
+				<strong>#<h:outputText
+						value="#{operatorBookingController.heldBooking.bookingId}"/></strong>
+			</div>
+			<div class="booking-field">
+				<span>Khách hàng</span>
+				<strong><h:outputText
+						value="#{operatorBookingController.heldBooking.contactName}"/></strong>
+			</div>
+			<div class="booking-field">
+				<span>Tổng tiền đơn</span>
+				<strong>#{operatorBookingController.formattedHeldTotal}</strong>
+			</div>
+			<div class="booking-field">
+				<h:outputLabel for="receivedAmount" value="Số tiền thu"/>
+				<p:inputNumber id="receivedAmount"
+						value="#{operatorBookingController.receivedAmount}"
+						readonly="true" decimalPlaces="0"
+						symbol=" ₫" symbolPosition="s"
+						required="true"/>
+			</div>
+		</div>
+
+		<div class="booking-field">
+			<h:outputLabel for="offlinePayMethod" value="Phương thức *"/>
+			<p:selectOneRadio id="offlinePayMethod"
+					value="#{operatorBookingController.payMethod}"
+					layout="responsive" columns="2">
+				<f:selectItem itemLabel="#{msg['common.cash']}"
+						itemValue="#{operatorBookingController.cashPayMethod}"/>
+				<f:selectItem itemLabel="Chuyển khoản"
+						itemValue="#{operatorBookingController.bankTransferPayMethod}"/>
+				<p:ajax event="change" process="@this"
+						listener="#{operatorBookingController.updateOfflinePaymentMethod}"
+						update="offlineReferencePanel messages"/>
+			</p:selectOneRadio>
+		</div>
+
+		<h:panelGroup id="offlineReferencePanel" layout="block">
+			<h:panelGroup
+					rendered="#{operatorBookingController.payMethod eq operatorBookingController.cashPayMethod}">
+				<div class="booking-field">
+					<h:outputLabel for="cashReceiptReference"
+							value="Số phiếu thu *"/>
+					<p:inputText id="cashReceiptReference"
+							value="#{operatorBookingController.offlineReferenceCode}"
+							maxlength="100" autocomplete="off"
+							required="true"
+							requiredMessage="Vui lòng nhập số phiếu thu."/>
+					<small class="field-help">Mã được tạo tự động; có thể chỉnh sửa.</small>
+				</div>
+			</h:panelGroup>
+			<h:panelGroup
+					rendered="#{operatorBookingController.payMethod eq operatorBookingController.bankTransferPayMethod}">
+				<div class="booking-field">
+					<h:outputLabel for="bankTransferReference"
+							value="Mã chuyển khoản *"/>
+					<p:inputText id="bankTransferReference"
+							value="#{operatorBookingController.offlineReferenceCode}"
+							maxlength="100" autocomplete="off"
+							required="true"
+							requiredMessage="Vui lòng nhập mã chuyển khoản."/>
+				</div>
+			</h:panelGroup>
+		</h:panelGroup>
+
+		<div class="booking-field">
+			<h:outputLabel for="receivedAt" value="Thời điểm nhận tiền *"/>
+			<p:datePicker id="receivedAt"
+					value="#{operatorBookingController.receivedAt}"
+					pattern="dd/MM/yyyy HH:mm"
+					showTime="true" showIcon="true"
+					required="true"
+					requiredMessage="Vui lòng nhập thời điểm nhận tiền."/>
+		</div>
+
+		<div class="booking-field">
+			<h:outputLabel for="paymentNote" value="#{msg['common.note']}"/>
+			<p:inputTextarea id="paymentNote"
+					value="#{operatorBookingController.paymentNote}"
+					autoResize="false" maxlength="500"
+					rows="3" placeholder="Thông tin bổ sung (nếu có)"/>
+		</div>
+
+		<div class="wizard-actions">
+			<p:commandButton value="Ghi nhận và phát hành hóa đơn"
+					icon="pi pi-check"
+					action="#{operatorBookingController.recordOfflinePayment}"
+					process="@this offlinePayMethod offlineReferencePanel receivedAt paymentNote receivedAmount"
+					update="growl messages bookingContent"
+					disableOnAjax="true"
+					oncomplete="if(args &amp;&amp; args.paymentSaved) PF('operatorPaymentDialog').hide()"/>
+			<p:commandButton value="#{msg['common.close']}"
+					type="button"
+					styleClass="secondary-button"
+					onclick="PF('operatorPaymentDialog').hide()"/>
+		</div>
+	</p:dialog>
+</ui:composition>

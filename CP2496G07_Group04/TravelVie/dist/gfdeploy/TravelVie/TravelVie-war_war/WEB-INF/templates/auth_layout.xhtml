@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+<h:head>
+	<meta charset="UTF-8"/>
+	<meta name="viewport" content="width=device-width, initial-scale=1"/>
+	<title><ui:insert name="title">An Travel and Events</ui:insert></title>
+	<link rel="preconnect" href="https://fonts.googleapis.com"/>
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="crossorigin"/>
+	<link rel="stylesheet"
+		href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;display=swap"/>
+	<h:outputStylesheet library="css" name="auth.css"/>
+</h:head>
+<h:body styleClass="auth-body">
+	<ui:include src="/WEB-INF/templates/UI_LanguageSwitch.xhtml"/>
+	<h:panelGroup id="localeContent" layout="block" styleClass="auth-page">
+		<span id="localePageTitle" class="locale-page-title" aria-hidden="true">
+			<ui:insert name="title">An Travel and Events</ui:insert>
+		</span>
+		<!-- ===== Cột giới thiệu (ẩn bớt trên điện thoại) ===== -->
+		<aside class="auth-hero">
+			<div class="hero-brand">
+				<svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+					<circle cx="20" cy="20" r="20" fill="#FF7A59"/>
+					<path d="M9 27 L17 14 L22 22 L25 18 L31 27 Z" fill="#fff"/>
+					<circle cx="28" cy="12" r="3" fill="#FFE2A8"/>
+				</svg>
+				<span class="brand-text">An Travel <em>&amp;</em> Events</span>
+			</div>
+
+			<div class="hero-copy">
+				<span class="hero-eyebrow">#{msg['auth.eyebrow']}</span>
+				<h1><ui:insert name="heroTitle">#{msg['auth.heroTitle']}</ui:insert></h1>
+				<p><ui:insert name="heroText">#{msg['auth.heroText']}</ui:insert></p>
+
+				<ul class="hero-features">
+					<li>
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12l20-9-6 18-4-8-10-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+						#{msg['auth.featureTours']}
+					</li>
+					<li>
+						<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+						#{msg['auth.featureEvents']}
+					</li>
+					<li>
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+						#{msg['auth.featureSupport']}
+					</li>
+				</ul>
+			</div>
+
+			<!-- Tranh minh hoạ: núi, biển, mặt trời, máy bay giấy và cờ hội -->
+			<svg class="hero-art" viewBox="0 0 800 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+				<defs>
+					<radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+						<stop offset="0" stop-color="#FFB88A" stop-opacity=".9"/>
+						<stop offset="1" stop-color="#FFB88A" stop-opacity="0"/>
+					</radialGradient>
+				</defs>
+				<circle cx="610" cy="120" r="120" fill="url(#sunGlow)"/>
+				<circle cx="610" cy="120" r="46" fill="#FF8F6B"/>
+				<path d="M-10 250 L120 120 L205 205 L290 95 L430 250 Z" fill="#14919b" opacity=".55"/>
+				<path d="M250 260 L420 130 L520 215 L610 150 L810 270 L810 330 L250 330 Z" fill="#0c6f7b" opacity=".75"/>
+				<path d="M-10 285 L90 215 L190 275 L300 200 L420 285 L420 330 L-10 330 Z" fill="#084f5a"/>
+				<path d="M-10 300 Q100 280 200 300 T400 300 T600 300 T810 300 L810 330 L-10 330 Z" fill="#06323d"/>
+				<path d="M300 262 q30 -10 60 0 t60 0" stroke="#fff" stroke-opacity=".25" stroke-width="2" fill="none"/>
+				<!-- máy bay giấy -->
+				<path d="M470 70 L540 40 L515 95 L503 78 Z" fill="#fff" opacity=".95"/>
+				<path d="M503 78 L540 40" stroke="#CFE9EC" stroke-width="2"/>
+				<path d="M470 70 Q430 85 380 78" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-dasharray="4 6" fill="none"/>
+				<!-- cờ hội (sự kiện) -->
+				<g transform="translate(0 95)">
+				<path d="M20 20 Q200 70 380 22" stroke="#FFE2A8" stroke-opacity=".6" stroke-width="2" fill="none"/>
+				<polygon points="60,36 80,40 68,60" fill="#FF7A59"/>
+				<polygon points="120,48 140,50 130,70" fill="#F6B73C"/>
+				<polygon points="180,52 200,52 190,73" fill="#fff" fill-opacity=".9"/>
+				<polygon points="240,50 260,47 252,69" fill="#FF7A59"/>
+				<polygon points="300,42 320,37 314,59" fill="#F6B73C"/>
+				</g>
+			</svg>
+		</aside>
+
+		<!-- ===== Cột biểu mẫu ===== -->
+		<main class="auth-main">
+			<div class="auth-card">
+				<div class="card-brand-mobile">
+					<svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+						<circle cx="20" cy="20" r="20" fill="#FF7A59"/>
+						<path d="M9 27 L17 14 L22 22 L25 18 L31 27 Z" fill="#fff"/>
+						<circle cx="28" cy="12" r="3" fill="#FFE2A8"/>
+					</svg>
+					<span>An Travel <em>&amp;</em> Events</span>
+				</div>
+
+				<h2 class="card-title"><ui:insert name="heading"/></h2>
+				<p class="card-subtitle"><ui:insert name="subtitle"/></p>
+
+				<ui:insert name="form"/>
+
+				<div class="card-switch"><ui:insert name="switch"/></div>
+			</div>
+			<p class="auth-copyright">#{msg['app.copyright']}</p>
+		</main>
+	</h:panelGroup>
+</h:body>
+</html>

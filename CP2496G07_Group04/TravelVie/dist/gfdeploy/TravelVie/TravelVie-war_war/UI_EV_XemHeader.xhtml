@@ -1,0 +1,356 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<!-- Phần đầu dùng chung của 5 trang một sự kiện.
+		Tham số: section (overview, cost, task, incident, ai),
+		extraOpen (có khung nổi riêng của trang đang mở hay không) -->
+	<p:messages id="alerts" closable="true"
+			rendered="#{not eventController.dialogOpen and not extraOpen}"/>
+	<h:panelGroup rendered="#{eventController.event == null}" layout="block"
+			styleClass="ev-card">
+		<p>#{msg['event.detail.unavailable']}</p>
+		<h:link value="#{msg['event.detail.backToList']}"
+				outcome="/EV_DSEvent"/>
+	</h:panelGroup>
+	<h:panelGroup rendered="#{eventController.event != null}" layout="block">
+		<h:link value="← #{msg['event.detail.backToList']}"
+				outcome="/EV_DSEvent"
+				styleClass="ev-back"/>
+		<div class="ev-hero">
+			<div class="ev-hero-top">
+				<div>
+					<div class="ev-head">
+						<h:graphicImage styleClass="event-cover-image"
+								value="#{eventController.eventCoverUrl(eventController.event.eventType)}"
+								alt="#{msg['event.detail.coverAlt']}
+										#{eventController.event.eventType}"/>
+						<div>
+							<h2>#{eventController.event.eventName}</h2>
+							<span class="ev-tag #{eventController.event.status}">
+								#{eventController.statusLabel(eventController.event.status)}
+							</span>
+							<h:panelGroup styleClass="ev-tag event-countdown"
+									rendered="#{not empty eventController.daysUntil(eventController.event)}">
+								#{eventController.daysUntil(eventController.event)}
+							</h:panelGroup>
+						</div>
+					</div>
+					<div class="ev-chips">
+						<span class="ev-chip"><i class="pi pi-tag"></i>
+							#{eventController.event.eventType}</span>
+						<span class="ev-chip"><i class="pi pi-calendar"></i>
+							<h:outputText value="#{eventController.event.startAt}">
+								<f:convertDateTime type="localDateTime"
+										pattern="dd/MM/yyyy HH:mm"/>
+							</h:outputText>
+							→
+							<h:outputText value="#{eventController.event.endAt}">
+								<f:convertDateTime type="localDateTime"
+										pattern="dd/MM/yyyy HH:mm"/>
+							</h:outputText></span>
+						<span class="ev-chip"><i class="pi pi-users"></i>
+							#{eventController.event.guestCount}
+							#{msg['event.detail.guests']}</span>
+						<h:panelGroup styleClass="ev-chip"
+								rendered="#{eventController.event.placeId != null}">
+							<i class="pi pi-map-marker"></i>
+							#{eventController.placeName(eventController.event.placeId)}
+						</h:panelGroup>
+					</div>
+				</div>
+				<div class="ev-hero-actions">
+					<p:commandButton value="#{eventController.primaryLabel}"
+							icon="#{eventController.primaryIcon}"
+							rendered="#{eventController.hasPrimary}"
+							action="#{eventController.actionPrimary}"
+							process="@this" update="@form"/>
+					<p:commandButton value="#{msg['common.reject']}" icon="pi pi-times"
+							rendered="#{eventController.pending and eventController.reviewer}"
+							action="#{eventController.preReject}"
+							process="@this" update="@form"/>
+					<p:menuButton value="#{msg['event.detail.more']}"
+							icon="pi pi-ellipsis-h"
+							rendered="#{eventController.hasMoreMenu}">
+						<p:menuitem value="#{msg['event.detail.edit']}"
+								icon="pi pi-pencil"
+								rendered="#{eventController.canEditEvent(eventController.event)}"
+								action="#{eventController.preEditEvent(eventController.event)}"
+								process="@this" update="@form"/>
+						<p:menuitem value="#{msg['event.detail.reopen']}"
+								icon="pi pi-replay"
+								rendered="#{eventController.approved and eventController.owner}"
+								action="#{eventController.preReopen}"
+								process="@this" update="@form"/>
+						<p:menuitem value="#{msg['event.detail.withdraw']}"
+								icon="pi pi-undo"
+								rendered="#{eventController.pending and eventController.owner}"
+								action="#{eventController.actionWithdraw}"
+								process="@this" update="@form">
+							<p:confirm header="#{msg['common.confirm']}"
+									message="#{msg['event.detail.withdrawConfirm']}"/>
+						</p:menuitem>
+						<p:menuitem value="#{msg['event.detail.cancelDialog']}"
+								icon="pi pi-ban"
+								rendered="#{eventController.cancellable}"
+								action="#{eventController.preCancelEvent}"
+								process="@this" update="@form"/>
+						<p:menuitem value="#{msg['event.dashboard.action.delete']}"
+								icon="pi pi-trash"
+								rendered="#{eventController.canDeleteEvent(eventController.event)}"
+								action="#{eventController.actionDeleteEvent(eventController.event)}"
+								process="@this" update="@form">
+							<p:confirm header="#{msg['common.confirm']}"
+									message="#{msg['event.detail.deleteConfirm']}"/>
+						</p:menuitem>
+					</p:menuButton>
+				</div>
+			</div>
+		</div>
+
+		<ol class="ev-stepper #{eventController.cancelled ? 'off' : ''}">
+			<ui:repeat var="stepLabel" varStatus="st"
+					value="#{eventController.stepLabelList}">
+				<li class="ev-step #{eventController.stepClass(st.index)}">
+					<span class="ev-dot">#{st.index + 1}</span>
+					<span class="ev-step-label">#{stepLabel}</span>
+				</li>
+			</ui:repeat>
+		</ol>
+		<h:panelGroup layout="block" styleClass="ev-hint ev-note-bad"
+				rendered="#{eventController.event.status eq 'REJECTED'
+						and not empty eventController.event.reviewNote}">
+			<i class="pi pi-exclamation-circle"></i>
+			<span>#{msg['event.detail.rejectedReason']}:
+				#{eventController.event.reviewNote}</span>
+		</h:panelGroup>
+		<nav class="ev-nav">
+			<h:link outcome="/EV_NgayDienRa"
+					rendered="#{eventController.running and eventController.canViewTimeline}"
+					styleClass="#{section eq 'live' ? 'on live-nav' : 'live-nav'}">
+				<i class="pi pi-bolt"></i> #{msg['event.detail.liveDay']}
+				<f:param name="eventId" value="#{eventController.eventId}"/>
+			</h:link>
+			<h:link outcome="/EV_XemEvent"
+					styleClass="#{section eq 'overview' ? 'on' : ''}">
+				<i class="pi pi-compass"></i> #{msg['event.detail.overview']}
+				<f:param name="eventId" value="#{eventController.eventId}"/>
+			</h:link>
+			<h:link outcome="/EV_DSCost"
+					rendered="#{eventController.canViewBudget}"
+					styleClass="#{section eq 'cost' ? 'on' : ''}">
+				<i class="pi pi-wallet"></i> #{msg['event.detail.budgetNav']}
+				<f:param name="eventId" value="#{eventController.eventId}"/>
+			</h:link>
+			<h:link outcome="/EV_DSTask"
+					rendered="#{eventController.canViewTimeline
+							and eventController.taskSectionVisible}"
+					styleClass="#{section eq 'task' ? 'on' : ''}">
+				<i class="pi pi-calendar-clock"></i>
+				#{msg['event.detail.tasksNav']}
+				<f:param name="eventId" value="#{eventController.eventId}"/>
+			</h:link>
+			<h:link outcome="/EV_DSIncident"
+					rendered="#{eventController.canViewTimeline
+							and eventController.incidentSectionVisible}"
+					styleClass="#{section eq 'incident' ? 'on' : ''}">
+				<i class="pi pi-exclamation-triangle"></i>
+				#{msg['event.detail.incidentsNav']}
+				<h:panelGroup rendered="#{incidentController.openCount gt 0}">
+					<span class="dot"
+							title="#{msg['event.detail.unresolvedIncident']}"></span>
+				</h:panelGroup>
+				<f:param name="eventId" value="#{eventController.eventId}"/>
+			</h:link>
+			<h:link outcome="/EV_XemAi" rendered="#{eventController.canViewAi}"
+					styleClass="#{section eq 'ai' ? 'on' : ''}">
+				<i class="pi pi-sparkles"></i> #{msg['event.detail.aiNav']}
+				<f:param name="eventId" value="#{eventController.eventId}"/>
+			</h:link>
+		</nav>
+	</h:panelGroup>
+
+	<ui:include src="/UI_EV_CNEvent.xhtml"/>
+
+	<p:dialog id="rejectDialog" widgetVar="rejectDialog" modal="true"
+			rendered="#{eventController.reviewer}"
+			visible="#{eventController.showReject}" width="520"
+			responsive="true" draggable="false" resizable="false"
+			closeOnEscape="true" styleClass="ev-dialog"
+			header="#{msg['event.detail.rejectDialog']}">
+		<p:ajax event="close" listener="#{eventController.actionCancelDialog}"
+				process="@this"/>
+		<div class="ev-dialog-body ev-form">
+			<p:messages id="rejectAlerts" closable="true"
+					rendered="#{eventController.showReject}"/>
+			<div>
+				<label>#{msg['event.detail.rejectReason']}</label>
+				<p:inputTextarea id="rejectNote" rows="3" maxlength="500"
+						styleClass="ev-full" value="#{eventController.reviewNote}"
+						required="true"
+						requiredMessage="#{msg['event.detail.rejectRequired']}"/>
+			</div>
+			<div class="ev-dialog-actions">
+				<p:commandButton value="#{msg['common.cancel']}" icon="pi pi-times"
+						styleClass="ui-button-flat"
+						action="#{eventController.actionCancelDialog}"
+						process="@this" update="@form" immediate="true"
+						oncomplete="PF('rejectDialog').hide()"/>
+				<p:commandButton value="#{msg['common.reject']}" icon="pi pi-check"
+						action="#{eventController.actionReject}"
+						process="@this rejectNote" update="@form"/>
+			</div>
+		</div>
+	</p:dialog>
+
+	<p:dialog id="cancelEventDialog" widgetVar="cancelEventDialog"
+			modal="true" rendered="#{eventController.cancellable}"
+			visible="#{eventController.showCancel}" width="560"
+			responsive="true" draggable="false" resizable="false"
+			closeOnEscape="true" styleClass="ev-dialog"
+			header="#{msg['event.detail.cancelDialog']}">
+		<p:ajax event="close" listener="#{eventController.actionCancelDialog}"
+				process="@this"/>
+		<div class="ev-dialog-body ev-form">
+			<p:messages id="cancelAlerts" closable="true"
+					rendered="#{eventController.showCancel}"/>
+			<p class="ev-dialog-hint">
+				<i class="pi pi-info-circle"></i>
+				#{msg['event.detail.cancelWarning']}
+			</p>
+			<h:panelGroup layout="block" styleClass="ev-dialog-hint"
+					rendered="#{eventController.cancelImpact != null and eventController.cancelImpact.any}">
+				<i class="pi pi-exclamation-triangle"></i>
+				<strong>#{msg['event.detail.notifyPartner']}</strong>
+				#{eventController.cancelImpact.confirmedCount}
+				#{msg['event.detail.confirmedServices']},
+				#{msg['common.total']}
+				<h:outputText value="#{eventController.cancelImpact.confirmedTotal}">
+					<f:convertNumber pattern="#,##0"/>
+				</h:outputText> đ.
+				#{msg['event.detail.cancelContactGuidance']}
+				<ul>
+					<ui:repeat var="impactLine"
+							value="#{eventController.cancelImpact.itemList}">
+						<li>#{impactLine}</li>
+					</ui:repeat>
+				</ul>
+			</h:panelGroup>
+			<div>
+				<label>#{msg['event.detail.cancelReason']}</label>
+				<p:inputText id="cancelReason" maxlength="400"
+						styleClass="ev-full" value="#{eventController.cancelReason}"
+						required="true"
+						requiredMessage="#{msg['event.detail.cancelReasonRequired']}"/>
+			</div>
+			<div class="ev-dialog-actions">
+				<p:commandButton value="#{msg['event.detail.keepEvent']}"
+						icon="pi pi-times"
+						styleClass="ui-button-flat"
+						action="#{eventController.actionCancelDialog}"
+						process="@this" update="@form" immediate="true"
+						oncomplete="PF('cancelEventDialog').hide()"/>
+				<p:commandButton value="#{msg['event.detail.cancelDialog']}"
+						icon="pi pi-ban"
+						action="#{eventController.actionCancelEvent}"
+						process="@this cancelReason" update="@form"/>
+			</div>
+		</div>
+	</p:dialog>
+
+	<p:dialog id="reopenDialog" widgetVar="reopenDialog" modal="true"
+			rendered="#{eventController.owner}"
+			visible="#{eventController.showReopen}" width="520"
+			responsive="true" draggable="false" resizable="false"
+			closeOnEscape="true" styleClass="ev-dialog"
+			header="#{msg['event.detail.reopenDialog']}">
+		<p:ajax event="close" listener="#{eventController.actionCancelDialog}"
+				process="@this"/>
+		<div class="ev-dialog-body ev-form">
+			<p:messages id="reopenAlerts" closable="true"
+					rendered="#{eventController.showReopen}"/>
+			<p class="ev-dialog-hint">
+				<i class="pi pi-info-circle"></i>
+				#{msg['event.detail.reopenWarning']}
+			</p>
+			<div>
+				<label>#{msg['event.detail.reason']}</label>
+				<p:inputText id="reopenReason" maxlength="400"
+						styleClass="ev-full" value="#{eventController.reopenReason}"
+						required="true"
+						requiredMessage="#{msg['event.detail.reasonRequired']}"/>
+			</div>
+			<div class="ev-dialog-actions">
+				<p:commandButton value="#{msg['common.cancel']}" icon="pi pi-times"
+						styleClass="ui-button-flat"
+						action="#{eventController.actionCancelDialog}"
+						process="@this" update="@form" immediate="true"
+						oncomplete="PF('reopenDialog').hide()"/>
+				<p:commandButton value="#{msg['event.detail.reopenButton']}"
+						icon="pi pi-check"
+						action="#{eventController.actionReopenPlan}"
+						process="@this reopenReason" update="@form"/>
+			</div>
+		</div>
+	</p:dialog>
+
+	<p:dialog id="completeDialog" widgetVar="completeDialog" modal="true"
+			rendered="#{eventController.owner}"
+			visible="#{eventController.showComplete}" width="620"
+			responsive="true" draggable="false" resizable="false"
+			closeOnEscape="true" styleClass="ev-dialog"
+			header="#{msg['event.detail.completeDialog']}">
+		<p:ajax event="close" listener="#{eventController.actionCancelDialog}"
+				process="@this"/>
+		<div class="ev-dialog-body ev-form">
+			<p:messages id="completeAlerts" closable="true"
+					rendered="#{eventController.showComplete}"/>
+			<h:panelGroup layout="block" styleClass="ev-chips"
+					rendered="#{eventController.event != null}">
+				<span class="ev-state #{eventController.budgetState}">
+					<i class="pi pi-wallet"></i> #{eventController.budgetStateLabel}
+				</span>
+				<span class="ev-state #{incidentController.openCount gt 0 ? 'OVER' : 'OK'}">
+					<i class="pi pi-exclamation-triangle"></i>
+					#{incidentController.openCount gt 0
+							? msg['event.detail.incidentsOpen']
+							: msg['event.detail.incidentsClear']}
+				</span>
+			</h:panelGroup>
+			<div>
+				<label>#{msg['event.detail.summaryLabel']}</label>
+				<p:inputTextarea id="summaryNote" rows="7" maxlength="3000"
+						styleClass="ev-full" value="#{eventController.summaryNote}"/>
+				<p:commandButton value="#{msg['event.detail.aiDraft']}"
+						icon="pi pi-sparkles"
+						styleClass="ui-button-flat"
+						rendered="#{aiController.canUse}"
+						action="#{aiController.actionDraftSummary}"
+						process="@this" update="@form"
+						onstart="EvAi.start('#{msg['event.detail.aiDraft']}', '')"
+						oncomplete="EvAi.stop()" onerror="EvAi.stop()"/>
+			</div>
+			<div class="ev-dialog-actions">
+				<p:commandButton value="#{msg['common.cancel']}" icon="pi pi-times"
+						styleClass="ui-button-flat"
+						action="#{eventController.actionCancelDialog}"
+						process="@this" update="@form" immediate="true"
+						oncomplete="PF('completeDialog').hide()"/>
+				<p:commandButton
+						value="#{msg['event.detail.completeButton']}"
+						icon="pi pi-flag"
+						action="#{eventController.actionComplete}"
+						process="@this summaryNote" update="@form"/>
+			</div>
+		</div>
+	</p:dialog>
+
+	<p:confirmDialog global="true">
+		<p:commandButton value="#{msg['event.detail.agree']}" type="button"
+				styleClass="ui-confirmdialog-yes"/>
+		<p:commandButton value="#{msg['common.cancel']}" type="button"
+				styleClass="ui-confirmdialog-no"/>
+	</p:confirmDialog>
+</ui:composition>

@@ -1,0 +1,471 @@
+/* Thẻ số liệu, biểu đồ, lịch hướng dẫn viên và dòng thời gian của module tour.
+   Dùng biến màu --tour-* của tour-manage.css. */
+.stat-heading {
+	margin: 28px 0 6px;
+	color: var(--tour-ink);
+	font-size: 1.12rem;
+}
+
+.tour-page h2.stat-heading {
+	margin: 28px 0 2px;
+}
+
+.stat-hint {
+	display: block;
+	margin: 0;
+	color: var(--tour-muted);
+	font-size: .84rem;
+	font-weight: 500;
+	line-height: 1.5;
+}
+
+/* ---------- Thẻ số liệu ---------- */
+.stat-cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+	gap: 14px;
+	margin: 14px 0 16px;
+}
+
+.stat-card {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
+	padding: 16px 18px;
+	border: 1px solid var(--tour-border);
+	border-radius: 16px;
+	background: #ffffff;
+	color: var(--tour-ink);
+	text-decoration: none;
+}
+
+a.stat-card:hover {
+	border-color: var(--tour-primary);
+	background: var(--tour-primary-soft);
+}
+
+.stat-go {
+	margin-top: auto;
+	padding-top: 4px;
+	color: var(--tour-primary);
+	font-size: .84rem;
+	font-weight: 650;
+}
+
+.stat-go .pi {
+	font-size: .72rem;
+}
+
+.stat-label {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	color: var(--tour-muted);
+	font-size: .86rem;
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+.stat-card > strong {
+	font-size: 1.9rem;
+	font-weight: 700;
+	line-height: 1.15;
+}
+
+/* Vàng: có chuyến trễ hoặc mất GPS. Đỏ: quá giờ */
+.stat-card.is-warning {
+	border-color: var(--tour-mark-amber);
+	background: var(--tour-amber-soft);
+}
+
+.stat-card.is-warning .stat-label,
+.stat-card.is-warning .stat-hint {
+	color: var(--tour-amber);
+}
+
+.stat-card.is-danger {
+	border-color: var(--tour-mark-red);
+	background: var(--tour-red-soft);
+}
+
+.stat-card.is-danger .stat-label,
+.stat-card.is-danger .stat-hint {
+	color: var(--tour-red);
+}
+
+/* ---------- Biểu đồ ---------- */
+.stat-charts {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+	gap: 16px;
+	margin: 0 0 18px;
+}
+
+/* Biểu đồ chính rộng 2/3, biểu đồ phụ 1/3 */
+@media (min-width: 1000px) {
+	.stat-charts.is-main-side {
+		grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+	}
+}
+
+.stat-chart {
+	min-width: 0;
+	padding: 18px 20px 14px;
+	border: 1px solid var(--tour-border);
+	border-radius: 16px;
+	background: #ffffff;
+}
+
+/* Số biểu đồ lẻ: biểu đồ cuối chiếm hết hàng, không để trống nửa hàng */
+.stat-charts > .stat-chart:last-child:nth-child(odd) {
+	grid-column: 1 / -1;
+}
+
+.tour-page .stat-chart + .ui-datatable,
+.ui-datatable + .stat-chart {
+	margin-top: 16px;
+}
+
+.tour-page .stat-chart + .stat-heading {
+	margin-top: 24px;
+}
+
+.stat-panel {
+	margin-top: 24px;
+}
+
+.stat-chart h3 {
+	margin: 0 0 2px;
+	color: var(--tour-ink);
+	font-size: 1rem;
+	line-height: 1.4;
+}
+
+.stat-unit {
+	color: var(--tour-muted);
+	font-size: .84rem;
+	font-weight: 500;
+	white-space: nowrap;
+}
+
+/* Nhiều chuyến thì cuộn trong khung, không đẩy danh sách xuống quá xa */
+.stat-scroll {
+	max-height: 460px;
+	margin-top: 10px;
+	overflow-x: hidden;
+	overflow-y: auto;
+}
+
+.stat-canvas {
+	position: relative;
+}
+
+.stat-empty {
+	display: grid;
+	place-items: center;
+	align-content: center;
+	gap: 10px;
+	min-height: 160px;
+	margin-top: 12px;
+	border: 1px dashed var(--tour-border);
+	border-radius: 12px;
+	color: var(--tour-muted);
+	font-size: .9rem;
+}
+
+.stat-table {
+	margin-top: 8px;
+	font-size: .84rem;
+}
+
+.stat-table summary {
+	width: fit-content;
+	padding: 4px 0;
+	color: var(--tour-primary);
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.stat-table-scroll {
+	max-height: 260px;
+	overflow: auto;
+}
+
+.stat-table table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.stat-table th,
+.stat-table td {
+	padding: 6px 8px;
+	border-bottom: 1px solid var(--tour-border);
+	text-align: left;
+	overflow-wrap: anywhere;
+}
+
+.stat-table th:not(:first-child),
+.stat-table td:not(:first-child) {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+/* ---------- Danh sách mở từ thẻ số liệu ---------- */
+.stat-filter-strip {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 16px;
+	margin: 0 0 14px;
+	padding: 11px 16px;
+	border-radius: 12px;
+	background: var(--tour-primary-soft);
+	color: var(--tour-primary-dark);
+	font-size: .9rem;
+	font-weight: 600;
+}
+
+.stat-filter-strip .pi {
+	margin-right: 8px;
+}
+
+.stat-filter-strip a {
+	color: inherit;
+	text-decoration: underline;
+}
+
+/* ---------- Lịch hướng dẫn viên ---------- */
+.stat-month-nav {
+	display: flex;
+	gap: 8px;
+}
+
+.guide-timeline-scroll {
+	margin-top: 12px;
+	overflow-x: auto;
+}
+
+.guide-timeline {
+	display: grid;
+	grid-template-columns: 170px minmax(720px, 1fr);
+	min-width: 890px;
+	border: 1px solid var(--tour-border);
+}
+
+.guide-timeline > * {
+	border-bottom: 1px solid var(--tour-border);
+}
+
+.guide-timeline > :nth-last-child(-n + 2) {
+	border-bottom: 0;
+}
+
+/* Giữ tên khi cuộn ngang trên màn hình nhỏ */
+.guide-timeline-name {
+	position: sticky;
+	z-index: 2;
+	left: 0;
+	display: flex;
+	align-items: center;
+	min-width: 0;
+	padding: 8px 12px;
+	border-right: 1px solid var(--tour-border);
+	background: #ffffff;
+	color: var(--tour-ink);
+	font-size: .86rem;
+	font-weight: 600;
+	line-height: 1.35;
+	overflow-wrap: anywhere;
+}
+
+.guide-timeline-days {
+	display: grid;
+	grid-template-columns: repeat(var(--days), 1fr);
+	color: var(--tour-muted);
+	font-size: .74rem;
+	font-variant-numeric: tabular-nums;
+	text-align: center;
+}
+
+.guide-timeline-days span {
+	padding: 8px 0;
+}
+
+.guide-timeline-row {
+	position: relative;
+	min-height: 34px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	background: repeating-linear-gradient(90deg, transparent 0,
+			transparent calc(100% / var(--days) - 1px),
+			#efede6 calc(100% / var(--days) - 1px),
+			#efede6 calc(100% / var(--days)));
+}
+
+.guide-trip {
+	position: absolute;
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	box-sizing: border-box;
+	container-type: inline-size;
+	height: 26px;
+	min-width: 16px;
+	margin-top: 4px;
+	padding: 0 3px;
+	overflow: hidden;
+	border-radius: 6px;
+	background: var(--tour-primary);
+	color: #ffffff;
+	font-size: .76rem;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.guide-trip > span:last-child {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.guide-trip.is-conflict {
+	background: var(--tour-mark-red);
+}
+
+.guide-trip .pi {
+	color: #ffffff;
+	font-size: .62rem;
+}
+
+/* Khối quá hẹp thì bỏ tên tour, tên đầy đủ nằm trong chú thích khi rê chuột */
+@container (max-width: 44px) {
+	.guide-trip > span:last-child {
+		display: none;
+	}
+}
+
+/* ---------- Vòng tiến độ và dòng thời gian ---------- */
+.trip-progress {
+	display: flex;
+	align-items: center;
+	gap: 20px;
+	margin: 14px 0 18px;
+}
+
+.trip-ring {
+	display: grid;
+	flex: 0 0 auto;
+	place-items: center;
+	width: 104px;
+	height: 104px;
+	border-radius: 50%;
+	background:
+			radial-gradient(closest-side, #ffffff 77%, transparent 78%),
+			conic-gradient(var(--tour-mark-green) calc(var(--progress) * 1%),
+					var(--tour-gray-soft) 0);
+}
+
+.trip-ring strong {
+	color: var(--tour-ink);
+	font-size: 1.4rem;
+}
+
+.trip-progress-count {
+	margin: 0 0 4px;
+	color: var(--tour-ink);
+	font-weight: 650;
+}
+
+.trip-progress-next {
+	display: block;
+	overflow-wrap: anywhere;
+}
+
+.trip-timeline {
+	margin: 0 0 20px;
+	padding: 0;
+	list-style: none;
+}
+
+.trip-timeline li {
+	position: relative;
+	padding: 0 0 18px 32px;
+	overflow-wrap: anywhere;
+}
+
+.trip-timeline li::before {
+	position: absolute;
+	z-index: 1;
+	top: 3px;
+	left: 3px;
+	box-sizing: border-box;
+	width: 16px;
+	height: 16px;
+	border: 3px solid var(--tour-mark-gray);
+	border-radius: 50%;
+	background: #ffffff;
+	content: "";
+}
+
+.trip-timeline li:not(:last-child)::after {
+	position: absolute;
+	top: 10px;
+	bottom: -4px;
+	left: 10px;
+	width: 2px;
+	background: var(--tour-border);
+	content: "";
+}
+
+.trip-timeline li.is-DONE::before {
+	border-color: var(--tour-mark-green);
+	background: var(--tour-mark-green);
+}
+
+.trip-timeline li.is-DONE:not(:last-child)::after {
+	background: var(--tour-mark-green);
+}
+
+.trip-timeline li.is-DONE.is-late::before {
+	border-color: var(--tour-mark-amber);
+	background: var(--tour-mark-amber);
+}
+
+.trip-timeline li.is-NEXT::before {
+	border-color: var(--tour-mark-blue);
+	box-shadow: 0 0 0 4px var(--tour-blue-soft);
+}
+
+.trip-timeline .tour-muted {
+	display: block;
+}
+
+.trip-timeline-time {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 10px;
+	margin: 0 0 2px;
+	color: var(--tour-muted);
+	font-size: .84rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.trip-timeline-state {
+	font-weight: 650;
+}
+
+.is-DONE .trip-timeline-state {
+	color: var(--tour-green);
+}
+
+.is-DONE.is-late .trip-timeline-state {
+	color: var(--tour-amber);
+}
+
+.is-NEXT .trip-timeline-state {
+	color: var(--tour-blue);
+}

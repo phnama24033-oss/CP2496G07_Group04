@@ -1,0 +1,307 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<ui:define name="title">Danh mục nhà hàng</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/booking.css"/>
+		<link rel="stylesheet"
+				href="#{request.contextPath}/resources/css/restaurant.css?v=20261221b"/>
+		<link rel="stylesheet"
+				href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+				integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+				crossorigin=""/>
+		<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+				integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+				crossorigin=""></script>
+	</ui:define>
+	<ui:define name="content">
+		<main class="restaurant-page">
+			<h:form id="restaurantForm">
+				<header class="restaurant-heading">
+					<div>
+						<p class="restaurant-eyebrow">QUẢN LÝ DANH MỤC</p>
+						<h1>Nhà hàng &amp; dịch vụ ăn uống</h1>
+						<p class="restaurant-heading-description">
+							Quản lý đối tác, địa điểm phục vụ và thông tin suất ăn trong lịch trình.
+						</p>
+					</div>
+					<p:commandButton value="Thêm nhà hàng"
+							icon="pi pi-plus"
+							action="#{restaurantController.preAdd}"
+							process="@this"
+							update=":restaurantForm:editPanel"
+							oncomplete="PF('restaurantEditDialog').show(); RestaurantLocation.refreshMap()"
+							styleClass="restaurant-primary-action"/>
+				</header>
+
+				<p:messages id="alerts" closable="true"/>
+
+				<h:panelGroup id="restaurantOverview" layout="block"
+						styleClass="restaurant-overview"
+						aria-label="Tổng quan nhà hàng">
+					<article class="restaurant-stat-card">
+						<span class="restaurant-stat-icon stat-icon-total">
+							<i class="pi pi-shop"></i>
+						</span>
+						<div>
+							<p>Tổng nhà hàng</p>
+							<strong>#{restaurantController.restaurantSummaryList.size()}</strong>
+							<small>đã lưu trong danh mục</small>
+						</div>
+					</article>
+					<article class="restaurant-stat-card">
+						<span class="restaurant-stat-icon stat-icon-active">
+							<i class="pi pi-check-circle"></i>
+						</span>
+						<div>
+							<p>Đang hoạt động</p>
+							<strong>#{restaurantController.visibleRestaurantCount}</strong>
+							<small>sẵn sàng sử dụng</small>
+						</div>
+					</article>
+					<article class="restaurant-stat-card">
+						<span class="restaurant-stat-icon stat-icon-area">
+							<i class="pi pi-map-marker"></i>
+						</span>
+						<div>
+							<p>Tỉnh/thành</p>
+							<strong>#{restaurantController.provinceCount}</strong>
+							<small>có địa điểm phục vụ</small>
+						</div>
+					</article>
+					<article class="restaurant-stat-card">
+						<span class="restaurant-stat-icon stat-icon-partner">
+							<i class="pi pi-users"></i>
+						</span>
+						<div>
+							<p>Đối tác nhà hàng</p>
+							<strong>#{restaurantController.restaurantPartners.size()}</strong>
+							<small>đối tác đang hoạt động</small>
+						</div>
+					</article>
+				</h:panelGroup>
+
+				<section class="restaurant-filter-panel booking-card">
+					<div class="restaurant-section-heading">
+						<div>
+							<span class="restaurant-section-icon">
+								<i class="pi pi-sliders-h"></i>
+							</span>
+							<div>
+								<h2>Lọc danh mục</h2>
+								<p>Tìm nhà hàng theo tên, đối tác, khu vực hoặc loại ẩm thực.</p>
+							</div>
+						</div>
+						<p:commandButton value="Xóa bộ lọc"
+								icon="pi pi-filter-slash"
+								action="#{restaurantController.resetFilters}"
+								process="@this"
+								update=":restaurantForm"
+								styleClass="restaurant-reset-button"/>
+					</div>
+					<div class="restaurant-filter-grid">
+						<div class="booking-field restaurant-search-field">
+							<h:outputLabel for="searchFilter" value="Tìm nhà hàng"/>
+							<p:inputText id="searchFilter"
+									value="#{restaurantController.searchText}"
+									placeholder="Nhập tên nhà hàng">
+								<p:ajax event="keyup" delay="350"
+										listener="#{restaurantController.actionChangeFilter}"
+										update=":restaurantForm:restaurantResults"/>
+							</p:inputText>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="partnerFilter" value="Đối tác"/>
+							<p:selectOneMenu id="partnerFilter"
+									value="#{restaurantController.partnerFilter}">
+								<f:selectItem itemLabel="Tất cả đối tác"
+										itemValue="#{null}"/>
+								<f:selectItems value="#{restaurantController.restaurantPartners}"
+										var="partner" itemLabel="#{partner.partnerName}"
+										itemValue="#{partner.partnerId}"/>
+								<p:ajax listener="#{restaurantController.actionChangeFilter}"
+										update=":restaurantForm:restaurantResults"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="provinceFilter" value="Tỉnh/thành"/>
+							<p:selectOneMenu id="provinceFilter"
+									value="#{restaurantController.provinceFilter}">
+								<f:selectItem itemLabel="Tất cả khu vực" itemValue=""/>
+								<f:selectItems value="#{restaurantController.provinceOptions}"/>
+								<p:ajax listener="#{restaurantController.actionChangeFilter}"
+										update=":restaurantForm:restaurantResults"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="cuisineFilter" value="Loại ẩm thực"/>
+							<p:selectOneMenu id="cuisineFilter"
+									value="#{restaurantController.cuisineFilter}">
+								<f:selectItem itemLabel="Tất cả loại" itemValue=""/>
+								<f:selectItem itemLabel="Đặc sản địa phương" itemValue="LOCAL"/>
+								<f:selectItem itemLabel="Ẩm thực Á" itemValue="ASIAN"/>
+								<f:selectItem itemLabel="Ẩm thực Âu" itemValue="EUROPEAN"/>
+								<f:selectItem itemLabel="Món chay" itemValue="VEGETARIAN"/>
+								<f:selectItem itemLabel="Buffet" itemValue="BUFFET"/>
+								<p:ajax listener="#{restaurantController.actionChangeFilter}"
+										update=":restaurantForm:restaurantResults"/>
+							</p:selectOneMenu>
+						</div>
+					</div>
+					<p:selectBooleanCheckbox value="#{restaurantController.includeHidden}"
+							itemLabel="Hiện cả nhà hàng đã ẩn">
+						<p:ajax listener="#{restaurantController.actionChangeFilter}"
+								update=":restaurantForm:restaurantResults"/>
+					</p:selectBooleanCheckbox>
+				</section>
+
+				<h:panelGroup id="restaurantResults" layout="block">
+					<h:panelGroup rendered="#{empty restaurantController.restaurantSummaryList}"
+							layout="block" styleClass="restaurant-empty-state">
+						<span class="restaurant-empty-icon">
+							<i class="pi pi-shop"></i>
+						</span>
+						<div class="restaurant-empty-copy">
+							<p class="restaurant-empty-eyebrow">BẮT ĐẦU DANH MỤC</p>
+							<h2>Chưa có nhà hàng nào</h2>
+							<p>Tạo địa điểm đầu tiên để có thể phân công suất ăn cho lịch trình.</p>
+						</div>
+						<p:commandButton value="Thêm nhà hàng đầu tiên"
+								icon="pi pi-plus"
+								action="#{restaurantController.preAdd}"
+								process="@this"
+								update=":restaurantForm:editPanel"
+								oncomplete="PF('restaurantEditDialog').show()"
+								styleClass="restaurant-primary-action"/>
+					</h:panelGroup>
+
+					<h:panelGroup rendered="#{empty restaurantController.restaurantList and not empty restaurantController.restaurantSummaryList}"
+							layout="block" styleClass="restaurant-no-results">
+						<span class="restaurant-empty-icon">
+							<i class="pi pi-search"></i>
+						</span>
+						<div>
+							<h2>Không tìm thấy nhà hàng phù hợp</h2>
+							<p>Thử đổi điều kiện lọc hoặc xóa bộ lọc để xem lại danh mục.</p>
+						</div>
+						<p:commandButton value="Xóa bộ lọc"
+								icon="pi pi-filter-slash"
+								action="#{restaurantController.resetFilters}"
+								process="@this"
+								update=":restaurantForm"
+								styleClass="restaurant-reset-button"/>
+					</h:panelGroup>
+
+					<p:dataTable id="restaurantTable"
+							value="#{restaurantController.restaurantList}"
+							var="item" paginator="true" rows="10"
+							paginatorAlwaysVisible="false"
+							paginatorPosition="bottom"
+							rowsPerPageTemplate="10,20,50"
+							sortMode="multiple"
+							rendered="#{not empty restaurantController.restaurantList}"
+							styleClass="restaurant-table">
+						<p:column headerText="Nhà hàng" sortBy="#{item.placeName}"
+								styleClass="restaurant-name-column">
+							<strong><h:outputText value="#{item.placeName}"/></strong>
+							<h:panelGroup rendered="#{not empty item.address}"
+									layout="block" styleClass="restaurant-address-preview">
+								<i class="pi pi-map-marker"></i>
+								<h:outputText value="#{item.address}"/>
+							</h:panelGroup>
+						</p:column>
+						<p:column headerText="Đối tác" sortBy="#{item.partnerId}">
+							<h:outputText value="#{restaurantController.partnerName(item)}"/>
+						</p:column>
+						<p:column headerText="Khu vực" sortBy="#{item.province}">
+							<span class="restaurant-province">
+								<i class="pi pi-map"></i>
+								<h:outputText value="#{item.province}"/>
+							</span>
+						</p:column>
+						<p:column headerText="Ẩm thực" sortBy="#{item.cuisineType}">
+							<span class="restaurant-cuisine-tag">
+								<h:outputText value="#{restaurantController.cuisineLabel(item.cuisineType)}"/>
+							</span>
+						</p:column>
+						<p:column headerText="Sức chứa" sortBy="#{item.capacity}"
+								styleClass="restaurant-number-column">
+							<h:outputText value="#{item.capacity}"/>
+							<span class="restaurant-unit">khách</span>
+						</p:column>
+						<p:column headerText="Giá suất ăn" styleClass="restaurant-price-column">
+							<h:panelGroup rendered="#{item.mealPrice ne null}"
+									layout="block" styleClass="restaurant-price-line">
+								<span>Thường</span>
+								<strong><h:outputText value="#{restaurantController.formatMoney(item.mealPrice)}"/></strong>
+							</h:panelGroup>
+							<h:panelGroup rendered="#{item.vegPrice ne null}"
+									layout="block" styleClass="restaurant-price-line">
+								<span>Chay</span>
+								<strong><h:outputText value="#{restaurantController.formatMoney(item.vegPrice)}"/></strong>
+							</h:panelGroup>
+						</p:column>
+						<p:column headerText="#{msg['common.status']}" styleClass="restaurant-status-column">
+							<span class="#{item.isHidden ? 'restaurant-status is-hidden' : 'restaurant-status is-active'}">
+								<i class="#{item.isHidden ? 'pi pi-eye-slash' : 'pi pi-check-circle'}"></i>
+								<h:outputText value="#{item.isHidden ? 'Đang ẩn' : 'Hoạt động'}"/>
+							</span>
+						</p:column>
+						<p:column headerText="#{msg['common.actions']}" styleClass="restaurant-actions-column">
+							<div class="restaurant-row-actions">
+								<p:commandButton icon="pi pi-pencil"
+										title="Sửa nhà hàng"
+										ariaLabel="Sửa nhà hàng"
+										action="#{restaurantController.preEdit(item)}"
+										process="@this"
+										update=":restaurantForm:editPanel"
+										oncomplete="PF('restaurantEditDialog').show(); RestaurantLocation.refreshMap()"
+										styleClass="restaurant-icon-action"/>
+								<p:commandButton icon="pi pi-copy"
+										title="Nhân bản nhà hàng"
+										ariaLabel="Nhân bản nhà hàng"
+										action="#{restaurantController.clone(item)}"
+										process="@this"
+										update=":restaurantForm:restaurantOverview :restaurantForm:restaurantResults :restaurantForm:editPanel :restaurantForm:alerts"
+										oncomplete="PF('restaurantEditDialog').show(); RestaurantLocation.refreshMap()"
+										styleClass="restaurant-icon-action"/>
+								<p:commandButton icon="#{item.isHidden ? 'pi pi-eye' : 'pi pi-eye-slash'}"
+										title="#{item.isHidden ? 'Hiện nhà hàng' : 'Ẩn nhà hàng'}"
+										ariaLabel="#{item.isHidden ? 'Hiện nhà hàng' : 'Ẩn nhà hàng'}"
+										action="#{restaurantController.changeHidden(item)}"
+										process="@this"
+										update=":restaurantForm:restaurantOverview :restaurantForm:restaurantResults :restaurantForm:alerts"
+										styleClass="#{item.isHidden ? 'restaurant-icon-action is-hidden-action' : 'restaurant-icon-action'}"/>
+							</div>
+						</p:column>
+					</p:dataTable>
+				</h:panelGroup>
+				<p class="restaurant-osm-credit">
+					Kết quả tìm địa điểm được ghi nguồn:
+					<a href="https://www.openstreetmap.org/copyright"
+							target="_blank" rel="noopener noreferrer">
+						© OpenStreetMap contributors
+					</a>
+				</p>
+
+				<h:panelGroup id="editPanel" layout="block">
+					<ui:include src="/UI_DM_CNRestaurant.xhtml"/>
+				</h:panelGroup>
+				<p:remoteCommand name="restaurantCurrentPosition"
+						action="#{restaurantController.applyCurrentPosition}"
+						process="@this"
+						update=":restaurantForm:editPanel :restaurantForm:alerts"
+						oncomplete="RestaurantLocation.refreshMap()"/>
+				<p:remoteCommand name="restaurantMapPosition"
+						action="#{restaurantController.applyMapPosition}"
+						process="@this"
+						update=":restaurantForm:editPanel :restaurantForm:alerts"
+						oncomplete="RestaurantLocation.refreshMap()"/>
+			</h:form>
+			<h:outputScript name="js/restaurant-location.js" target="body"/>
+		</main>
+	</ui:define>
+</ui:composition>

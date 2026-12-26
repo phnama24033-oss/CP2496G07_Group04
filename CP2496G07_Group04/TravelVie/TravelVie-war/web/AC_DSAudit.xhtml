@@ -1,0 +1,73 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<ui:define name="title">Nhật ký hệ thống</ui:define>
+	<ui:define name="content">
+		<h2>Nhật ký thay đổi dữ liệu</h2>
+		<h:form id="auditForm">
+			<p:messages id="alerts" closable="true"/>
+			<div class="home-card">
+				<p:selectOneMenu value="#{auditController.filterUserId}">
+					<f:selectItem itemLabel="Tất cả người dùng" itemValue="#{null}" noSelectionOption="true"/>
+					<f:selectItems value="#{auditController.userList}" var="u"
+							itemLabel="#{u.fullName}" itemValue="#{u.userId}"/>
+				</p:selectOneMenu>
+				<p:selectOneMenu value="#{auditController.filterModule}">
+					<f:selectItem itemLabel="Tất cả module" itemValue="" noSelectionOption="true"/>
+					<f:selectItems value="#{auditController.moduleList}"/>
+				</p:selectOneMenu>
+				<p:selectOneMenu value="#{auditController.filterAction}">
+					<f:selectItem itemLabel="Tất cả hành động" itemValue="" noSelectionOption="true"/>
+					<f:selectItem itemLabel="#{msg['common.add']}" itemValue="INSERT"/>
+					<f:selectItem itemLabel="#{msg['common.edit']}" itemValue="UPDATE"/>
+					<f:selectItem itemLabel="#{msg['common.delete']}" itemValue="DELETE"/>
+				</p:selectOneMenu>
+				<div>
+					<p:datePicker value="#{auditController.fromTime}" showTime="true"
+							pattern="dd/MM/yyyy HH:mm" placeholder="Từ thời điểm"/>
+					<p:datePicker value="#{auditController.toTime}" showTime="true"
+							pattern="dd/MM/yyyy HH:mm" placeholder="Đến thời điểm"/>
+				</div>
+				<p:commandButton value="Tìm" icon="pi pi-search"
+						action="#{auditController.actionSearch}"
+						process="@form" update="auditTable detailPanel alerts"/>
+				<p:commandButton value="Xóa lọc"
+						action="#{auditController.actionClearFilter}"
+						process="@this" update="auditForm"/>
+			</div>
+			<p>Hiển thị tối đa 500 dòng mới nhất.</p>
+			<p:dataTable id="auditTable" var="item" value="#{auditController.logList}"
+					paginator="true" rows="20"
+					emptyMessage="Không có dòng nhật ký nào.">
+				<p:column headerText="Thời điểm">
+					<h:outputText value="#{item.createdAt}">
+						<f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm:ss"/>
+					</h:outputText>
+				</p:column>
+				<p:column headerText="Người thực hiện">
+					<h:outputText value="#{auditController.getUserName(item.userId)}"/>
+				</p:column>
+				<p:column headerText="Module">
+					<h:outputText value="#{item.moduleName}"/>
+				</p:column>
+				<p:column headerText="#{msg['common.action']}">
+					<h:outputText value="#{item.actionName eq 'INSERT' ? 'Thêm' : item.actionName eq 'UPDATE' ? 'Sửa' : 'Xóa'}"/>
+				</p:column>
+				<p:column headerText="Mã bản ghi">
+					<h:outputText value="#{item.recordId}"/>
+				</p:column>
+				<p:column>
+					<p:commandButton value="Xem"
+							action="#{auditController.preViewLog(item)}"
+							process="@this" update="detailPanel alerts"/>
+				</p:column>
+			</p:dataTable>
+			<h:panelGroup id="detailPanel" layout="block">
+				<ui:include src="/UI_AC_XemAudit.xhtml"/>
+			</h:panelGroup>
+		</h:form>
+	</ui:define>
+</ui:composition>

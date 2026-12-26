@@ -1,0 +1,55 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<h:panelGroup rendered="#{staffController.showEdit}" layout="block"
+			styleClass="home-card">
+		<h3>#{staffController.editing ? msg['staff.edit.title'] : msg['staff.create.title']}</h3>
+		<div>
+			<p:selectOneMenu value="#{staffController.updateStaff.roleName}">
+				<f:selectItem itemLabel="#{msg['staff.role.operator']}" itemValue="OPERATOR"/>
+				<f:selectItem itemLabel="#{msg['staff.role.guide']}" itemValue="GUIDE"/>
+				<f:selectItem itemLabel="#{msg['staff.role.accountant']}" itemValue="ACCOUNTANT"/>
+			</p:selectOneMenu>
+		</div>
+		<div>
+			<p:inputText value="#{staffController.updateStaff.fullName}"
+					required="true" placeholder="#{msg['staff.field.fullName']}"
+					requiredMessage="#{msg['staff.validation.fullName']}"/>
+		</div>
+		<div>
+			<p:inputText value="#{staffController.updateStaff.email}"
+					placeholder="#{msg['staff.field.emailOrPhone']}"/>
+			<p:inputText value="#{staffController.updateStaff.phone}"
+					placeholder="#{msg['staff.field.phone']}"/>
+		</div>
+		<div>
+			<p:datePicker value="#{staffController.updateStaff.birthDate}"
+					pattern="dd/MM/yyyy" placeholder="#{msg['staff.field.birthDate']}"/>
+			<p:selectOneMenu value="#{staffController.updateStaff.gender}">
+				<f:selectItem itemLabel="#{msg['staff.field.gender']}" itemValue="" noSelectionOption="true"/>
+				<f:selectItem itemLabel="#{msg['staff.gender.male']}" itemValue="Nam"/>
+				<f:selectItem itemLabel="#{msg['staff.gender.female']}" itemValue="Nữ"/>
+				<f:selectItem itemLabel="#{msg['staff.gender.other']}" itemValue="Khác"/>
+			</p:selectOneMenu>
+		</div>
+		<div>
+			<p:inputText value="#{staffController.updateStaff.address}"
+					placeholder="#{msg['staff.field.address']}"/>
+		</div>
+		<h:panelGroup layout="block" rendered="#{not staffController.editing}">
+			<p:password value="#{staffController.password}" feedback="false"
+					placeholder="#{msg['staff.field.password']}" autocomplete="new-password"/>
+			<p:password value="#{staffController.confirmPassword}"
+					feedback="false" placeholder="#{msg['staff.field.confirmPassword']}"
+					autocomplete="new-password"/>
+		</h:panelGroup>
+		<p:commandButton value="#{msg['common.save']}"
+				action="#{staffController.actionSaveStaff}"
+				process="@form" update="staffTable editPanel alerts"/>
+		<p:commandButton value="#{msg['common.cancel']}" action="#{staffController.actionCancel}"
+				process="@this" update="editPanel" immediate="true"/>
+	</h:panelGroup>
+</ui:composition>

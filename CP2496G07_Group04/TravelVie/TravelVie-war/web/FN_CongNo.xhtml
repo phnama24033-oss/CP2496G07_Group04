@@ -1,0 +1,222 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<f:metadata>
+		<f:viewAction action="#{debtController.loadDebts}"
+				onPostback="false"/>
+	</f:metadata>
+	<ui:define name="title">Công nợ đối tác</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/booking.css"/>
+	</ui:define>
+	<ui:define name="content">
+		<main class="booking-page">
+			<header class="booking-heading">
+				<div>
+					<p class="booking-eyebrow">KẾ TOÁN</p>
+					<h1>Công nợ đối tác</h1>
+				</div>
+				<div>
+					<p:commandButton value="Xuất bảng"
+							icon="pi pi-file-excel"
+							action="#{debtController.exportDebts}"
+							ajax="false"/>
+					<p:commandButton value="Thêm công nợ"
+							icon="pi pi-plus"
+							action="#{debtController.resetForm}"
+							process="@this" update="debtDialog"
+							oncomplete="PF('debtDialog').show()"/>
+				</div>
+			</header>
+			<h:form id="debtForm">
+				<p:growl id="growl" showDetail="true" life="5000">
+					<p:autoUpdate/>
+				</p:growl>
+				<p:messages id="messages" showDetail="true" closable="true"/>
+
+				<section class="booking-card history-filter-card">
+					<div class="post-check-filter-grid">
+						<div class="booking-field">
+							<h:outputLabel for="partnerFilter" value="Đối tác"/>
+							<p:selectOneMenu id="partnerFilter"
+									value="#{debtController.partnerFilter}">
+								<f:selectItem itemLabel="#{msg['common.all']}" itemValue="#{null}"/>
+								<f:selectItems value="#{debtController.partners}"
+										var="partner" itemLabel="#{partner.partnerName}"
+										itemValue="#{partner.partnerId}"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="typeFilter" value="#{msg['common.type']}"/>
+							<p:selectOneMenu id="typeFilter"
+									value="#{debtController.typeFilter}">
+								<f:selectItem itemLabel="#{msg['common.all']}" itemValue=""/>
+								<f:selectItem itemLabel="#{msg['common.insurance']}" itemValue="INSURANCE"/>
+								<f:selectItem itemLabel="Nhà hàng" itemValue="RESTAURANT"/>
+								<f:selectItem itemLabel="Sự kiện" itemValue="EVENT"/>
+								<f:selectItem itemLabel="Khác" itemValue="OTHER"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="statusFilter" value="#{msg['common.status']}"/>
+							<p:selectOneMenu id="statusFilter"
+									value="#{debtController.statusFilter}">
+								<f:selectItem itemLabel="#{msg['common.all']}" itemValue=""/>
+								<f:selectItem itemLabel="Đã thanh toán" itemValue="Đã thanh toán"/>
+								<f:selectItem itemLabel="Còn hạn" itemValue="Còn hạn"/>
+								<f:selectItem itemLabel="Sắp đến hạn" itemValue="Sắp đến hạn"/>
+								<f:selectItem itemLabel="Quá hạn" itemValue="Quá hạn"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="dueFrom" value="Hạn từ"/>
+							<p:datePicker id="dueFrom" value="#{debtController.dueFrom}"
+									pattern="dd/MM/yyyy" showIcon="true"/>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="dueTo" value="Hạn đến"/>
+							<p:datePicker id="dueTo" value="#{debtController.dueTo}"
+									pattern="dd/MM/yyyy" showIcon="true"/>
+						</div>
+						<p:commandButton value="#{msg['common.filter']}"
+								icon="pi pi-filter"
+								action="#{debtController.loadDebts}"
+								process="@form"
+								update="debtTable debtSummary growl"/>
+					</div>
+				</section>
+
+				<section id="debtSummary" class="booking-card">
+					<p:panelGrid columns="2" layout="grid">
+						<strong>Tổng còn nợ: #{debtController.formatMoney(debtController.totalRemaining)}</strong>
+						<strong>Tổng quá hạn: #{debtController.formatMoney(debtController.totalOverdue)}</strong>
+					</p:panelGrid>
+				</section>
+
+				<p:dataTable id="debtTable"
+						value="#{debtController.filteredRows}" var="row"
+						paginator="true" rows="20"
+						sortBy="#{row.debt.dueDate}"
+						sortOrder="ascending"
+						rowStyleClass="#{row.status eq 'Quá hạn' ? 'finance-overdue-row' : ''}"
+						emptyMessage="Không có công nợ.">
+					<p:column headerText="Đối tác" sortBy="#{row.partnerName}">
+						<strong>#{row.partnerName}</strong>
+					</p:column>
+					<p:column headerText="#{msg['common.type']}" sortBy="#{row.partnerType}">
+						#{row.partnerType}
+					</p:column>
+					<p:column headerText="Chuyến/Sự kiện">
+						<h:outputText rendered="#{row.departureName != '-'}"
+								value="#{row.departureName}"/>
+						<h:outputText rendered="#{row.departureName == '-'}"
+								value="#{row.eventName}"/>
+					</p:column>
+					<p:column headerText="#{msg['common.amount']}" sortBy="#{row.debt.amount}">
+						#{debtController.formatMoney(row.debt.amount)}
+					</p:column>
+					<p:column headerText="Đã trả" sortBy="#{row.paidAmount}">
+						#{debtController.formatMoney(row.paidAmount)}
+					</p:column>
+					<p:column headerText="#{msg['common.remaining']}" sortBy="#{row.remainingAmount}">
+						<strong>#{debtController.formatMoney(row.remainingAmount)}</strong>
+					</p:column>
+					<p:column headerText="Hạn" sortBy="#{row.debt.dueDate}">
+						#{debtController.formatDate(row.debt.dueDate)}
+					</p:column>
+					<p:column headerText="#{msg['common.status']}" sortBy="#{row.status}">
+						<span class="booking-badge">#{row.status}</span>
+					</p:column>
+					<p:column headerText="#{msg['common.action']}" style="width:15rem">
+						<p:commandButton value="#{msg['common.payment']}"
+								rendered="#{row.remainingAmount.signum() gt 0}"
+								action="#{debtController.openPayment(row.debt.debtId)}"
+								process="@this" update="paymentDialog"
+								oncomplete="PF('paymentDialog').show()"/>
+						<p:commandButton value="Lịch sử"
+								styleClass="secondary-button"
+								action="#{debtController.openHistory(row.debt.debtId)}"
+								process="@this" update="historyDialog"
+								oncomplete="PF('historyDialog').show()"/>
+					</p:column>
+				</p:dataTable>
+
+				<p:dialog id="debtDialog" widgetVar="debtDialog"
+						header="Thêm công nợ" modal="true" width="760">
+					<ui:include src="/UI_FN_CNCongNo.xhtml"/>
+					<p:commandButton value="Lưu công nợ"
+							action="#{debtController.saveDebt}"
+							process="debtDialog"
+							update="debtTable debtSummary growl messages"
+							oncomplete="if(!args.validationFailed) PF('debtDialog').hide()"/>
+				</p:dialog>
+
+				<p:dialog id="paymentDialog" widgetVar="paymentDialog"
+						header="Thanh toán công nợ" modal="true" width="620">
+					<p:panelGrid columns="2" layout="grid">
+						<div class="booking-field">
+							<h:outputLabel for="payAmount" value="Số tiền thanh toán"/>
+							<p:inputNumber id="payAmount"
+									value="#{debtController.payAmount}"
+									decimalPlaces="0" minValue="0"/>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="payReference" value="Mã chứng từ"/>
+							<p:inputText id="payReference"
+									value="#{debtController.payReference}"/>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="payMethod" value="#{msg['common.paymentMethod']}"/>
+							<p:selectOneMenu id="payMethod"
+									value="#{debtController.payMethod}">
+								<f:selectItem itemLabel="Chuyển khoản" itemValue="BANK_TRANSFER"/>
+								<f:selectItem itemLabel="#{msg['common.cash']}" itemValue="CASH"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="inputTax" value="Thuế suất đầu vào"/>
+							<p:inputNumber id="inputTax"
+									value="#{debtController.inputTaxRate}"
+									decimalPlaces="0" minValue="0" maxValue="100"/>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="paidAt" value="Thời điểm thanh toán"/>
+							<p:datePicker id="paidAt"
+									value="#{debtController.paidAt}"
+									pattern="dd/MM/yyyy HH:mm" showTime="true"
+									showIcon="true"/>
+						</div>
+					</p:panelGrid>
+					<p:commandButton value="Ghi nhận thanh toán"
+							action="#{debtController.payDebt}"
+							process="paymentDialog"
+							update="debtTable debtSummary growl messages"
+							oncomplete="if(!args.validationFailed) PF('paymentDialog').hide()"/>
+				</p:dialog>
+
+				<p:dialog id="historyDialog" widgetVar="historyDialog"
+						header="Lịch sử thanh toán công nợ" modal="true" width="760">
+					<p:dataTable value="#{debtController.history}"
+							var="payment" emptyMessage="Chưa có lịch sử trả nợ."
+							paginator="true" rows="20">
+						<p:column headerText="Mã chứng từ">
+							#{payment.referenceCode}
+						</p:column>
+						<p:column headerText="#{msg['common.amount']}">
+							#{debtController.formatMoney(payment.amount)}
+						</p:column>
+						<p:column headerText="#{msg['common.paymentMethod']}">
+							#{payment.payMethod}
+						</p:column>
+						<p:column headerText="Thời điểm">
+							#{debtController.formatDateTime(payment.entryAt)}
+						</p:column>
+					</p:dataTable>
+				</p:dialog>
+			</h:form>
+		</main>
+	</ui:define>
+</ui:composition>
