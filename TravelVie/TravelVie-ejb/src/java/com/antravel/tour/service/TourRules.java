@@ -28,22 +28,9 @@ final class TourRules {
 
 	static final String MODULE_NAME = "TOUR";
 	static final int MIN_DURATION_DAYS = 1;
-	static final int MAX_DURATION_DAYS = 30;
-	static final int MIN_NAME_LENGTH = 5;
-	static final int MAX_NAME_LENGTH = 150;
-	static final int MAX_DESCRIPTION_LENGTH = 4000;
-	static final int MAX_DAY_TITLE_LENGTH = 150;
-	static final int MAX_DAY_CONTENT_LENGTH = 2000;
-	static final int MAX_ACTIVITY_LENGTH = 255;
-	static final int MAX_POLICY_DAYS = 365;
-	static final int MAX_DEPARTURE_ADVANCE_DAYS = 730;
-	static final int MIN_CANCEL_REASON_LENGTH = 5;
-	static final int GUIDE_LOCK_HOURS = 24;
 	static final int MAX_REVIEW_NOTE_LENGTH = 255;
 	static final int REORDER_OFFSET = 100000;
 	static final BigDecimal MAX_REFUND_RATE = new BigDecimal("100");
-	static final BigDecimal MAX_PRICE = new BigDecimal("1000000000");
-	static final String PHONE_PATTERN = "^0\\d{9}$";
 	static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 	static final List<String> PLACE_TYPES = Collections.unmodifiableList(
 			Arrays.asList(IConstants.PLACE_ATTRACTION, IConstants.PLACE_HOTEL,
@@ -79,24 +66,8 @@ final class TourRules {
 	static final String ERROR_PENDING_ACTION =
 			"Đã có yêu cầu chờ duyệt.";
 	static final String ERROR_INCOMPLETE_ITINERARY =
-			"Tour chưa đủ lịch trình để gửi duyệt. Mỗi ngày của tour phải "
-			+ "có ít nhất một điểm dừng.";
-	static final String ERROR_SUBMIT_PRICE =
-			"Giá tour phải lớn hơn 0 trước khi gửi duyệt.";
-	static final String ERROR_SUBMIT_DESCRIPTION =
-			"Vui lòng nhập mô tả tour trước khi gửi duyệt.";
-	static final String ERROR_NAME_LENGTH =
-			"Tên tour phải từ 5 đến 150 ký tự.";
-	static final String ERROR_NAME_DUPLICATE =
-			"Bạn đã có một tour khác trùng tên này.";
-	static final String ERROR_TYPE_INVALID = "Loại tour không hợp lệ.";
-	static final String ERROR_DESCRIPTION_TOO_LONG =
-			"Mô tả tour không được vượt quá 4.000 ký tự.";
-	static final String ERROR_PRICE_TOO_HIGH =
-			"Giá tour không được vượt quá 1.000.000.000 ₫.";
-	static final String ERROR_POLICY_NOT_INCREASING =
-			"Chính sách hủy chưa hợp lý: khách hủy càng sớm thì tỷ lệ hoàn "
-			+ "không được thấp hơn mốc hủy muộn.";
+			"Tour chưa đủ lịch trình để gửi duyệt. Vui lòng thêm ít nhất "
+			+ "một ngày và một điểm dừng.";
 	static final String ERROR_TOUR_NOT_PAUSABLE =
 			"Chỉ được tạm dừng tour đã được duyệt.";
 	static final String ERROR_TOUR_ALREADY_DELETED = "Tour đã được xóa.";
@@ -108,7 +79,7 @@ final class TourRules {
 	static final String ERROR_CATEGORY_INVALID =
 			"Danh mục tour không tồn tại.";
 	static final String ERROR_DURATION_INVALID =
-			"Số ngày của tour phải từ 1 đến 30.";
+			"Số ngày của tour phải lớn hơn hoặc bằng 1.";
 	static final String ERROR_PRICE_INVALID =
 			"Giá tour phải lớn hơn hoặc bằng 0.";
 	static final String ERROR_DAY_INVALID =
@@ -126,7 +97,7 @@ final class TourRules {
 	static final String ERROR_PLACE_INVALID =
 			"Địa điểm không tồn tại hoặc đã bị ẩn.";
 	static final String ERROR_POLICY_DAYS_INVALID =
-			"Số ngày tối thiểu của chính sách hủy phải từ 0 đến 365.";
+			"Số ngày tối thiểu của chính sách hủy phải từ 0 trở lên.";
 	static final String ERROR_POLICY_DAYS_DUPLICATE =
 			"Số ngày tối thiểu của chính sách hủy không được trùng.";
 	static final String ERROR_REFUND_RATE_INVALID =

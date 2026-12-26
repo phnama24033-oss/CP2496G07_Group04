@@ -19,7 +19,6 @@ import com.antravel.account.service.AuditService;
 import com.antravel.catalog.service.VehicleService;
 import com.antravel.common.AbstractService;
 import com.antravel.common.BusinessException;
-import com.antravel.common.BusinessRules;
 import com.antravel.common.IConstants;
 import com.antravel.entity.Departure;
 import com.antravel.entity.DmVehicle;
@@ -27,11 +26,9 @@ import com.antravel.entity.Tour;
 import com.antravel.entity.UserAccount;
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
-import jakarta.persistence.LockModeType;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -77,14 +74,13 @@ public class DepartureServiceImpl extends AbstractService
 				"Bạn không có quyền tạo chuyến cho tour này.");
 		check(IConstants.TOUR_APPROVED.equals(tour.getStatus()),
 				"Chỉ tour đã được duyệt mới được tạo chuyến.");
-		check(tour.getPendingAction() == null,
-				"Tour đang có yêu cầu tạm dừng hoặc xóa chờ duyệt nên chưa "
-				+ "thể mở chuyến mới.");
 		check(departure.getStartAt() != null
 				&& departure.getEndAt() != null
 				&& departure.getEndAt().isAfter(departure.getStartAt()),
 				"Thời gian kết thúc phải sau thời gian khởi hành.");
-		validateSchedule(departure, tour);
+		check(departure.getStartAt().isAfter(
+				LocalDateTime.now(BUSINESS_ZONE)),
+				"Thời gian khởi hành phải ở tương lai.");
 		check(departure.getVehicleId() != null,
 				"Vui lòng chọn phương tiện.");
 		DmVehicle vehicle = vehicleService.find(departure.getVehicleId());
@@ -96,23 +92,15 @@ public class DepartureServiceImpl extends AbstractService
 		check(vehicle.getSeatCount() != null && vehicle.getSeatCount() > 0,
 				"Phương tiện chưa có số chỗ hợp lệ.");
 		check(departure.getAdultPrice() != null
-				&& departure.getAdultPrice().signum() > 0,
-				"Giá người lớn phải lớn hơn 0.");
-		check(departure.getAdultPrice().compareTo(TourRules.MAX_PRICE) <= 0,
-				"Giá người lớn không được vượt quá 1.000.000.000 ₫.");
+				&& departure.getAdultPrice().compareTo(BigDecimal.ZERO) >= 0,
+				"Giá người lớn phải lớn hơn hoặc bằng 0.");
 		check(departure.getChildRate() != null
 				&& departure.getChildRate().compareTo(BigDecimal.ZERO) >= 0
 				&& departure.getChildRate()
 						.compareTo(new BigDecimal("100")) <= 0,
 				"Tỷ lệ giá trẻ em phải từ 0 đến 100%.");
-		validatePickup(departure);
-		// Khóa xe để hai người không cùng xếp một xe vào cùng thời điểm
-		em.find(DmVehicle.class, vehicle.getVehicleId(),
-				LockModeType.PESSIMISTIC_WRITE);
 		check(!hasVehicleConflict(departure),
 				"Phương tiện đã được xếp cho một chuyến khác trong khoảng thời gian này.");
-		check(!hasDriverConflict(departure),
-				"Tài xế này đã được xếp cho một chuyến khác trong khoảng thời gian này.");
 
 		Departure saved = new Departure();
 		saved.setTourId(tour.getTourId());
@@ -122,9 +110,9 @@ public class DepartureServiceImpl extends AbstractService
 		saved.setAdultPrice(departure.getAdultPrice());
 		saved.setChildRate(departure.getChildRate());
 		saved.setSeatCount(vehicle.getSeatCount());
-		saved.setMeetingPoint(departure.getMeetingPoint());
-		saved.setDriverName(departure.getDriverName());
-		saved.setDriverPhone(departure.getDriverPhone());
+		saved.setMeetingPoint(normalize(departure.getMeetingPoint()));
+		saved.setDriverName(normalize(departure.getDriverName()));
+		saved.setDriverPhone(normalize(departure.getDriverPhone()));
 		saved.setStatus(IConstants.DEPARTURE_SCHEDULED);
 		em.persist(saved);
 		em.flush();
@@ -167,9 +155,6 @@ public class DepartureServiceImpl extends AbstractService
 		check(Objects.equals(tour.getCreatorId(), creator.getUserId()),
 				"Bạn không có quyền hủy chuyến này.");
 		check(!blank(reason), "Vui lòng nhập lý do hủy chuyến.");
-		check(reason.trim().length() >= TourRules.MIN_CANCEL_REASON_LENGTH,
-				"Lý do hủy chuyến phải có ít nhất 5 ký tự vì sẽ được gửi "
-				+ "cho khách.");
 		// Lấy người nhận trước, vì sau khi hủy các đơn không còn xác nhận
 		Set<Integer> audience = tripEventPublisher.findAudience(departureId);
 		departureStateWorker.cancelScheduledDeparture(departureId,
@@ -246,87 +231,10 @@ public class DepartureServiceImpl extends AbstractService
 				? null : em.find(UserAccount.class, creatorId);
 		check(creator != null
 				&& IConstants.USER_ACTIVE.equals(creator.getStatus())
-				&& (IConstants.ROLE_TOUR_CREATOR.equals(
-						creator.getRoleName())
-				|| IConstants.ROLE_OPERATOR.equals(
-						creator.getRoleName())),
+				&& IConstants.ROLE_OPERATOR.equals(
+						creator.getRoleName()),
 				"Bạn không có quyền thực hiện thao tác này.");
 		return creator;
-	}
-
-	/**
-	 * Lịch chuyến phải còn kịp nhận đặt chỗ và khớp số ngày của tour.
-	 * @param departure Chuyến cần tạo
-	 * @param tour Tour của chuyến
-	 */
-	private void validateSchedule(Departure departure, Tour tour) {
-		LocalDateTime now = LocalDateTime.now(BUSINESS_ZONE);
-		check(departure.getStartAt().isAfter(
-				now.plusHours(BusinessRules.BOOKING_CLOSE_HOURS)),
-				"Thời gian khởi hành phải cách hiện tại hơn "
-				+ BusinessRules.BOOKING_CLOSE_HOURS
-				+ " giờ, vì khách không thể đặt chỗ sát giờ đi.");
-		check(departure.getStartAt().isBefore(
-				now.plusDays(TourRules.MAX_DEPARTURE_ADVANCE_DAYS)),
-				"Chỉ được mở chuyến trong vòng 2 năm tới.");
-		long days = ChronoUnit.DAYS.between(
-				departure.getStartAt().toLocalDate(),
-				departure.getEndAt().toLocalDate()) + 1;
-		check(tour.getDurationDays() != null
-				&& days == tour.getDurationDays(),
-				"Tour kéo dài " + tour.getDurationDays()
-				+ " ngày nhưng lịch chuyến đang là " + days
-				+ " ngày. Vui lòng chọn lại thời gian kết thúc.");
-	}
-
-	/**
-	 * Chuẩn hóa và kiểm tra điểm tập trung, tài xế.
-	 * @param departure Chuyến cần tạo
-	 */
-	private void validatePickup(Departure departure) {
-		String meetingPoint = normalize(departure.getMeetingPoint());
-		String driverName = normalize(departure.getDriverName());
-		String driverPhone = normalize(departure.getDriverPhone());
-		if (driverPhone != null) {
-			driverPhone = driverPhone.replaceAll("[\\s.-]", "");
-		}
-		check(meetingPoint != null, "Vui lòng nhập điểm tập trung.");
-		check(meetingPoint.length() <= 255,
-				"Điểm tập trung không được vượt quá 255 ký tự.");
-		check((driverName == null) == (driverPhone == null),
-				"Vui lòng nhập đủ cả tên và số điện thoại tài xế, hoặc bỏ "
-				+ "trống cả hai.");
-		check(driverName == null || driverName.length() <= 100,
-				"Tên tài xế không được vượt quá 100 ký tự.");
-		check(driverPhone == null
-				|| driverPhone.matches(TourRules.PHONE_PATTERN),
-				"Số điện thoại tài xế phải gồm 10 chữ số và bắt đầu bằng 0.");
-		departure.setMeetingPoint(meetingPoint);
-		departure.setDriverName(driverName);
-		departure.setDriverPhone(driverPhone);
-	}
-
-	/**
-	 * Kiểm tra tài xế (nhận biết qua số điện thoại) có bị trùng chuyến.
-	 * @param departure Chuyến cần tạo
-	 * @return true nếu tài xế đã có chuyến chồng lịch
-	 */
-	private boolean hasDriverConflict(Departure departure) {
-		if (departure.getDriverPhone() == null) {
-			return false;
-		}
-		return em.createQuery("SELECT COUNT(d) FROM Departure d "
-				+ "WHERE d.driverPhone = :driverPhone "
-				+ "AND d.status IN :statuses "
-				+ "AND d.startAt < :endAt AND d.endAt > :startAt",
-				Long.class)
-				.setParameter("driverPhone", departure.getDriverPhone())
-				.setParameter("statuses", List.of(
-						IConstants.DEPARTURE_SCHEDULED,
-						IConstants.DEPARTURE_RUNNING))
-				.setParameter("startAt", departure.getStartAt())
-				.setParameter("endAt", departure.getEndAt())
-				.getSingleResult() > 0;
 	}
 
 	/**

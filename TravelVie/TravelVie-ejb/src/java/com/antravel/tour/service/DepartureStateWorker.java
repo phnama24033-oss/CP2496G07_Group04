@@ -56,8 +56,7 @@ public class DepartureStateWorker extends AbstractService {
 				? null : em.find(UserAccount.class, creatorId);
 		check(actor != null
 				&& IConstants.USER_ACTIVE.equals(actor.getStatus())
-				&& (IConstants.ROLE_TOUR_CREATOR.equals(actor.getRoleName())
-				|| IConstants.ROLE_OPERATOR.equals(actor.getRoleName())),
+				&& IConstants.ROLE_OPERATOR.equals(actor.getRoleName()),
 				"Bạn không có quyền thực hiện thao tác này.");
 		Departure departure = departureId == null ? null
 				: em.find(Departure.class, departureId,

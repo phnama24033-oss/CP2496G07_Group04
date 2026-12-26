@@ -10,12 +10,12 @@
     </f:metadata>
     <ui:define name="title">Tạo chuyến khởi hành</ui:define>
     <ui:define name="head">
-        <h:outputStylesheet name="css/tour-manage.css"/>
+        <h:outputStylesheet name="css/tour.css"/>
     </ui:define>
     <ui:define name="content">
         <main class="tour-page">
             <h:form id="departureEditForm">
-                <p:growl id="growl" showDetail="false" life="5000"/>
+                <p:growl id="growl" showDetail="true" life="5000"/>
 
                 <header class="tour-hero">
                     <div>
@@ -65,7 +65,7 @@
                                                    itemLabel="#{tour.tourName}"
                                                    itemValue="#{tour.tourId}"/>
                                     <p:ajax listener="#{departureController.onTourChange}"
-                                            update="adultPrice endAt durationHint"/>
+                                            update="adultPrice"/>
                                 </p:selectOneMenu>
                             </div>
                             <div class="tour-field">
@@ -89,9 +89,7 @@
                         <div class="tour-results-heading">
                             <div>
                                 <h2>Thời gian</h2>
-                                <h:panelGroup id="durationHint" layout="block">
-                                    <p>Tour kéo dài #{departureController.selectedDurationDays} ngày. Khởi hành phải cách hiện tại hơn 24 giờ; hệ thống tự kiểm tra trùng lịch xe và tài xế.</p>
-                                </h:panelGroup>
+                                <p>Hệ thống sẽ kiểm tra xe có bị trùng lịch không.</p>
                             </div>
                         </div>
                         <div class="tour-form-grid">
@@ -103,12 +101,7 @@
                                               showTime="true"
                                               showIcon="true"
                                               required="true"
-                                              requiredMessage="Vui lòng chọn thời gian khởi hành."
-                                              converterMessage="Thời gian khởi hành phải theo dạng dd/MM/yyyy HH:mm.">
-                                    <p:ajax event="dateSelect"
-                                            listener="#{departureController.suggestEndAt}"
-                                            update="endAt"/>
-                                </p:datePicker>
+                                              requiredMessage="Vui lòng chọn thời gian khởi hành."/>
                             </div>
                             <div class="tour-field">
                                 <p:outputLabel for="endAt" value="Thời gian kết thúc"/>
@@ -118,10 +111,7 @@
                                               showTime="true"
                                               showIcon="true"
                                               required="true"
-                                              requiredMessage="Vui lòng chọn thời gian kết thúc."
-                                              converterMessage="Thời gian kết thúc phải theo dạng dd/MM/yyyy HH:mm.">
-                                    <p:ajax event="dateSelect"/>
-                                </p:datePicker>
+                                              requiredMessage="Vui lòng chọn thời gian kết thúc."/>
                             </div>
                         </div>
                     </section>
@@ -134,11 +124,10 @@
                         </div>
                         <div class="tour-form-grid">
                             <div class="tour-field">
-                                <p:outputLabel for="adultPrice" value="Giá người lớn (₫)"/>
+                                <p:outputLabel for="adultPrice" value="Giá người lớn"/>
                                 <p:inputNumber id="adultPrice"
                                                value="#{departureController.current.adultPrice}"
                                                minValue="0"
-                                               maxValue="1000000000"
                                                decimalPlaces="0"
                                                required="true"
                                                requiredMessage="Vui lòng nhập giá người lớn."/>
@@ -159,7 +148,7 @@
                         <div class="tour-results-heading">
                             <div>
                                 <h2>Đón khách</h2>
-                                <p>Có thể bỏ trống tài xế; nếu nhập thì cần đủ cả tên và số điện thoại.</p>
+                                <p>Thông tin này giúp khách và hướng dẫn viên tìm được xe.</p>
                             </div>
                         </div>
                         <div class="tour-form-grid is-three">
@@ -167,9 +156,7 @@
                                 <p:outputLabel for="meetingPoint" value="Điểm tập trung"/>
                                 <p:inputText id="meetingPoint"
                                              value="#{departureController.current.meetingPoint}"
-                                             maxlength="255"
-                                             required="true"
-                                             requiredMessage="Vui lòng nhập điểm tập trung."/>
+                                             maxlength="255"/>
                             </div>
                             <div class="tour-field">
                                 <p:outputLabel for="driverName" value="Tên tài xế"/>
@@ -181,9 +168,7 @@
                                 <p:outputLabel for="driverPhone" value="Số điện thoại tài xế"/>
                                 <p:inputText id="driverPhone"
                                              value="#{departureController.current.driverPhone}"
-                                             type="tel"
-                                             placeholder="0901234567"
-                                             maxlength="15"/>
+                                             maxlength="30"/>
                             </div>
                         </div>
 

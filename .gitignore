@@ -1,1 +1,16 @@
-/TravelVie/TravelVie-ejb/dist/
+# NetBeans private settings
+/TravelVie/**/nbproject/private/
+
+# Build and deployment output
+/TravelVie/build/
+/TravelVie/dist/
+/TravelVie/**/build/
+/TravelVie/**/dist/
+
+# Compiled files and logs
+*.class
+*.log
+
+# Backup files
+*.zip
+*.rar

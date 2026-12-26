@@ -25,6 +25,7 @@
 				<ui:param name="text" value="#{msg['home.admin.staffText']}"/>
 				<ui:param name="outcome" value="/AC_DSStaff"/>
 			</ui:include>
+			<ui:fragment rendered="false">
 			<ui:include src="/UI_HM_Card.xhtml">
 				<ui:param name="icon" value="pi-key"/>
 				<ui:param name="tone" value="orange"/>
@@ -32,6 +33,7 @@
 				<ui:param name="text" value="#{msg['home.admin.resetText']}"/>
 				<ui:param name="outcome" value="/AC_DSResetRequest"/>
 			</ui:include>
+			</ui:fragment>
 			<ui:include src="/UI_HM_Card.xhtml">
 				<ui:param name="icon" value="pi-history"/>
 				<ui:param name="tone" value="purple"/>

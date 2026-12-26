@@ -23,9 +23,7 @@ import com.antravel.entity.TripAssignment;
 import com.antravel.entity.UserAccount;
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
-import jakarta.persistence.LockModeType;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -61,27 +59,17 @@ public class RosterServiceImpl extends AbstractService
 				&& departure.getEndAt() != null
 				&& departure.getEndAt().isAfter(departure.getStartAt()),
 				"Thời gian chuyến không hợp lệ để kiểm tra lịch nhân sự.");
-		check(departure.getEndAt().isAfter(
-				LocalDateTime.now(TourRules.BUSINESS_ZONE)),
-				"Chuyến đã quá thời gian kết thúc nên không thể phân công.");
 		check(IConstants.DUTY_GUIDE.equals(duty)
 				|| IConstants.DUTY_STAFF.equals(duty),
 				"Nhiệm vụ phân công không hợp lệ.");
 
 		UserAccount staff = requireAssignableUser(userId, duty);
-		// Khóa nhân sự để hai người không cùng xếp trùng lịch một lúc
-		em.find(UserAccount.class, staff.getUserId(),
-				LockModeType.PESSIMISTIC_WRITE);
 		TripAssignment existing = findAssignment(departureId, userId);
 		check(existing == null, "Nhân sự đã được phân công cho chuyến này.");
 
 		List<String> warnings = new ArrayList<String>();
 		long conflictCount = countScheduleConflicts(staff.getUserId(),
 				departure);
-		check(conflictCount == 0 || !IConstants.DUTY_GUIDE.equals(duty),
-				"Hướng dẫn viên " + staff.getFullName()
-				+ " đã dẫn chuyến khác trùng thời gian. Vui lòng chọn "
-				+ "người khác.");
 		if (conflictCount > 0) {
 			warnings.add("Cảnh báo: nhân sự đã có " + conflictCount
 					+ " chuyến bị trùng lịch.");
@@ -115,14 +103,6 @@ public class RosterServiceImpl extends AbstractService
 				"Chỉ có thể bỏ phân công khi chuyến đang lên lịch.");
 		TripAssignment assignment = findAssignment(departureId, userId);
 		check(assignment != null, "Không tìm thấy phân công cần xóa.");
-		check(!IConstants.DUTY_GUIDE.equals(assignment.getDuty())
-				|| departure.getStartAt().isAfter(
-						LocalDateTime.now(TourRules.BUSINESS_ZONE)
-						.plusHours(TourRules.GUIDE_LOCK_HOURS))
-				|| countGuides(departureId) > 1,
-				"Chuyến sắp khởi hành trong " + TourRules.GUIDE_LOCK_HOURS
-				+ " giờ tới và chỉ còn một hướng dẫn viên. Hãy phân công "
-				+ "người thay thế trước khi bỏ người này.");
 		String oldJson = assignmentJson(assignment);
 		em.remove(assignment);
 		em.flush();
@@ -164,8 +144,7 @@ public class RosterServiceImpl extends AbstractService
 				"Không tìm thấy tài khoản.");
 		check(IConstants.USER_ACTIVE.equals(user.getStatus())
 				&& (IConstants.ROLE_GUIDE.equals(user.getRoleName())
-				|| IConstants.ROLE_OPERATOR.equals(user.getRoleName())
-				|| IConstants.ROLE_TOUR_CREATOR.equals(user.getRoleName())),
+				|| IConstants.ROLE_OPERATOR.equals(user.getRoleName())),
 				"Tài khoản không có quyền xem lịch phân công.");
 		return findSchedule(userId);
 	}
@@ -193,9 +172,7 @@ public class RosterServiceImpl extends AbstractService
 				? null : em.find(UserAccount.class, creatorId);
 		check(creator != null
 				&& IConstants.USER_ACTIVE.equals(creator.getStatus())
-				&& (IConstants.ROLE_TOUR_CREATOR.equals(
-						creator.getRoleName())
-				|| IConstants.ROLE_OPERATOR.equals(creator.getRoleName())),
+				&& IConstants.ROLE_OPERATOR.equals(creator.getRoleName()),
 				"Bạn không có quyền thực hiện thao tác này.");
 		return creator;
 	}
@@ -229,8 +206,7 @@ public class RosterServiceImpl extends AbstractService
 		boolean roleMatches = staff != null
 				&& (IConstants.DUTY_GUIDE.equals(duty)
 				? IConstants.ROLE_GUIDE.equals(staff.getRoleName())
-				: IConstants.ROLE_OPERATOR.equals(staff.getRoleName())
-				|| IConstants.ROLE_TOUR_CREATOR.equals(staff.getRoleName()));
+				: IConstants.ROLE_OPERATOR.equals(staff.getRoleName()));
 		check(staff != null && IConstants.USER_ACTIVE.equals(staff.getStatus())
 				&& roleMatches,
 				"Nhân sự không tồn tại, đã ngừng hoạt động hoặc sai vai trò.");
@@ -253,20 +229,6 @@ public class RosterServiceImpl extends AbstractService
 				.setParameter("userId", userId)
 				.setMaxResults(1).getResultList();
 		return assignments.isEmpty() ? null : assignments.get(0);
-	}
-
-	/**
-	 * Đếm hướng dẫn viên đã phân công cho chuyến.
-	 * @param departureId Mã chuyến
-	 * @return Số hướng dẫn viên
-	 */
-	private long countGuides(Integer departureId) {
-		return em.createQuery("SELECT COUNT(a) FROM TripAssignment a "
-				+ "WHERE a.departureId = :departureId AND a.duty = :duty",
-				Long.class)
-				.setParameter("departureId", departureId)
-				.setParameter("duty", IConstants.DUTY_GUIDE)
-				.getSingleResult();
 	}
 
 	/**

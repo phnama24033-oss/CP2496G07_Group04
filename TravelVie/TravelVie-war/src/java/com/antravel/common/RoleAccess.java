@@ -34,13 +34,12 @@ public final class RoleAccess {
 
 	private static final String ADMIN = IConstants.ROLE_ADMIN;
 	private static final String OPERATOR = IConstants.ROLE_OPERATOR;
-	private static final String CREATOR = IConstants.ROLE_TOUR_CREATOR;
 	private static final String GUIDE = IConstants.ROLE_GUIDE;
 	private static final String ACCOUNTANT = IConstants.ROLE_ACCOUNTANT;
 	private static final String CUSTOMER = IConstants.ROLE_CUSTOMER;
 
 	private static final Set<String> ALL_ROLES = Set.of(ADMIN, OPERATOR,
-			CREATOR, GUIDE, ACCOUNTANT, CUSTOMER);
+			GUIDE, ACCOUNTANT, CUSTOMER);
 
 	// Khóa là tiền tố đường dẫn, luật có tiền tố dài nhất được áp dụng
 	private static final Map<String, Set<String>> RULES =
@@ -49,7 +48,7 @@ public final class RoleAccess {
 	static {
 		// Trang chủ theo vai trò ---------------------------------
 		rule("/HM_Admin", ADMIN);
-		rule("/HM_Operator", OPERATOR, CREATOR);
+		rule("/HM_Operator", OPERATOR);
 		rule("/HM_Guide", GUIDE);
 		rule("/HM_Accountant", ACCOUNTANT);
 		rule("/HM_Customer", CUSTOMER);
@@ -74,8 +73,8 @@ public final class RoleAccess {
 		rule("/UI_DM_CNPartner", ADMIN);
 		rule("/DM_DSRestaurant", ADMIN);
 		rule("/UI_DM_CNRestaurant", ADMIN);
-		rule("/DM_", ADMIN, OPERATOR, CREATOR);
-		rule("/UI_DM_", ADMIN, OPERATOR, CREATOR);
+		rule("/DM_", ADMIN, OPERATOR);
+		rule("/UI_DM_", ADMIN, OPERATOR);
 
 		// Đặt tour và xử lý đơn -----------------------------------
 		rule("/BK_DatTour", CUSTOMER);
@@ -112,16 +111,16 @@ public final class RoleAccess {
 		rule("/FN_BaoCaoDoanhThu", ADMIN, ACCOUNTANT);
 
 		// Báo cáo quản trị và hướng dẫn viên ----------------------
-		rule("/RP_DoanhThuTourCuaToi", OPERATOR, CREATOR);
+		rule("/RP_DoanhThuTourCuaToi", OPERATOR);
 		rule("/RP_", ADMIN);
 		rule("/TR_HoaHongCuaToi", GUIDE);
 		rule("/TR_LichSuDanTour", GUIDE);
-		rule("/TR_DSTour", ADMIN, OPERATOR, CREATOR);
-		rule("/UI_TR_CNTour", OPERATOR, CREATOR);
-		rule("/TR_DSChuyen", ADMIN, OPERATOR, CREATOR);
-		rule("/UI_TR_CNChuyen", OPERATOR, CREATOR);
-		rule("/TR_PhanCongNhanSu", ADMIN, OPERATOR, CREATOR);
-		rule("/TR_ChuyenDangChay", ADMIN, OPERATOR, CREATOR);
+		rule("/TR_DSTour", ADMIN, OPERATOR);
+		rule("/UI_TR_CNTour", OPERATOR);
+		rule("/TR_DSChuyen", ADMIN, OPERATOR);
+		rule("/UI_TR_CNChuyen", OPERATOR);
+		rule("/TR_PhanCongNhanSu", ADMIN, OPERATOR);
+		rule("/TR_ChuyenDangChay", ADMIN, OPERATOR);
 		rule("/TR_TimTour", CUSTOMER);
 		rule("/TR_ChiTietTour", CUSTOMER);
 		rule("/TR_LichCaNhan", GUIDE);
@@ -143,8 +142,7 @@ public final class RoleAccess {
 		// Quản lý sự kiện --------------------------------------------
 		rule("/EV_", ADMIN, OPERATOR, GUIDE, ACCOUNTANT);
 		rule("/EV_NgayDienRa", ADMIN, OPERATOR, GUIDE);
-		rule("/EV_CongViecCuaToi", ADMIN, OPERATOR, GUIDE, ACCOUNTANT,
-				CREATOR);
+		rule("/EV_CongViecCuaToi", ADMIN, OPERATOR, GUIDE, ACCOUNTANT);
 		rule("/EV_LichNhanSu", ADMIN, OPERATOR);
 		rule("/UI_EV_", ADMIN, OPERATOR, GUIDE, ACCOUNTANT);
 		rule("/EV_DSCost", ADMIN, OPERATOR, ACCOUNTANT);
@@ -200,7 +198,7 @@ public final class RoleAccess {
 		if (ADMIN.equals(roleName)) {
 			return "HM_Admin";
 		}
-		if (OPERATOR.equals(roleName) || CREATOR.equals(roleName)) {
+		if (OPERATOR.equals(roleName)) {
 			return "HM_Operator";
 		}
 		if (GUIDE.equals(roleName)) {
@@ -227,9 +225,6 @@ public final class RoleAccess {
 		if (OPERATOR.equals(roleName)) {
 			return "Điều hành";
 		}
-		if (CREATOR.equals(roleName)) {
-			return "Người tạo tour";
-		}
 		if (GUIDE.equals(roleName)) {
 			return "Hướng dẫn viên";
 		}
@@ -242,9 +237,9 @@ public final class RoleAccess {
 		return "";
 	}
 
-	/** @return true nếu là nhân viên (điều hành, tạo tour, HDV, kế toán) */
+	/** @return true nếu là nhân viên (điều hành, HDV, kế toán) */
 	public static boolean isStaff(String roleName) {
-		return OPERATOR.equals(roleName) || CREATOR.equals(roleName)
+		return OPERATOR.equals(roleName)
 				|| GUIDE.equals(roleName) || ACCOUNTANT.equals(roleName);
 	}
 }

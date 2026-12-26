@@ -263,8 +263,7 @@ public class ReportController extends BaseController
 	}
 
 	public void loadCreatorRevenue() {
-	 if (!IConstants.ROLE_TOUR_CREATOR.equals(getCurrentRole())
-			&& !IConstants.ROLE_OPERATOR.equals(getCurrentRole())) {
+	 if (!IConstants.ROLE_OPERATOR.equals(getCurrentRole())) {
 		addError("Bạn không có quyền xem báo cáo này.");		return;	 }
 	 if (!validateFilter()) return;
 	 try {
@@ -273,8 +272,7 @@ public class ReportController extends BaseController
 	}
 
 	public List<Tour> getMyTourOptions() {
-	 if (!IConstants.ROLE_TOUR_CREATOR.equals(getCurrentRole())
-			&& !IConstants.ROLE_OPERATOR.equals(getCurrentRole())) {
+	 if (!IConstants.ROLE_OPERATOR.equals(getCurrentRole())) {
 		return java.util.List.of();	 }
 	 return lookupService.findToursByCreator(getCurrentUserId());	}
 

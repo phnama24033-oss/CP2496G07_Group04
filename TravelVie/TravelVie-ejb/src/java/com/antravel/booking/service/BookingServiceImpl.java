@@ -1237,14 +1237,10 @@ public class BookingServiceImpl extends AbstractService
 
 		UserAccount actor = actorId == null ? null
 				: em.find(UserAccount.class, actorId);
-		Tour tour = em.find(Tour.class, departure.getTourId());
 		boolean authorized = actor != null
 				&& IConstants.USER_ACTIVE.equals(actor.getStatus())
 				&& (IConstants.ROLE_ADMIN.equals(actor.getRoleName())
-				|| IConstants.ROLE_OPERATOR.equals(actor.getRoleName())
-				|| (IConstants.ROLE_TOUR_CREATOR.equals(actor.getRoleName())
-						&& tour != null
-						&& Objects.equals(tour.getCreatorId(), actorId)));
+				|| IConstants.ROLE_OPERATOR.equals(actor.getRoleName()));
 		check(authorized,
 				"Bạn không có quyền hủy đơn của chuyến này.");
 
@@ -1508,8 +1504,6 @@ public class BookingServiceImpl extends AbstractService
 		check(creator != null
 				&& IConstants.USER_ACTIVE.equals(creator.getStatus())
 				&& (IConstants.ROLE_OPERATOR.equals(creator.getRoleName())
-				|| IConstants.ROLE_TOUR_CREATOR.equals(
-						creator.getRoleName())
 				|| IConstants.ROLE_ADMIN.equals(creator.getRoleName())),
 				"Bạn không có quyền xem thông tin chuyến này.");
 		Departure departure = requireDeparture(departureId);
@@ -1716,14 +1710,8 @@ public class BookingServiceImpl extends AbstractService
 
 	@Override
 	public List<Integer> findCustomerIds(Integer departureId) {
-		check(departureId != null, "Vui lòng chọn chuyến.");
-		return em.createQuery("SELECT DISTINCT b.customerId FROM Booking b "
-				+ "WHERE b.departureId = :departureId "
-				+ "AND b.status = :status AND b.customerId IS NOT NULL",
-				Integer.class)
-				.setParameter("departureId", departureId)
-				.setParameter("status", IConstants.BOOKING_CONFIRMED)
-				.getResultList();
+		// Implementation go here
+		throw notImplemented();
 	}
 
 	@Override

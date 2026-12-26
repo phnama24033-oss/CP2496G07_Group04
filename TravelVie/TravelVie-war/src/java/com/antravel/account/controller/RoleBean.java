@@ -97,9 +97,6 @@ public class RoleBean extends BaseController implements Serializable {
 		if (IConstants.ROLE_OPERATOR.equals(role)) {
 			return "role.operator";
 		}
-		if (IConstants.ROLE_TOUR_CREATOR.equals(role)) {
-			return "role.creator";
-		}
 		if (IConstants.ROLE_GUIDE.equals(role)) {
 			return "role.guide";
 		}

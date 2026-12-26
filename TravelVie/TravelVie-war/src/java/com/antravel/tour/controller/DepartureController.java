@@ -28,8 +28,6 @@ import jakarta.faces.context.FacesContext;
 import jakarta.faces.view.ViewScoped;
 import jakarta.inject.Named;
 import java.io.Serializable;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -45,8 +43,6 @@ public class DepartureController extends BaseController
 		implements Serializable {
 
 	private static final long serialVersionUID = 1L;
-
-	private static final LocalTime DEFAULT_END_TIME = LocalTime.of(18, 0);
 
 	// Private variables ---------------------------------------------
 
@@ -116,53 +112,15 @@ public class DepartureController extends BaseController
 	}
 
 	/**
-	 * Cập nhật giá người lớn và ngày kết thúc theo tour đang chọn.
+	 * Cập nhật giá người lớn theo tour đang chọn.
 	 */
 	public void onTourChange() {
-		Tour tour = findSelectedTour();
-		if (tour != null) {
-			current.setAdultPrice(tour.getBasePrice());
-			suggestEndAt();
-		}
-	}
-
-	/**
-	 * Gợi ý thời gian kết thúc theo ngày đi và số ngày của tour, giữ lại giờ
-	 * người dùng đã chọn.
-	 */
-	public void suggestEndAt() {
-		Tour tour = findSelectedTour();
-		if (tour == null || tour.getDurationDays() == null
-				|| current.getStartAt() == null) {
-			return;
-		}
-		LocalTime time = current.getEndAt() == null ? DEFAULT_END_TIME
-				: current.getEndAt().toLocalTime();
-		LocalDateTime endAt = current.getStartAt().toLocalDate()
-				.plusDays(tour.getDurationDays() - 1L).atTime(time);
-		current.setEndAt(endAt.isAfter(current.getStartAt()) ? endAt : null);
-	}
-
-	/**
-	 * Tìm tour đang chọn trong danh sách tour được phép mở chuyến.
-	 * @return Tour đang chọn hoặc null
-	 */
-	private Tour findSelectedTour() {
 		for (Tour tour : availableTours) {
 			if (Objects.equals(tour.getTourId(), current.getTourId())) {
-				return tour;
+				current.setAdultPrice(tour.getBasePrice());
+				return;
 			}
 		}
-		return null;
-	}
-
-	/**
-	 * @return Số ngày của tour đang chọn, 0 nếu chưa chọn
-	 */
-	public int getSelectedDurationDays() {
-		Tour tour = findSelectedTour();
-		return tour == null || tour.getDurationDays() == null
-				? 0 : tour.getDurationDays();
 	}
 
 	/**
@@ -202,15 +160,9 @@ public class DepartureController extends BaseController
 			addError("Không tìm thấy chuyến cần hủy.");
 			return;
 		}
-		Integer departureId = selectedDeparture.getDepartureId();
-		boolean completed = runAction(() -> departureService.cancelDeparture(
-				departureId, getCurrentUserId(), cancelReason),
-				"Đã hủy chuyến và xử lý thông báo cho khách.");
-		if (!completed && IConstants.DEPARTURE_SCHEDULED.equals(
-				departureService.findDeparture(departureId).getStatus())) {
-			// Chưa hủy được, giữ hộp thoại để người dùng sửa lý do
-			return;
-		}
+		runAction(() -> departureService.cancelDeparture(
+				selectedDeparture.getDepartureId(), getCurrentUserId(),
+				cancelReason), "Đã hủy chuyến và xử lý thông báo cho khách.");
 		cancelDialogVisible = false;
 		selectedDeparture = null;
 		cancelReason = null;
@@ -261,8 +213,7 @@ public class DepartureController extends BaseController
 			return;
 		}
 		for (Tour tour : tourService.findToursOf(getCurrentUserId())) {
-			if (IConstants.TOUR_APPROVED.equals(tour.getStatus())
-					&& tour.getPendingAction() == null) {
+			if (IConstants.TOUR_APPROVED.equals(tour.getStatus())) {
 				availableTours.add(tour);
 			}
 		}

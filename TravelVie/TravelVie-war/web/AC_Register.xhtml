@@ -29,13 +29,16 @@
 			</div>
 
 			<div class="field">
-				<h:outputLabel for="phone" value="#{msg['auth.phone']}"/>
+				<h:outputLabel for="account"
+						value="#{msg['auth.emailOrPhone']}"/>
 				<div class="input-wrap">
-					<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A15 15 0 013 6a2 2 0 012-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
-					<p:inputText id="phone" value="#{accountController.phone}"
-							placeholder="#{msg['auth.phone.placeholder']}" required="true"
-							autocomplete="tel"
-							requiredMessage="#{msg['auth.required.phone']}"/>
+					<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+					<p:inputText id="account"
+							value="#{accountController.account}"
+							placeholder="#{msg['auth.account.placeholder']}"
+									required="true"
+							autocomplete="username"
+							requiredMessage="#{msg['auth.required.account']}"/>
 				</div>
 			</div>
 

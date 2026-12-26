@@ -48,7 +48,7 @@ public class EventTaskServiceImpl extends AbstractEventService
 			IConstants.EVENT_APPROVED, IConstants.EVENT_PREPARING);
 	private static final List<String> ASSIGNEE_ROLE_LIST = List.of(
 			IConstants.ROLE_OPERATOR, IConstants.ROLE_GUIDE,
-			IConstants.ROLE_ACCOUNTANT, IConstants.ROLE_TOUR_CREATOR);
+			IConstants.ROLE_ACCOUNTANT);
 	private static final List<String> MY_TASK_EVENT_STATUS_LIST = List.of(
 			IConstants.EVENT_APPROVED, IConstants.EVENT_PREPARING,
 			IConstants.EVENT_RUNNING, IConstants.EVENT_COMPLETED);

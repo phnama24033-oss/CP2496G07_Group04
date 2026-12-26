@@ -10,12 +10,12 @@
 	</f:metadata>
 	<ui:define name="title">Phân công nhân sự</ui:define>
 	<ui:define name="head">
-		<h:outputStylesheet name="css/tour-manage.css"/>
+		<h:outputStylesheet name="css/tour.css"/>
 	</ui:define>
 	<ui:define name="content">
 		<main class="tour-page">
 			<h:form id="rosterForm">
-				<p:growl id="growl" showDetail="false" life="5000">
+				<p:growl id="growl" showDetail="true" life="5000">
 					<p:autoUpdate/>
 				</p:growl>
 				<header class="tour-hero">
@@ -40,10 +40,10 @@
 										itemLabel="#{option.tourName} - #{rosterController.departureTimeLabel(option.departure)}"/>
 								<p:ajax process="@this"
 										listener="#{rosterController.onDepartureChange}"
-										update="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR') ? 'assignmentPanel staff growl' : 'assignmentPanel growl'}"/>
+										update="assignmentPanel growl"/>
 							</p:selectOneMenu>
 						</div>
-						<ui:fragment rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR')}">
+						<ui:fragment rendered="#{roleBean.hasRole('OPERATOR')}">
 						<div class="tour-field">
 							<h:outputLabel for="duty" value="Nhiệm vụ"/>
 							<p:selectOneMenu id="duty"
@@ -74,16 +74,16 @@
 							<p:commandButton value="Phân công"
 									icon="pi pi-user-plus"
 									process="@form"
-									update="assignmentPanel staff growl"
+									update="assignmentPanel growl"
 									action="#{rosterController.actionAssign}"
 									disabled="#{empty rosterController.departureOptions}"
 									styleClass="tour-primary-button"/>
 						</div>
 						</ui:fragment>
 					</div>
-					<ui:fragment rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR')}">
+					<ui:fragment rendered="#{roleBean.hasRole('OPERATOR')}">
 					<p class="tour-hint">
-						Hướng dẫn viên trùng lịch với chuyến khác sẽ không được phân công. Nhân viên hỗ trợ trùng lịch vẫn được lưu kèm cảnh báo.
+						Nếu lịch nhân sự bị trùng, hệ thống vẫn lưu phân công và hiển thị cảnh báo để bạn cân nhắc.
 					</p>
 					</ui:fragment>
 				</section>
@@ -108,13 +108,13 @@
 								<span class="tour-type-badge">#{rosterController.dutyLabel(row.assignment.duty)}</span>
 							</p:column>
 							<p:column headerText="Thao tác" styleClass="is-actions"
-									rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR')}"
+									rendered="#{roleBean.hasRole('OPERATOR')}"
 									style="width: 190px; text-align:right;">
 								<div class="tour-row-actions">
 									<p:commandButton value="Bỏ phân công"
 											icon="pi pi-user-minus"
 											process="@this"
-											update=":rosterForm:assignmentPanel :rosterForm:staff :rosterForm:growl"
+											update=":rosterForm:assignmentPanel :rosterForm:growl"
 											action="#{rosterController.actionRemove(row)}"
 											styleClass="ui-button-danger">
 										<p:confirm header="Xác nhận"

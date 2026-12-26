@@ -84,9 +84,8 @@ public class RecoveryController extends BaseController
 			addInfo("Nếu email đã đăng ký, mã OTP gồm 6 chữ số đã được gửi. "
 					+ "Mã có hiệu lực trong 5 phút.");
 		} else {
-			addInfo("Yêu cầu đã được gửi tới quản trị viên. Sau khi xác minh "
-					+ "danh tính, quản trị viên sẽ cấp mã OTP cho bạn qua "
-					+ "điện thoại. Hãy nhập mã vào ô bên dưới.");
+			addInfo("Nếu số điện thoại đã đăng ký, mã OTP gồm 6 chữ số đã "
+					+ "được gửi bằng SMS. Mã có hiệu lực trong 5 phút.");
 		}
 		keepMessages();
 		return OTP_PAGE;

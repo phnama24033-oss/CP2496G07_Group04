@@ -11,6 +11,16 @@
 //  Edit date	:
 //  Content		:
 //  ChangedSign	:
+//--------------------------- EDIT ---------------------------//
+//  Editor		:	Project Team
+//  Edit date	:	24/12/2026
+//  Content		:	Mở đường dẫn chat cho khách vãng lai
+//  ChangedSign	:	@guestchat
+//--------------------------- EDIT ---------------------------//
+//  Editor		:	Project Team
+//  Edit date	:	25/12/2026
+//  Content		:	Đăng ký bằng email/SĐT, xác thực email OTP
+//  ChangedSign	:	@regotp
 package com.antravel.account.servlet;
 
 import com.antravel.common.RoleAccess;
@@ -38,8 +48,12 @@ public class AuthFilter implements Filter {
 	private static final String LOGIN_PATH = "/AC_Login.xhtml";
 	private static final Set<String> PUBLIC_PATH_SET = Set.of(
 			"/", "/index.xhtml", "/AC_Login.xhtml", "/AC_Register.xhtml",
+			// @regotp
+			"/AC_VerifyEmail.xhtml",
 			"/AC_ForgotPassword.xhtml", "/AC_ResetOtp.xhtml",
-			"/AC_ResetPassword.xhtml", "/auth/google", "/payment/callback");
+			"/AC_ResetPassword.xhtml", "/auth/google", "/payment/callback",
+			// @guestchat: servlet và WebSocket tự kiểm tra quyền
+			"/guest-chat", "/ws/chat");
 	private static final String RESOURCE_PATH = "/jakarta.faces.resource/";
 
 

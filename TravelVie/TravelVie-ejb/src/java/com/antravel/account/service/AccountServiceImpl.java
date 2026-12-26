@@ -11,6 +11,16 @@
 //  Edit date	:
 //  Content		:
 //  ChangedSign	:
+//--------------------------- EDIT ---------------------------//
+//  Editor		:	Project Team
+//  Edit date	:	24/12/2026
+//  Content		:	Ẩn tài khoản khách vãng lai
+//  ChangedSign	:	@guestchat
+//--------------------------- EDIT ---------------------------//
+//  Editor		:	Project Team
+//  Edit date	:	25/12/2026
+//  Content		:	Đăng ký bằng email/SĐT, xác thực email OTP
+//  ChangedSign	:	@regotp
 package com.antravel.account.service;
 
 import com.antravel.account.util.PasswordUtil;
@@ -50,6 +60,10 @@ public class AccountServiceImpl extends AbstractService
 	// Dùng thay cho tokenHash để đánh dấu yêu cầu chờ Admin cấp mã
 	private static final String ADMIN_REQUEST_MARK = "ADMIN_REQUEST";
 	private static final int RESEND_SECONDS = 60;
+	// Đếm cả mã OTP lẫn phiếu đặt lại, tương đương khoảng 5 lần khôi phục
+	private static final int SMS_DAILY_LIMIT = 10;
+	// @regotp: số mã đăng ký tối đa mỗi SĐT trong 24 giờ
+	private static final int VERIFY_SMS_LIMIT = 5;
 	private static final String MODULE_NAME = "ACCOUNT";
 	private static final SecureRandom RANDOM = new SecureRandom();
 	private static final int MIN_PASSWORD_LENGTH = 8;
@@ -130,6 +144,13 @@ public class AccountServiceImpl extends AbstractService
 		check(user.getGoogleId() == null
 				|| googleId.equals(user.getGoogleId()),
 				"Email này đã liên kết với một tài khoản Google khác.");
+		// @regotp: Google đã xác minh email nên kích hoạt,
+		// bỏ mật khẩu chưa được xác thực
+		if (isPendingCustomer(user)) {
+			user.setPasswordHash(PasswordUtil.hashPassword(
+					java.util.UUID.randomUUID() + "Aa1"));
+			user.setStatus(IConstants.USER_ACTIVE);
+		}
 		checkLoginAllowed(user);
 		if (user.getGoogleId() == null) {
 			user.setGoogleId(googleId);
@@ -140,25 +161,160 @@ public class AccountServiceImpl extends AbstractService
 	}
 
 	@Override
-	public UserAccount registerCustomer(String phone, String fullName,
+	public UserAccount registerCustomer(String account, String fullName,
 			String password) {
-		String normalPhone = normalizePhone(phone);
+		String key = normalizeAccount(account);
+		boolean byEmail = key != null && key.contains("@");
 		UserAccount user = new UserAccount();
+		UserAccount oldUser = null;
 
-		check(normalPhone != null && normalPhone.matches(PHONE_PATTERN),
-				"Số điện thoại phải gồm 10 số và bắt đầu bằng 0.");
+		check(key != null, "Hãy nhập email hoặc số điện thoại.");
+		if (byEmail) {
+			check(key.length() <= 100 && key.matches(EMAIL_PATTERN),
+					"Email không hợp lệ.");
+		} else {
+			check(key.matches(PHONE_PATTERN),
+					"Số điện thoại phải gồm 10 số "
+					+ "và bắt đầu bằng 0.");
+		}
 		check(fullName != null && !fullName.trim().isEmpty()
 				&& fullName.trim().length() <= 100,
 				"Họ tên không được để trống và tối đa 100 ký tự.");
 		checkPassword(password);
-		check(!exists("phone", normalPhone),
-				"Số điện thoại đã được đăng ký.");
+		oldUser = findByAccount(key);
+		if (oldUser != null) {
+			// @regotp: chưa xác thực thì được đăng ký lại
+			check(isPendingCustomer(oldUser), byEmail
+					? "Email đã được đăng ký."
+					: "Số điện thoại đã được đăng ký.");
+			oldUser.setFullName(fullName.trim());
+			oldUser.setPasswordHash(PasswordUtil.hashPassword(password));
+			sendVerifyOtp(oldUser);
+			return oldUser;
+		}
 		user.setRoleName(IConstants.ROLE_CUSTOMER);
 		user.setFullName(fullName.trim());
-		user.setPhone(normalPhone);
+		if (byEmail) {
+			user.setEmail(key);
+		} else {
+			user.setPhone(key);
+		}
 		user.setPasswordHash(PasswordUtil.hashPassword(password));
+		user.setStatus(IConstants.USER_PENDING);
 		saveNew(user);
+		sendVerifyOtp(user);
 		return user;
+	}
+
+	/** @regotp: Kích hoạt tài khoản mới bằng OTP. */
+	@Override
+	public void verifyRegistration(String account, String password,
+			String code) {
+		String message = "Thông tin xác thực không đúng "
+				+ "hoặc mã đã hết hạn.";
+		String key = normalizeAccount(account);
+		String input = code == null ? "" : code.trim();
+		UserAccount user = key == null ? null : findByAccount(key);
+		AuthToken token = null;
+		LocalDateTime lockedUntil = null;
+
+		check(user != null && isPendingCustomer(user), message);
+		lockedUntil = user.getLockedUntil();
+		if (lockedUntil != null && lockedUntil.isAfter(LocalDateTime.now())) {
+			throw new BusinessException("Bạn nhập sai quá nhiều lần. "
+					+ "Thử lại sau "
+					+ lockedUntil.format(TIME_FORMAT) + ".");
+		}
+		token = latestToken(user.getUserId(), verifyPurpose(user));
+		check(token != null
+				&& token.getExpiresAt().isAfter(LocalDateTime.now()), message);
+		// Kiểm cả mật khẩu: nếu bị người khác đăng ký đè
+		// thì chủ email không kích hoạt nhầm mật khẩu của họ
+		if (password == null
+				|| !PasswordUtil.matches(password, user.getPasswordHash())
+				|| !sameHash(token.getTokenHash(),
+						hash(otpKey(user.getUserId(), input)))) {
+			int attemptLeft =
+					loginAttemptBean.recordFailure(user.getUserId());
+
+			throw new BusinessException(attemptLeft > 0
+					? "Mật khẩu hoặc mã không đúng. Còn "
+					+ attemptLeft + " lần thử."
+					: "Bạn nhập sai quá nhiều lần, tạm khóa "
+					+ IConstants.LOCK_MINUTES + " phút.");
+		}
+		token.setUsedAt(LocalDateTime.now());
+		user.setStatus(IConstants.USER_ACTIVE);
+		user.setFailedCount(0);
+		user.setLockedUntil(null);
+	}
+
+	/** @regotp: Gửi lại mã xác thực đăng ký. */
+	@Override
+	public void resendVerifyCode(String account) {
+		String key = normalizeAccount(account);
+		UserAccount user = key == null ? null : findByAccount(key);
+
+		if (user != null && isPendingCustomer(user)) {
+			sendVerifyOtp(user);
+		}
+	}
+
+	/**
+	 * Kiểm tra tài khoản khách đang chờ xác thực
+	 * @author Project Team
+	 * @param user Tài khoản cần kiểm tra
+	 * @return true nếu là khách hàng ở trạng thái PENDING
+	 */
+	private boolean isPendingCustomer(UserAccount user) {
+		return IConstants.ROLE_CUSTOMER.equals(user.getRoleName())
+				&& IConstants.USER_PENDING.equals(user.getStatus());
+	}
+
+	/**
+	 * Loại token xác thực theo kênh đăng ký của tài khoản
+	 * @author Project Team
+	 * @param user Tài khoản đang chờ xác thực
+	 * @return VERIFY_EMAIL hoặc VERIFY_PHONE
+	 */
+	private String verifyPurpose(UserAccount user) {
+		return user.getEmail() != null ? IConstants.TOKEN_VERIFY_EMAIL
+				: IConstants.TOKEN_VERIFY_PHONE;
+	}
+
+	/**
+	 * Gửi OTP qua email hoặc SMS. Gửi lại chỉ được sau 1 phút,
+	 * SMS tốn phí nên còn giới hạn số mã trong 24 giờ
+	 * @author Project Team
+	 * @param user Người nhận
+	 */
+	private void sendVerifyOtp(UserAccount user) {
+		String purpose = verifyPurpose(user);
+		AuthToken lastToken = latestToken(user.getUserId(), purpose);
+		String code = String.format("%06d", RANDOM.nextInt(1000000));
+
+		if (lastToken != null && lastToken.getExpiresAt().isAfter(
+				LocalDateTime.now().plusMinutes(OTP_MINUTES)
+						.minusSeconds(RESEND_SECONDS))) {
+			return;
+		}
+		if (user.getEmail() == null && em.createQuery(
+				"SELECT COUNT(t) FROM AuthToken t WHERE t.userId = :userId "
+				+ "AND t.purpose = :purpose AND t.expiresAt > :since",
+				Long.class)
+				.setParameter("userId", user.getUserId())
+				.setParameter("purpose", purpose)
+				.setParameter("since", LocalDateTime.now().minusHours(24))
+				.getSingleResult() >= VERIFY_SMS_LIMIT) {
+			return;
+		}
+		issueToken(user.getUserId(), purpose,
+				hash(otpKey(user.getUserId(), code)), OTP_MINUTES);
+		if (user.getEmail() != null) {
+			codeSender.sendVerifyCode(user, code, OTP_MINUTES);
+		} else {
+			codeSender.sendSms(user, code, OTP_MINUTES);
+		}
 	}
 
 	@Override
@@ -194,10 +350,10 @@ public class AccountServiceImpl extends AbstractService
 			if (byEmail) {
 				sendEmailOtp(user);
 			} else {
-				createAdminRequest(user);
+				sendSmsOtp(user);
 			}
 		}
-		return byEmail ? RESET_VIA_EMAIL : RESET_VIA_ADMIN;
+		return byEmail ? RESET_VIA_EMAIL : RESET_VIA_SMS;
 	}
 
 	/** Sai quá số lần quy định thì khóa tạm giống đăng nhập. */
@@ -464,7 +620,11 @@ public class AccountServiceImpl extends AbstractService
 		if (roleName != null) {
 			query.setParameter("role", roleName);
 		}
-		return query.getResultList();
+		// @guestchat: ẩn tài khoản chung khỏi danh sách người dùng
+		return query.getResultList().stream()
+				.filter(u -> !IConstants.GUEST_EMAIL.equals(u.getEmail())
+						&& !IConstants.BOT_EMAIL.equals(u.getEmail()))
+				.collect(java.util.stream.Collectors.toList());
 	}
 
 	private void checkLoginAllowed(UserAccount user) {
@@ -501,7 +661,6 @@ public class AccountServiceImpl extends AbstractService
 
 	private boolean isStaffRole(String roleName) {
 		return IConstants.ROLE_OPERATOR.equals(roleName)
-				|| IConstants.ROLE_TOUR_CREATOR.equals(roleName)
 				|| IConstants.ROLE_GUIDE.equals(roleName)
 				|| IConstants.ROLE_ACCOUNTANT.equals(roleName);
 	}
@@ -552,6 +711,32 @@ public class AccountServiceImpl extends AbstractService
 				.getResultList();
 
 		return tokenList.isEmpty() ? null : tokenList.get(0);
+	}
+
+	/**
+	 * Gửi OTP qua SMS. SMS tốn phí nên ngoài khoảng chờ gửi lại còn giới hạn
+	 * số mã của mỗi tài khoản trong khoảng 24 giờ (im lặng bỏ qua).
+	 */
+	private void sendSmsOtp(UserAccount user) {
+		AuthToken last = latestOtp(user.getUserId());
+		String code = String.format("%06d", RANDOM.nextInt(1000000));
+		Long recent = em.createQuery("SELECT COUNT(t) FROM AuthToken t "
+				+ "WHERE t.userId = :userId AND t.purpose = :purpose "
+				+ "AND t.expiresAt > :since", Long.class)
+				.setParameter("userId", user.getUserId())
+				.setParameter("purpose", IConstants.TOKEN_RESET_PASSWORD)
+				.setParameter("since", LocalDateTime.now().minusHours(24))
+				.getSingleResult();
+
+		if (user.getPhone() == null || recent >= SMS_DAILY_LIMIT
+				|| (last != null && last.getExpiresAt().isAfter(
+				LocalDateTime.now().plusMinutes(OTP_MINUTES)
+						.minusSeconds(RESEND_SECONDS)))) {
+			return;
+		}
+		issueToken(user.getUserId(), IConstants.TOKEN_RESET_PASSWORD,
+				hash(otpKey(user.getUserId(), code)), OTP_MINUTES);
+		codeSender.sendSms(user, code, OTP_MINUTES);
 	}
 
 	/** Gửi OTP qua email; gửi lại chỉ được sau 1 phút (im lặng bỏ qua). */

@@ -10,12 +10,12 @@
     </f:metadata>
     <ui:define name="title">#{roleBean.hasRole('ADMIN') ? 'Danh sách tour' : 'Tour của tôi'}</ui:define>
     <ui:define name="head">
-        <h:outputStylesheet name="css/tour-manage.css"/>
+        <h:outputStylesheet name="css/tour.css"/>
     </ui:define>
     <ui:define name="content">
         <main class="tour-page">
             <h:form id="tourForm">
-                <p:growl id="growl" showDetail="false" life="4000"/>
+                <p:growl id="growl" showDetail="true" life="4000"/>
 
                 <header class="tour-hero">
                     <div>
@@ -33,7 +33,7 @@
                                 icon="pi pi-plus"
                                 ajax="false"
                                 action="#{tourController.openNew}"
-                                rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR')}"/>
+                                rendered="#{roleBean.hasRole('OPERATOR')}"/>
                     </div>
                 </header>
 
@@ -100,13 +100,13 @@
                                              icon="pi pi-pencil"
                                              ajax="false"
                                              action="#{tourController.openEdit(item)}"
-                                             rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR') and tourController.canEdit(item)}"/>
+                                             rendered="#{roleBean.hasRole('OPERATOR') and tourController.canEdit(item)}"/>
                             <p:commandButton value="Gửi duyệt"
                                              icon="pi pi-send"
                                              process="@this"
                                              update=":tourForm:tourTable :tourForm:growl"
                                              action="#{tourController.actionSubmit(item)}"
-                                             rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR') and empty item.pendingAction and (item.status eq 'DRAFT' or item.status eq 'REJECTED')}">
+                                             rendered="#{roleBean.hasRole('OPERATOR') and empty item.pendingAction and (item.status eq 'DRAFT' or item.status eq 'REJECTED')}">
                                 <p:confirm header="Xác nhận"
                                            message="Gửi tour này để quản trị viên duyệt?"
                                            icon="pi pi-question-circle"/>
@@ -116,7 +116,7 @@
                                              process="@this"
                                              update=":tourForm:tourTable :tourForm:growl"
                                              action="#{tourController.actionResume(item)}"
-                                             rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR') and empty item.pendingAction and item.status eq 'PAUSED'}"
+                                             rendered="#{roleBean.hasRole('OPERATOR') and empty item.pendingAction and item.status eq 'PAUSED'}"
                                              styleClass="ui-button-success">
                                 <p:confirm header="Xác nhận"
                                            message="Mở bán lại tour này?"
@@ -149,7 +149,7 @@
                                              process="@this"
                                              update=":tourForm:tourTable :tourForm:growl"
                                              action="#{tourController.actionRequestChange(item, 'PAUSE')}"
-                                             rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR') and empty item.pendingAction and item.status eq 'APPROVED'}">
+                                             rendered="#{roleBean.hasRole('OPERATOR') and empty item.pendingAction and item.status eq 'APPROVED'}">
                                 <p:confirm header="Xác nhận"
                                            message="Bạn muốn yêu cầu tạm dừng tour này?"
                                            icon="pi pi-question-circle"/>
@@ -159,7 +159,7 @@
                                              process="@this"
                                              update=":tourForm:tourTable :tourForm:growl"
                                              action="#{tourController.actionRequestChange(item, 'DELETE')}"
-                                             rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR') and empty item.pendingAction}"
+                                             rendered="#{roleBean.hasRole('OPERATOR') and empty item.pendingAction}"
                                              styleClass="ui-button-danger">
                                 <p:confirm header="Xác nhận xóa"
                                            message="Tour sẽ bị xóa mềm. Bạn có chắc chắn muốn tiếp tục?"
@@ -211,7 +211,7 @@
 
                 <p:confirmDialog global="true" showEffect="fade" hideEffect="fade"
                                  responsive="true" width="380"
-                                 rendered="#{roleBean.hasRole('ADMIN,OPERATOR,TOUR_CREATOR')}">
+                                 rendered="#{roleBean.hasRole('ADMIN,OPERATOR')}">
                     <p:commandButton value="Hủy" type="button"
                                      styleClass="ui-confirmdialog-no ui-button-flat"/>
                     <p:commandButton value="Đồng ý" type="button"

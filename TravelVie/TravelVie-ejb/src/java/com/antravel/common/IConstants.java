@@ -11,6 +11,16 @@
 //  Edit date	:
 //  Content		:
 //  ChangedSign	:
+//--------------------------- EDIT ---------------------------//
+//  Editor		:	Project Team
+//  Edit date	:	24/12/2026
+//  Content		:	Hằng số cho chat khách vãng lai
+//  ChangedSign	:	@guestchat
+//--------------------------- EDIT ---------------------------//
+//  Editor		:	Project Team
+//  Edit date	:	25/12/2026
+//  Content		:	Đăng ký bằng email/SĐT, xác thực email OTP
+//  ChangedSign	:	@regotp
 package com.antravel.common;
 
 /**
@@ -44,7 +54,6 @@ public interface IConstants {
 	// UserAccount.roleName
 	public static final String ROLE_ADMIN = "ADMIN";
 	public static final String ROLE_OPERATOR = "OPERATOR";
-	public static final String ROLE_TOUR_CREATOR = "TOUR_CREATOR";
 	public static final String ROLE_GUIDE = "GUIDE";
 	public static final String ROLE_ACCOUNTANT = "ACCOUNTANT";
 	public static final String ROLE_CUSTOMER = "CUSTOMER";
@@ -57,6 +66,8 @@ public interface IConstants {
 	// AuthToken.purpose
 	public static final String TOKEN_RESET_PASSWORD = "RESET_PASSWORD";
 	public static final String TOKEN_VERIFY_PHONE = "VERIFY_PHONE";
+	// @regotp
+	public static final String TOKEN_VERIFY_EMAIL = "VERIFY_EMAIL";
 
 	// AuditLog.actionName
 	public static final String ACTION_INSERT = "INSERT";
@@ -133,6 +144,13 @@ public interface IConstants {
 	public static final String MESSAGE_IMAGE = "IMAGE";
 	public static final String MESSAGE_LOCATION = "LOCATION";
 	// SupportRequest.requestType
+	// @guestchat: tài khoản chung cho khách chưa đăng nhập
+	public static final String GUEST_EMAIL = "guest@antravel.invalid";
+	// Tài khoản gửi tin trả lời tự động
+	public static final String BOT_EMAIL = "bot@antravel.invalid";
+	public static final String BOT_PREFIX = "Trả lời tự động: ";
+	public static final String GUEST_PREFIX = "Khách vãng lai: ";
+
 	public static final String REQUEST_TYPE_CHAT = "CHAT";
 	public static final String REQUEST_TYPE_SOS = "SOS";
 

@@ -127,7 +127,7 @@
                             </h:link>
                             <h:link outcome="/AC_DSResetRequest"
                                     styleClass="account-link"
-                                    rendered="#{roleBean.canAccess('/AC_DSResetRequest.xhtml')}">
+                                    rendered="false">
                                 <i class="pi pi-key"></i>
                                 <span>#{msg['nav.resetRequests']}</span>
                             </h:link>
@@ -169,12 +169,6 @@
     </div>
     </h:panelGroup>
 
-    <ui:fragment rendered="#{roleBean.hasRole('CUSTOMER,OPERATOR,ADMIN,GUIDE')}">
-        <div id="chatWidget" data-user="#{sessionScope.userId}"
-             data-role="#{sessionScope.roleName}"
-             data-context="#{request.contextPath}"></div>
-        <h:outputStylesheet name="css/chat.css"/>
-        <h:outputScript name="js/chat.js" target="body"/>
-    </ui:fragment>
+    <ui:include src="/WEB-INF/templates/UI_ChatWidget.xhtml"/>
 </h:body>
 </html>

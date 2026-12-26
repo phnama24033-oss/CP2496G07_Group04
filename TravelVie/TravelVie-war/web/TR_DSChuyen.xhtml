@@ -10,16 +10,16 @@
     </f:metadata>
     <ui:define name="title">#{roleBean.hasRole('ADMIN') ? 'Chuyến khởi hành' : 'Chuyến khởi hành của tôi'}</ui:define>
     <ui:define name="head">
-        <h:outputStylesheet name="css/tour-manage.css"/>
+        <h:outputStylesheet name="css/tour.css"/>
     </ui:define>
     <ui:define name="content">
         <main class="tour-page">
             <h:form id="departureForm">
-                <p:growl id="growl" showDetail="false" life="5000"/>
+                <p:growl id="growl" showDetail="true" life="5000"/>
 
                 <h:panelGroup layout="block"
                               styleClass="tour-prerequisite-notice"
-                              rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR') and empty departureController.availableTours}">
+                              rendered="#{roleBean.hasRole('OPERATOR') and empty departureController.availableTours}">
                     <div>
                         <strong>Chưa có tour được duyệt để mở chuyến</strong>
                         <p>Hãy gửi tour để quản trị viên duyệt. Sau khi tour được duyệt, bạn có thể tạo lịch khởi hành.</p>
@@ -37,7 +37,7 @@
                         <p class="tour-subtitle">Theo dõi lịch chạy, số chỗ và trạng thái từng chuyến.</p>
                     </div>
                     <h:panelGroup layout="block" styleClass="tour-hero-actions"
-                            rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR')}">
+                            rendered="#{roleBean.hasRole('OPERATOR')}">
                         <p:commandButton value="Tạo chuyến"
                                 icon="pi pi-plus"
                                 process="@this"
@@ -100,7 +100,7 @@
                                              update=":departureForm:cancelDialog :departureForm:growl"
                                              action="#{departureController.prepareCancel(row)}"
                                              oncomplete="if (#{departureController.cancelDialogVisible}) PF('departureCancelDialog').show()"
-                                             rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR') and row.departure.status eq 'SCHEDULED'}"
+                                             rendered="#{roleBean.hasRole('OPERATOR') and row.departure.status eq 'SCHEDULED'}"
                                              styleClass="ui-button-danger"/>
                         </div>
                     </p:column>
@@ -124,9 +124,7 @@
                         <p:inputTextarea id="cancelReason"
                                          value="#{departureController.cancelReason}"
                                          rows="4"
-                                         autoResize="false"
                                          maxlength="255"
-                                         placeholder="Ví dụ: Thời tiết xấu, không đảm bảo an toàn"
                                          required="true"
                                          requiredMessage="Vui lòng nhập lý do hủy chuyến."
                                          style="width: 100%;"/>

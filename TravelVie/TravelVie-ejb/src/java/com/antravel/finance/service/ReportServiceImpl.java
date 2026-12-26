@@ -1442,8 +1442,7 @@ public class ReportServiceImpl extends AbstractService
 				: em.find(UserAccount.class, creatorUserId);
 		check(user != null
 				&& IConstants.USER_ACTIVE.equals(user.getStatus())
-				&& (IConstants.ROLE_TOUR_CREATOR.equals(user.getRoleName())
-				|| IConstants.ROLE_OPERATOR.equals(user.getRoleName())),
+				&& IConstants.ROLE_OPERATOR.equals(user.getRoleName()),
 				"Bạn không có quyền xem báo cáo này.");
 	}
 }

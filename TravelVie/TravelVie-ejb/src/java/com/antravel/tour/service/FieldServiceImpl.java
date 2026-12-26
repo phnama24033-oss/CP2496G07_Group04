@@ -412,8 +412,7 @@ public class FieldServiceImpl extends AbstractService
 		if (IConstants.ROLE_ADMIN.equals(actor.getRoleName())) {
 			return departure;
 		}
-		check(IConstants.ROLE_OPERATOR.equals(actor.getRoleName())
-				|| IConstants.ROLE_TOUR_CREATOR.equals(actor.getRoleName()),
+		check(IConstants.ROLE_OPERATOR.equals(actor.getRoleName()),
 				"Bạn không có quyền xem dữ liệu chuyến.");
 		Tour tour = require(Tour.class, departure.getTourId(),
 				"Không tìm thấy tour của chuyến.");
@@ -432,9 +431,7 @@ public class FieldServiceImpl extends AbstractService
 				? null : em.find(UserAccount.class, creatorId);
 		check(creator != null
 				&& IConstants.USER_ACTIVE.equals(creator.getStatus())
-				&& (IConstants.ROLE_OPERATOR.equals(creator.getRoleName())
-				|| IConstants.ROLE_TOUR_CREATOR.equals(
-						creator.getRoleName())),
+				&& IConstants.ROLE_OPERATOR.equals(creator.getRoleName()),
 				"Bạn không có quyền xem dashboard chuyến.");
 		return creator;
 	}

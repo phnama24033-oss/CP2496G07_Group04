@@ -14,7 +14,7 @@
 		<p:menuitem value="#{msg['nav.systemAudit']}" outcome="/AC_DSAudit"
 				rendered="#{roleBean.canAccess('/AC_DSAudit.xhtml')}"/>
 		<p:menuitem value="#{msg['nav.resetRequests']}" outcome="/AC_DSResetRequest"
-				rendered="#{roleBean.canAccess('/AC_DSResetRequest.xhtml')}"/>
+				rendered="false"/>
 		<p:menuitem value="#{msg['nav.staffAccounts']}" outcome="/AC_DSStaff"
 				rendered="#{roleBean.canAccess('/AC_DSStaff.xhtml')}"/>
 		<p:menuitem value="#{msg['nav.changePassword']}" outcome="/AC_CNPassword"
