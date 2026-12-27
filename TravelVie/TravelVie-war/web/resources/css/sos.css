@@ -1,0 +1,8 @@
+.sos-box { max-width: 560px; padding: 16px; margin: 12px 0; border: 1px solid #dde5e8; border-radius: 12px; background: #fff; }
+.sos-box .ui-selectonemenu, .sos-box textarea { width: 100%; margin-bottom: 10px; }
+.sos-empty { padding: 16px; border-radius: 12px; background: #f3f7f8; color: #667a82; }
+.sos-send.ui-button { margin-top: 10px; background: #d92d20; border-color: #d92d20; color: #fff; font-weight: 700; }
+.sos-tag { padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; background: #eee; }
+.sos-tag.NEW { background: #fde7e5; color: #b42318; }
+.sos-tag.ACCEPTED { background: #fff3d6; color: #8a5a00; }
+.sos-tag.RESOLVED { background: #def5e5; color: #17663a; }

@@ -1,0 +1,286 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="http://primefaces.org/ui">
+    <f:metadata>
+        <f:viewParam name="status" value="#{tourController.filterStatus}"/>
+        <f:viewParam name="tourId" value="#{tourController.filterTourId}"/>
+        <f:viewAction action="#{tourController.initializeList}"
+                      onPostback="false"/>
+    </f:metadata>
+    <ui:define name="title">#{roleBean.hasRole('ADMIN') ? 'Danh sách tour' : 'Tour của tôi'}</ui:define>
+    <ui:define name="head">
+        <h:outputStylesheet name="css/tour-manage.css"/>
+        <h:outputStylesheet name="css/tour-stat.css"/>
+    </ui:define>
+    <ui:define name="content">
+        <main class="tour-page">
+            <h:form id="tourForm">
+                <p:growl id="growl" showDetail="false" life="4000"/>
+
+                <header class="tour-hero">
+                    <div>
+                        <h1>
+                            <h:outputText value="#{roleBean.hasRole('ADMIN') ? 'Danh sách tour' : 'Tour của tôi'}"/>
+                        </h1>
+                        <p class="tour-subtitle">
+                            #{roleBean.hasRole('ADMIN')
+                                ? 'Duyệt tour mới, xử lý yêu cầu tạm dừng, xóa và đình chỉ tour vi phạm.'
+                                : 'Soạn tour, gửi duyệt và theo dõi trạng thái mở bán.'}
+                        </p>
+                    </div>
+                    <div class="tour-hero-actions">
+                        <p:commandButton value="Thêm tour"
+                                icon="pi pi-plus"
+                                ajax="false"
+                                action="#{tourController.openNew}"
+                                rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR')}"/>
+                    </div>
+                </header>
+
+                <h:panelGroup layout="block" styleClass="stat-filter-strip"
+                        rendered="#{tourController.filtered}">
+                    <span><i class="pi pi-filter" aria-hidden="true"/>#{tourController.filterLabel}</span>
+                    <h:link outcome="/TR_DSTour" value="#{msg['stat.clearFilter']}"/>
+                </h:panelGroup>
+
+                <p:dataTable id="tourTable"
+                             var="item"
+                             value="#{tourController.tourList}"
+                             paginator="#{tourController.tourList.size() gt 10}"
+                             paginatorPosition="bottom"
+                             rows="10"
+                             reflow="true">
+                    <f:facet name="emptyMessage">
+                        <ui:fragment rendered="#{tourController.filtered}">
+                            <ui:include src="/WEB-INF/templates/UI_TR_TrangThaiRong.xhtml">
+                                <ui:param name="icon" value="pi-filter"/>
+                                <ui:param name="title" value="#{msg['tour.empty.filtered']}"/>
+                                <ui:param name="text" value="#{msg['tour.empty.filtered.text']}"/>
+                                <ui:param name="actionLabel" value="#{msg['stat.clearFilter']}"/>
+                                <ui:param name="actionIcon" value="pi-refresh"/>
+                                <ui:param name="actionOutcome" value="/TR_DSTour"/>
+                            </ui:include>
+                        </ui:fragment>
+                        <ui:fragment rendered="#{not tourController.filtered and roleBean.hasRole('ADMIN')}">
+                            <ui:include src="/WEB-INF/templates/UI_TR_TrangThaiRong.xhtml">
+                                <ui:param name="icon" value="pi-map"/>
+                                <ui:param name="title" value="#{msg['tour.empty.toursAdmin']}"/>
+                                <ui:param name="text" value="#{msg['tour.empty.toursAdmin.text']}"/>
+                            </ui:include>
+                        </ui:fragment>
+                        <ui:fragment rendered="#{not tourController.filtered and not roleBean.hasRole('ADMIN')}">
+                            <ui:include src="/WEB-INF/templates/UI_TR_TrangThaiRong.xhtml">
+                                <ui:param name="icon" value="pi-map"/>
+                                <ui:param name="title" value="#{msg['tour.empty.tours']}"/>
+                                <ui:param name="text" value="#{msg['tour.empty.tours.text']}"/>
+                                <ui:param name="actionLabel" value="#{msg['tour.empty.tours.action']}"/>
+                                <ui:param name="actionIcon" value="pi-plus"/>
+                                <ui:param name="actionOutcome" value="/UI_TR_CNTour"/>
+                            </ui:include>
+                        </ui:fragment>
+                    </f:facet>
+                    <p:column headerText="Tour" styleClass="is-title">
+                        <span class="tour-row-title">#{item.tourName}</span>
+                        <span class="tour-row-sub">
+                            #{item.tourType eq 'FAMILY' ? 'Tour gia đình' : 'Tour đoàn'} · #{item.durationDays} ngày
+                        </span>
+                    </p:column>
+                    <p:column headerText="Giá cơ bản" styleClass="is-num" style="width: 140px;">
+                        <span class="tour-num">
+                            <h:outputText value="#{item.basePrice}">
+                                <f:convertNumber locale="vi_VN" maxFractionDigits="0"/>
+                            </h:outputText> ₫
+                        </span>
+                    </p:column>
+                    <p:column headerText="Trạng thái" style="width: 215px;">
+                        <span class="tour-status status-#{item.status}">#{tourController.statusLabel(item.status)}</span>
+                        <h:panelGroup styleClass="tour-row-note"
+                                rendered="#{not empty item.pendingAction}">
+                            Đang chờ duyệt #{tourController.pendingActionLabel(item.pendingAction)}
+                        </h:panelGroup>
+                        <h:panelGroup styleClass="tour-row-note is-reason"
+                                rendered="#{not empty item.reviewNote and (item.status eq 'REJECTED' or item.status eq 'SUSPENDED')}">
+                            Lý do: #{item.reviewNote}
+                        </h:panelGroup>
+                    </p:column>
+                    <p:column headerText="Thao tác" styleClass="is-actions"
+                            style="width: 230px; text-align:right;">
+                        <!-- Một nút chính cho trạng thái hiện tại, thao tác phụ nằm trong menu -->
+                        <div class="tour-row-actions">
+                            <p:commandButton value="Duyệt"
+                                             icon="pi pi-check"
+                                             process="@this"
+                                             update=":tourForm:reviewDialog :tourForm:growl"
+                                             action="#{tourController.prepareReview(item, 'APPROVE')}"
+                                             oncomplete="if (#{tourController.reviewDialogVisible}) PF('tourReviewDialog').show()"
+                                             rendered="#{roleBean.hasRole('ADMIN') and item.status eq 'PENDING' and empty item.pendingAction}"
+                                             styleClass="ui-button-success"/>
+                            <p:commandButton value="Từ chối"
+                                             icon="pi pi-times"
+                                             process="@this"
+                                             update=":tourForm:reviewDialog :tourForm:growl"
+                                             action="#{tourController.prepareReview(item, 'REJECT')}"
+                                             oncomplete="if (#{tourController.reviewDialogVisible}) PF('tourReviewDialog').show()"
+                                             rendered="#{roleBean.hasRole('ADMIN') and item.status eq 'PENDING' and empty item.pendingAction}"
+                                             styleClass="ui-button-danger"/>
+                            <p:commandButton value="Đồng ý yêu cầu"
+                                             icon="pi pi-check"
+                                             process="@this"
+                                             update=":tourForm:tourTable :tourForm:growl"
+                                             action="#{tourController.actionDecideChange(item, true)}"
+                                             rendered="#{roleBean.hasRole('ADMIN') and not empty item.pendingAction}"
+                                             styleClass="ui-button-success">
+                                <p:confirm header="Xác nhận"
+                                           message="#{item.pendingAction eq 'DELETE' ? msg['tour.delete.approveConfirm'] : msg['tour.pause.approveConfirm']}"
+                                           icon="pi pi-question-circle"/>
+                            </p:commandButton>
+                            <p:commandButton value="Từ chối yêu cầu"
+                                             icon="pi pi-times"
+                                             process="@this"
+                                             update=":tourForm:tourTable :tourForm:growl"
+                                             action="#{tourController.actionDecideChange(item, false)}"
+                                             rendered="#{roleBean.hasRole('ADMIN') and not empty item.pendingAction}"
+                                             styleClass="ui-button-danger">
+                                <p:confirm header="Xác nhận"
+                                           message="Từ chối #{tourController.pendingActionLabel(item.pendingAction)}?"
+                                           icon="pi pi-question-circle"/>
+                            </p:commandButton>
+                            <p:commandButton value="Gửi duyệt"
+                                             icon="pi pi-send"
+                                             process="@this"
+                                             update=":tourForm:tourTable :tourForm:growl"
+                                             action="#{tourController.actionSubmit(item)}"
+                                             rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR') and empty item.pendingAction and item.status eq 'DRAFT'}"
+                                             styleClass="ui-button-success">
+                                <p:confirm header="Xác nhận"
+                                           message="Gửi tour này để quản trị viên duyệt?"
+                                           icon="pi pi-question-circle"/>
+                            </p:commandButton>
+                            <p:commandButton value="Mở bán lại"
+                                             icon="pi pi-play"
+                                             process="@this"
+                                             update=":tourForm:tourTable :tourForm:growl"
+                                             action="#{tourController.actionResume(item)}"
+                                             rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR') and empty item.pendingAction and item.status eq 'PAUSED'}"
+                                             styleClass="ui-button-success">
+                                <p:confirm header="Xác nhận"
+                                           message="Mở bán lại tour này?"
+                                           icon="pi pi-question-circle"/>
+                            </p:commandButton>
+                            <p:commandButton value="Sửa"
+                                             icon="pi pi-pencil"
+                                             ajax="false"
+                                             action="#{tourController.openEdit(item)}"
+                                             rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR') and empty item.pendingAction and (item.status eq 'REJECTED' or item.status eq 'SUSPENDED')}"
+                                             styleClass="ui-button-success"/>
+                            <p:menuButton icon="pi pi-ellipsis-v"
+                                          title="#{msg['tour.moreActions']}"
+                                          ariaLabel="#{msg['tour.moreActions']}: #{item.tourName}"
+                                          buttonStyleClass="ui-button-icon-only"
+                                          menuStyleClass="tour-row-menu"
+                                          rendered="#{empty item.pendingAction and (roleBean.hasRole('OPERATOR,TOUR_CREATOR') or (item.status eq 'APPROVED' or item.status eq 'PAUSED'))}">
+                                <p:menuitem value="Sửa"
+                                            icon="pi pi-pencil"
+                                            ajax="false"
+                                            action="#{tourController.openEdit(item)}"
+                                            rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR') and empty item.pendingAction and (item.status eq 'DRAFT' or item.status eq 'PAUSED')}"/>
+                                <p:menuitem value="Gửi duyệt"
+                                            icon="pi pi-send"
+                                            process="@this"
+                                            update=":tourForm:tourTable :tourForm:growl"
+                                            action="#{tourController.actionSubmit(item)}"
+                                            rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR') and empty item.pendingAction and item.status eq 'REJECTED'}">
+                                    <p:confirm header="Xác nhận"
+                                               message="Gửi tour này để quản trị viên duyệt?"
+                                               icon="pi pi-question-circle"/>
+                                </p:menuitem>
+                                <p:menuitem value="Tạm dừng"
+                                            icon="pi pi-pause"
+                                            process="@this"
+                                            update=":tourForm:tourTable :tourForm:growl"
+                                            action="#{tourController.actionRequestChange(item, 'PAUSE')}"
+                                            rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR') and empty item.pendingAction and item.status eq 'APPROVED'}">
+                                    <p:confirm header="Xác nhận"
+                                               message="Bạn muốn yêu cầu tạm dừng tour này?"
+                                               icon="pi pi-question-circle"/>
+                                </p:menuitem>
+                                <p:menuitem value="Xóa"
+                                            icon="pi pi-trash"
+                                            process="@this"
+                                            update=":tourForm:tourTable :tourForm:growl"
+                                            action="#{tourController.actionRequestChange(item, 'DELETE')}"
+                                            rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR') and empty item.pendingAction}"
+                                            containerStyleClass="is-danger">
+                                    <p:confirm header="Xác nhận xóa"
+                                               message="#{msg['tour.delete.confirm']}"
+                                               icon="pi pi-exclamation-triangle"/>
+                                </p:menuitem>
+                                <p:menuitem value="Đình chỉ"
+                                            icon="pi pi-ban"
+                                            process="@this"
+                                            update=":tourForm:reviewDialog :tourForm:growl"
+                                            action="#{tourController.prepareReview(item, 'SUSPEND')}"
+                                            oncomplete="if (#{tourController.reviewDialogVisible}) PF('tourReviewDialog').show()"
+                                            rendered="#{roleBean.hasRole('ADMIN') and (item.status eq 'APPROVED' or item.status eq 'PAUSED')}"
+                                            containerStyleClass="is-danger"/>
+                            </p:menuButton>
+                        </div>
+                    </p:column>
+                </p:dataTable>
+
+                <p:dialog id="reviewDialog"
+                          widgetVar="tourReviewDialog"
+                          header="#{tourController.reviewDialogTitle}"
+                          modal="true"
+                          closable="false"
+                          responsive="true"
+                          width="520"
+                          visible="#{tourController.reviewDialogVisible}"
+                          rendered="#{roleBean.hasRole('ADMIN')}">
+                    <h:panelGroup id="reviewContent" layout="block">
+                        <p>
+                            Tour:
+                            <strong>#{tourController.selectedReviewTour.tourName}</strong>
+                        </p>
+                        <p:outputLabel for="reviewReason" value="Lý do"/>
+                        <p:inputTextarea id="reviewReason"
+                                         value="#{tourController.reviewReason}"
+                                         rows="4"
+                                         autoResize="false"
+                                         maxlength="255"
+                                         required="#{tourController.reviewReasonRequired}"
+                                         requiredMessage="Vui lòng nhập lý do từ chối hoặc đình chỉ."
+                                         style="width: 100%;"/>
+                        <div class="tour-dialog-actions">
+                            <p:commandButton value="Xác nhận"
+                                                 icon="pi pi-check"
+                                                 process="@this reviewReason"
+                                                 update=":tourForm:tourTable :tourForm:growl :tourForm:reviewDialog"
+                                                 action="#{tourController.confirmReview}"
+                                                 styleClass="ui-button-primary"/>
+                            <p:commandButton value="Đóng"
+                                             process="@this"
+                                             update=":tourForm:reviewDialog"
+                                             action="#{tourController.cancelReview}"
+                                             icon="pi pi-times"
+                                             styleClass="ui-button-secondary"/>
+                        </div>
+                    </h:panelGroup>
+                </p:dialog>
+
+                <p:confirmDialog global="true" showEffect="fade" hideEffect="fade"
+                                 responsive="true" width="380"
+                                 rendered="#{roleBean.hasRole('ADMIN,OPERATOR,TOUR_CREATOR')}">
+                    <p:commandButton value="Hủy" type="button"
+                                     styleClass="ui-confirmdialog-no ui-button-flat"/>
+                    <p:commandButton value="Đồng ý" type="button"
+                                     styleClass="ui-confirmdialog-yes ui-button-danger"/>
+                </p:confirmDialog>
+            </h:form>
+            <ui:include src="/WEB-INF/templates/UI_TR_DangTai.xhtml"/>
+        </main>
+    </ui:define>
+</ui:composition>

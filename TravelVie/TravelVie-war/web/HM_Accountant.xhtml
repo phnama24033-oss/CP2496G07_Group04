@@ -1,0 +1,65 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<ui:define name="title">#{msg['home.accountant.title']}</ui:define>
+	<ui:define name="content">
+		<ui:include src="/UI_HM_Hero.xhtml">
+			<ui:param name="roleLabel" value="#{msg['role.accountant']}"/>
+			<ui:param name="text" value="#{msg['home.accountant.roleText']}"/>
+		</ui:include>
+		<div class="hm-section-head">
+			<div>
+				<span>#{msg['home.workspace']}</span>
+				<h2>#{msg['home.accountant.sectionTitle']}</h2>
+			</div>
+			<p>#{msg['home.accountant.sectionText']}</p>
+		</div>
+		<div class="hm-grid">
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-calendar"/>
+				<ui:param name="tone" value="green"/>
+				<ui:param name="title" value="#{msg['home.accountant.budget']}"/>
+				<ui:param name="text" value="#{msg['home.accountant.budgetText']}"/>
+				<ui:param name="outcome" value="/EV_DSEvent"/>
+			</ui:include>
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-wallet"/>
+				<ui:param name="tone" value="teal"/>
+				<ui:param name="title" value="#{msg['home.accountant.cash']}"/>
+				<ui:param name="text" value="#{msg['home.accountant.cashText']}"/>
+				<ui:param name="outcome" value=""/>
+			</ui:include>
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-credit-card"/>
+				<ui:param name="tone" value="orange"/>
+				<ui:param name="title" value="#{msg['home.accountant.debts']}"/>
+				<ui:param name="text" value="#{msg['home.accountant.debtsText']}"/>
+				<ui:param name="outcome" value=""/>
+			</ui:include>
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-percentage"/>
+				<ui:param name="tone" value="purple"/>
+				<ui:param name="title" value="#{msg['home.accountant.tax']}"/>
+				<ui:param name="text" value="#{msg['home.accountant.taxText']}"/>
+				<ui:param name="outcome" value=""/>
+			</ui:include>
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-chart-bar"/>
+				<ui:param name="tone" value="blue"/>
+				<ui:param name="title" value="#{msg['home.accountant.payouts']}"/>
+				<ui:param name="text" value="#{msg['home.accountant.payoutsText']}"/>
+				<ui:param name="outcome" value=""/>
+			</ui:include>
+			<ui:include src="/UI_HM_Card.xhtml">
+				<ui:param name="icon" value="pi-file"/>
+				<ui:param name="tone" value="red"/>
+				<ui:param name="title" value="#{msg['home.accountant.documents']}"/>
+				<ui:param name="text" value="#{msg['home.accountant.documentsText']}"/>
+				<ui:param name="outcome" value=""/>
+			</ui:include>
+		</div>
+	</ui:define>
+</ui:composition>

@@ -1,0 +1,66 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets">
+	<!-- Vòng tiến độ và dòng thời gian. Tham số: itinerary (TripItinerary) -->
+	<div class="trip-progress">
+		<div class="trip-ring" style="--progress: #{itinerary.progressPercent};"
+				role="img"
+				aria-label="#{msg['stat.progress']} #{itinerary.progressPercent}%">
+			<strong>#{itinerary.progressPercent}%</strong>
+		</div>
+		<div>
+			<p class="trip-progress-count">
+				<h:outputFormat value="#{msg['trip.progress.count']}">
+					<f:param value="#{itinerary.checkedCount}"/>
+					<f:param value="#{itinerary.stopCount}"/>
+				</h:outputFormat>
+			</p>
+			<h:panelGroup rendered="#{not empty itinerary.nextStop}">
+				<span class="tour-muted">#{msg['trip.next']}</span>
+				<strong class="trip-progress-next">#{itinerary.nextStop.placeName}</strong>
+				<h:panelGroup styleClass="tour-muted"
+						rendered="#{not empty itinerary.nextStop.plannedAt}">
+					<h:outputText value="#{msg['trip.planned']} "/>
+					<h:outputText value="#{itinerary.nextStop.plannedAt}">
+						<f:convertDateTime type="localDateTime"
+								pattern="HH:mm dd/MM"/>
+					</h:outputText>
+				</h:panelGroup>
+			</h:panelGroup>
+			<h:outputText value="#{msg['trip.allDone']}" styleClass="tour-muted"
+					rendered="#{empty itinerary.nextStop and itinerary.stopCount gt 0}"/>
+		</div>
+	</div>
+	<ol class="trip-timeline">
+		<ui:repeat value="#{itinerary.stops}" var="item">
+			<li class="is-#{item.state} #{item.late ? 'is-late' : ''}">
+				<p class="trip-timeline-time">
+					<h:outputText value="#{item.checkin.checkedAt}"
+							rendered="#{not empty item.checkin}">
+						<f:convertDateTime type="localDateTime" pattern="HH:mm dd/MM"/>
+					</h:outputText>
+					<h:outputText value="#{item.plannedAt}"
+							rendered="#{empty item.checkin}">
+						<f:convertDateTime type="localDateTime" pattern="HH:mm dd/MM"/>
+					</h:outputText>
+					<h:outputText value="#{msg['trip.state.'.concat(item.state)]}"
+							styleClass="trip-timeline-state"
+							rendered="#{not item.late}"/>
+					<h:outputFormat value="#{msg['trip.state.LATE']}"
+							styleClass="trip-timeline-state"
+							rendered="#{item.late}">
+						<f:param value="#{item.checkin.delayMinutes}"/>
+					</h:outputFormat>
+				</p>
+				<strong>#{item.placeName}</strong>
+				<h:outputText value="#{item.stop.activity}"
+						styleClass="tour-muted"
+						rendered="#{not empty item.stop.activity}"/>
+			</li>
+		</ui:repeat>
+	</ol>
+	<h:outputText value="#{msg['trip.noStops']}" styleClass="tour-muted"
+			rendered="#{itinerary.stopCount eq 0}"/>
+</ui:composition>

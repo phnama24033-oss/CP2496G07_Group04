@@ -1,0 +1,54 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<f:metadata><f:viewAction action="#{reportController.initializeDashboard}" onPostback="false"/></f:metadata>
+	<ui:define name="title">Báo cáo tổng hợp</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/booking.css"/>
+	</ui:define>
+	<ui:define name="content">
+		<main class="booking-page">
+			<header class="booking-heading"><div><p class="booking-eyebrow">QUẢN TRỊ</p><h1>Tổng hợp vận hành</h1></div>
+				<div><p:toggleSwitch value="#{reportController.autoRefresh}" itemLabel="Tự làm mới 60 giây"/></div>
+			</header>
+			<h:form id="dashboardForm">
+				<p:growl id="growl" showDetail="true" life="5000"><p:autoUpdate/></p:growl>
+				<p:messages id="messages" closable="true"/>
+				<section class="booking-card history-filter-card">
+					<div class="post-check-filter-grid">
+						<div class="booking-field"><h:outputLabel for="from" value="#{msg['common.date.from']}"/><p:datePicker id="from" value="#{reportController.fromDate}" pattern="dd/MM/yyyy" showIcon="true"/></div>
+						<div class="booking-field"><h:outputLabel for="to" value="#{msg['common.date.to']}"/><p:datePicker id="to" value="#{reportController.toDate}" pattern="dd/MM/yyyy" showIcon="true"/></div>
+						<p:commandButton value="#{msg['common.reload']}" icon="pi pi-refresh" action="#{reportController.loadDashboard}" process="@form" update="dashboardCards dashboardTables growl"/>
+					</div>
+				</section>
+				<h:panelGroup id="dashboardCards" rendered="#{not empty reportController.adminDashboard}">
+					<section class="booking-card"><p:panelGrid columns="5" layout="grid">
+						<h:link outcome="RP_ChiTietDatTour" value="Đơn chờ xử lý: #{reportController.adminDashboard.pendingCount}"><f:param name="status" value="PENDING"/></h:link>
+						<h:link outcome="RP_ChiTietDatTour" value="Doanh thu: #{reportController.formatMoney(reportController.adminDashboard.currentRevenue)}"/>
+						<strong>Tỷ lệ lấp chỗ: #{reportController.adminDashboard.fillRate}%</strong>
+						<h:link outcome="RP_DonChoXuLy" value="SOS chưa xử lý: #{reportController.adminDashboard.openSosCount}"/>
+						<strong>Kỳ trước: #{reportController.formatMoney(reportController.adminDashboard.previousRevenue)}</strong>
+					</p:panelGrid></section>
+					<section class="booking-card"><p:panelGrid columns="5" layout="grid">
+						<h:link outcome="RP_ChiTietDatTour" value="Holding: #{reportController.adminDashboard.bookingCounts.HOLDING}"><f:param name="status" value="HOLDING"/></h:link>
+						<h:link outcome="RP_ChiTietDatTour" value="Pending: #{reportController.adminDashboard.bookingCounts.PENDING}"><f:param name="status" value="PENDING"/></h:link>
+						<h:link outcome="RP_ChiTietDatTour" value="Confirmed: #{reportController.adminDashboard.bookingCounts.CONFIRMED}"><f:param name="status" value="CONFIRMED"/></h:link>
+						<h:link outcome="RP_ChiTietDatTour" value="Cancelled: #{reportController.adminDashboard.bookingCounts.CANCELLED}"><f:param name="status" value="CANCELLED"/></h:link>
+						<h:link outcome="RP_ChiTietDatTour" value="Expired: #{reportController.adminDashboard.bookingCounts.EXPIRED}"><f:param name="status" value="EXPIRED"/></h:link>
+					</p:panelGrid></section>
+				</h:panelGroup>
+				<h:panelGroup id="dashboardTables" rendered="#{not empty reportController.adminDashboard}">
+					<section class="booking-card"><h3>Doanh thu theo thời gian</h3><p:dataTable value="#{reportController.adminDashboard.periodRows}" var="row"><p:column headerText="#{msg['common.time']}">#{row.label}</p:column><p:column headerText="Doanh thu">#{reportController.formatMoney(row.amount)}</p:column></p:dataTable></section>
+					<section class="booking-card"><h3>Top 5 tour doanh thu cao nhất</h3><p:dataTable value="#{reportController.adminDashboard.topTours}" var="row"><p:column headerText="Tour">#{row.label}</p:column><p:column headerText="Doanh thu">#{reportController.formatMoney(row.amount)}</p:column></p:dataTable></section>
+					<section class="booking-card"><h3>Top 5 chuyến sắp đầy</h3><p:dataTable value="#{reportController.adminDashboard.topNearFull}" var="row"><p:column headerText="Chuyến">#{row.label}</p:column><p:column headerText="Tỷ lệ lấp chỗ">#{row.amount}%</p:column></p:dataTable></section>
+				</h:panelGroup>
+				<p:poll interval="60" autoStart="#{reportController.autoRefresh}"
+						listener="#{reportController.loadDashboard}"
+						update="dashboardCards dashboardTables growl"/>
+			</h:form>
+		</main>
+	</ui:define>
+</ui:composition>

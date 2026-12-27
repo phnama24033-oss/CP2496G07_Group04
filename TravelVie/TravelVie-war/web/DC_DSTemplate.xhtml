@@ -1,0 +1,150 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="http://primefaces.org/ui">
+    <ui:define name="title">#{msg['template.title']}</ui:define>
+    <ui:define name="content">
+        <h:form id="mainForm">
+            <script>
+                function insertField(name) {
+                    var text = '{{' + name + '}}';
+                    var t = document.getElementById('mainForm:content');
+                    if (!t) {
+                        return;
+                    }
+                    var s = t.selectionStart, e = t.selectionEnd;
+                    t.value = t.value.slice(0, s) + text + t.value.slice(e);
+                    t.selectionStart = t.selectionEnd = s + text.length;
+                    t.focus();
+                }
+            </script>
+            <p:growl id="alerts" showDetail="true" life="3000"/>
+
+            <div style="margin-bottom: 12px; display: flex; align-items: center; gap: 12px;">
+                <p:selectOneMenu value="#{templateController.filterType}">
+                    <f:selectItem itemLabel="#{msg['template.filter.all']}" itemValue=""/>
+                    <f:selectItem itemLabel="#{msg['template.type.contract']}" itemValue="CONTRACT"/>
+                    <f:selectItem itemLabel="#{msg['template.type.partnerContract']}" itemValue="PARTNER_CONTRACT"/>
+                    <f:selectItem itemLabel="#{msg['template.type.confirmMail']}" itemValue="CONFIRM_MAIL"/>
+                    <f:selectItem itemLabel="#{msg['template.type.remindMail']}" itemValue="REMIND_MAIL"/>
+                    <f:selectItem itemLabel="#{msg['template.type.cancelMail']}" itemValue="CANCEL_MAIL"/>
+                    <f:selectItem itemLabel="#{msg['template.type.refundMail']}" itemValue="REFUND_MAIL"/>
+                    <p:ajax listener="#{templateController.loadList}" update="list"/>
+                </p:selectOneMenu>
+
+                <p:commandButton value="#{msg['common.add']}" icon="pi pi-plus" process="@this"
+                                 update="edit preview" action="#{templateController.preAdd}"
+                                 rendered="#{roleBean.hasRole('ADMIN')}"/>
+            </div>
+
+            <h:panelGroup id="edit" layout="block" rendered="#{roleBean.hasRole('ADMIN')}">
+                <h:panelGroup rendered="#{templateController.showEdit}" layout="block">
+                    <h:panelGroup id="fieldButtons" layout="block">
+                        <h:outputText value="#{msg['template.insertField']}"/>
+                        <h:panelGroup rendered="#{!templateController.partnerContract}">
+                            <p:commandButton type="button" value="#{msg['template.field.customerName']}"
+                                             onclick="insertField('customerName'); return false;"/>
+                            <p:commandButton type="button" value="#{msg['template.field.tourName']}"
+                                             onclick="insertField('tourName'); return false;"/>
+                            <p:commandButton type="button" value="#{msg['template.field.startDate']}"
+                                             onclick="insertField('startDate'); return false;"/>
+                            <p:commandButton type="button" value="#{msg['template.field.amount']}"
+                                             onclick="insertField('amount'); return false;"/>
+                        </h:panelGroup>
+                        <h:panelGroup rendered="#{templateController.partnerContract}">
+                            <p:commandButton type="button" value="#{msg['template.field.partnerName']}"
+                                             onclick="insertField('partnerName'); return false;"/>
+                            <p:commandButton type="button" value="#{msg['template.field.partnerTaxCode']}"
+                                             onclick="insertField('partnerTaxCode'); return false;"/>
+                            <p:commandButton type="button" value="#{msg['template.field.partnerAddress']}"
+                                             onclick="insertField('partnerAddress'); return false;"/>
+                            <p:commandButton type="button" value="#{msg['template.field.partnerPhone']}"
+                                             onclick="insertField('partnerPhone'); return false;"/>
+                            <p:commandButton type="button" value="#{msg['template.field.partnerEmail']}"
+                                             onclick="insertField('partnerEmail'); return false;"/>
+                            <p:commandButton type="button" value="#{msg['template.field.partnerField']}"
+                                             onclick="insertField('partnerField'); return false;"/>
+                        </h:panelGroup>
+                    </h:panelGroup>
+                    <p:panelGrid columns="2">
+                        <p:outputLabel value="#{msg['template.form.typeRequired']}"/>
+                        <p:selectOneMenu value="#{templateController.current.templateType}">
+                            <p:ajax update="fieldButtons"/>
+                            <f:selectItem itemLabel="#{msg['common.select']}" itemValue="#{null}"/>
+                            <f:selectItem itemLabel="#{msg['template.type.contract']}" itemValue="CONTRACT"/>
+                            <f:selectItem itemLabel="#{msg['template.type.partnerContract']}" itemValue="PARTNER_CONTRACT"/>
+                            <f:selectItem itemLabel="#{msg['template.type.confirmMail']}" itemValue="CONFIRM_MAIL"/>
+                            <f:selectItem itemLabel="#{msg['template.type.remindMail']}" itemValue="REMIND_MAIL"/>
+                            <f:selectItem itemLabel="#{msg['template.type.cancelMail']}" itemValue="CANCEL_MAIL"/>
+                            <f:selectItem itemLabel="#{msg['template.type.refundMail']}" itemValue="REFUND_MAIL"/>
+                        </p:selectOneMenu>
+                        <p:outputLabel value="#{msg['template.form.nameRequired']}"/>
+                        <p:inputText value="#{templateController.current.templateName}" maxlength="150" size="60"/>
+                        <p:outputLabel value="#{msg['template.form.subject']}"/>
+                        <p:inputText value="#{templateController.current.subject}" maxlength="200" size="60"/>
+                        <p:outputLabel value="#{msg['template.form.contentRequired']}"/>
+                        <p:inputTextarea id="content" value="#{templateController.current.content}" rows="12" cols="70"/>
+                        <p:outputLabel value="#{msg['template.active']}"/>
+                        <p:selectBooleanCheckbox value="#{templateController.current.isActive}"/>
+                    </p:panelGrid>
+                    <p:commandButton value="#{msg['common.save']}" process="@form" update="list edit alerts"
+                                     action="#{templateController.actionSave}"/>
+                    <p:commandButton value="#{msg['common.cancel']}" process="@this" update="edit"
+                                     action="#{templateController.actionCancel}"/>
+                </h:panelGroup>
+            </h:panelGroup>
+
+            <h:panelGroup id="preview" layout="block" style="margin: 12px 0;">
+                <p:panel header="#{msg['template.preview.sample']}" rendered="#{templateController.previewText != null}">
+                    <h:outputText value="#{templateController.previewText}" style="white-space: pre-wrap;"/>
+                </p:panel>
+            </h:panelGroup>
+
+            <p:dataTable id="list" var="item" value="#{templateController.templateList}" paginator="true" rows="10"
+                         emptyMessage="#{msg['template.empty']}">
+                <p:column headerText="#{msg['template.column.type']}">
+                    <h:outputText value="#{templateController.typeLabel(item.templateType)}"/>
+                </p:column>
+                <p:column headerText="#{msg['template.column.name']}">
+                    <h:outputText value="#{item.templateName}"/>
+                </p:column>
+                <p:column headerText="#{msg['template.active']}" style="width:120px; text-align:center;">
+                    <p:toggleSwitch value="#{item.isActive}" disabled="#{!roleBean.hasRole('ADMIN')}">
+                        <p:ajax listener="#{templateController.actionToggle(item)}"
+                                process="@this"
+                                update=":mainForm:list :mainForm:alerts"/>
+                    </p:toggleSwitch>
+                </p:column>
+                <p:column headerText="#{msg['common.actions']}" style="width:270px;">
+                    <p:commandButton value="#{msg['common.edit']}" icon="pi pi-pencil"
+                                     process="@this" update=":mainForm:edit :mainForm:preview"
+                                     action="#{templateController.preEdit(item)}"
+                                     rendered="#{roleBean.hasRole('ADMIN')}"
+                                     style="margin-right:6px;"/>
+                    <p:commandButton value="#{msg['common.preview']}" icon="pi pi-eye"
+                                     process="@this" update=":mainForm:preview :mainForm:alerts"
+                                     action="#{templateController.actionPreview(item)}"
+                                     style="margin-right:6px;"/>
+                    <p:commandButton value="#{msg['common.delete']}" icon="pi pi-trash"
+                                     process="@this"
+                                     action="#{templateController.actionDelete(item)}"
+                                     update=":mainForm:list :mainForm:edit :mainForm:preview :mainForm:alerts"
+                                     rendered="#{roleBean.hasRole('ADMIN')}"
+                                     styleClass="ui-button-danger">
+                        <p:confirm header="#{msg['template.confirm.delete.header']}"
+                                   message="#{msg['template.confirm.delete.message']}"
+                                   icon="pi pi-exclamation-triangle"/>
+                    </p:commandButton>
+                </p:column>
+            </p:dataTable>
+
+            <p:confirmDialog global="true" showEffect="fade" hideEffect="fade" responsive="true" width="380"
+                             rendered="#{roleBean.hasRole('ADMIN')}">
+                <p:commandButton value="#{msg['common.cancel']}" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
+                <p:commandButton value="#{msg['common.delete']}" type="button" styleClass="ui-confirmdialog-yes ui-button-danger"/>
+            </p:confirmDialog>
+        </h:form>
+    </ui:define>
+</ui:composition>

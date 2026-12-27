@@ -1,0 +1,28 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<p:submenu label="#{msg['nav.accountActions']}"
+			icon="pi pi-user"
+			expanded="#{request.requestURI.contains('/AC_')}">
+		<p:menuitem value="#{msg['role.label']}: #{msg[roleBean.roleLabelKey]}" disabled="true"
+				rendered="#{roleBean.loggedIn}"/>
+		<p:menuitem value="#{msg['nav.myProfile']}" outcome="/AC_Profile"
+				rendered="#{roleBean.loggedIn}"/>
+		<p:menuitem value="#{msg['nav.systemAudit']}" outcome="/AC_DSAudit"
+				rendered="#{roleBean.canAccess('/AC_DSAudit.xhtml')}"/>
+		<p:menuitem value="#{msg['nav.resetRequests']}" outcome="/AC_DSResetRequest"
+				rendered="#{roleBean.canAccess('/AC_DSResetRequest.xhtml')}"/>
+		<p:menuitem value="#{msg['nav.staffAccounts']}" outcome="/AC_DSStaff"
+				rendered="#{roleBean.canAccess('/AC_DSStaff.xhtml')}"/>
+		<p:menuitem value="#{msg['nav.changePassword']}" outcome="/AC_CNPassword"
+				rendered="#{roleBean.passwordChangeAllowed}"/>
+		<p:menuitem value="#{msg['nav.logout']}" ajax="false"
+				action="#{accountController.actionLogout}"
+				rendered="#{roleBean.loggedIn}"/>
+		<p:menuitem value="#{msg['nav.login']}" outcome="/AC_Login"
+				rendered="#{not roleBean.loggedIn}"/>
+	</p:submenu>
+</ui:composition>

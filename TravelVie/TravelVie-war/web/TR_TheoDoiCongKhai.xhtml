@@ -1,0 +1,121 @@
+<ui:composition template="/WEB-INF/templates/public_layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<f:metadata>
+		<f:viewParam name="code" value="#{shareLinkController.secretCode}"/>
+		<f:viewAction action="#{shareLinkController.initializePublic}"
+				onPostback="false"/>
+	</f:metadata>
+	<ui:define name="title">Theo dõi hành trình</ui:define>
+	<ui:define name="head">
+		<link rel="stylesheet"
+				href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+				integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+				crossorigin=""/>
+		<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+				integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+				crossorigin=""></script>
+		<h:outputStylesheet name="css/tour-manage.css"/>
+		<h:outputStylesheet name="css/tour.css"/>
+		<h:outputStylesheet name="css/tour-stat.css"/>
+	</ui:define>
+	<ui:define name="content">
+		<main class="tour-page">
+			<h:form id="publicTrackingForm">
+				<p:growl id="growl" showDetail="false" life="5000">
+					<p:autoUpdate/>
+				</p:growl>
+				<header class="tour-hero">
+					<div>
+						<h1>Hành trình đang diễn ra</h1>
+						<p class="tour-subtitle">
+							#{msg['trip.live.hint']}
+						</p>
+					</div>
+				</header>
+
+				<p:remoteCommand name="refreshTripPage" global="false"
+						action="#{shareLinkController.refreshPublic}"
+						process="@this" update="publicTrackingPanel growl"/>
+				<h:panelGroup id="publicTrackingPanel" layout="block">
+					<!-- Dự phòng khi mất kết nối thời gian thực -->
+					<p:poll interval="60" global="false"
+							listener="#{shareLinkController.refreshPublic}"
+							update="publicTrackingPanel growl"
+							rendered="#{shareLinkController.publicAvailable}"/>
+					<h:panelGroup layout="block"
+							rendered="#{shareLinkController.publicAvailable}">
+						<section class="tour-content-card">
+							<div class="tour-results-heading">
+								<div>
+									<h2>#{shareLinkController.publicTour.tourName}</h2>
+									<p class="tour-muted">
+										Khởi hành:
+										#{shareLinkController.formatDateTime(shareLinkController.publicDeparture.startAt)}
+									</p>
+								</div>
+								<span class="tour-status status-#{shareLinkController.publicDeparture.status}">#{shareLinkController.publicDeparture.status eq 'RUNNING'
+										? 'Đang chạy' : 'Sắp khởi hành'}</span>
+							</div>
+							<ui:include src="/WEB-INF/templates/UI_TripTimeline.xhtml">
+								<ui:param name="itinerary" value="#{shareLinkController.publicItinerary}"/>
+							</ui:include>
+						</section>
+
+						<div class="tour-detail-layout">
+							<section class="tour-content-card">
+								<h2>Bản đồ hành trình</h2>
+								<p class="tour-muted">
+									Vị trí chỉ được ghi nhận khi chuyến đang chạy.
+								</p>
+								<div class="tour-live-map" data-map="#{shareLinkController.publicMapJson}"
+										data-key="trip-#{shareLinkController.publicDeparture.departureId}" role="img"
+										aria-label="#{msg['trip.map.label']}"></div>
+								<h:panelGroup layout="block" styleClass="tour-muted">
+									<h:outputText value="#{msg['trip.map.latest']}: #{shareLinkController.publicLatestLocation}"
+											rendered="#{not empty shareLinkController.publicLatestLocation}"/>
+									<h:outputText value="#{msg['trip.gps.waiting']}"
+											rendered="#{empty shareLinkController.publicLatestLocation}"/>
+								</h:panelGroup>
+							</section>
+							<aside class="tour-content-card">
+								<h2>Thông báo chuyến</h2>
+								<h:panelGroup layout="block"
+										rendered="#{empty shareLinkController.publicNotices}"
+										styleClass="tour-muted">
+									Chưa có thông báo mới.
+								</h:panelGroup>
+								<ui:repeat value="#{shareLinkController.publicNotices}"
+										var="notice">
+									<article class="field-notice-card">
+										<strong>#{notice.title}</strong>
+										<p>#{notice.content}</p>
+										<small>
+											#{shareLinkController.formatDateTime(notice.createdAt)}
+										</small>
+									</article>
+								</ui:repeat>
+							</aside>
+						</div>
+					</h:panelGroup>
+					<h:panelGroup layout="block" styleClass="tour-empty-state is-error"
+							rendered="#{not shareLinkController.publicAvailable}">
+						<i class="pi pi-link" aria-hidden="true"/>
+						<h2>Link không còn hiệu lực</h2>
+						<p>Link có thể đã hết hạn, bị thu hồi hoặc chuyến đã kết thúc.</p>
+						<p:commandButton type="button" value="#{msg['tour.error.retry']}"
+								icon="pi pi-refresh"
+								onclick="window.location.reload();"/>
+					</h:panelGroup>
+				</h:panelGroup>
+			</h:form>
+			<div id="tripLive" hidden="hidden" data-shared="true"
+					data-context="#{request.contextPath}"></div>
+			<h:outputScript name="js/tour-live.js" target="body"/>
+			<ui:include src="/WEB-INF/templates/UI_TR_DangTai.xhtml"/>
+		</main>
+	</ui:define>
+</ui:composition>

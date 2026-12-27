@@ -1,0 +1,16 @@
+<ui:composition
+    xmlns="http://www.w3.org/1999/xhtml"
+    xmlns:ui="jakarta.faces.facelets"
+    xmlns:p="http://primefaces.org/ui">
+
+    <p:submenu label="#{msg['nav.content']}"
+               icon="pi pi-file-edit"
+               rendered="#{roleBean.canAccess('/DC_DSTemplate.xhtml')}">
+
+        <p:menuitem value="#{msg['nav.templates']}"
+                    outcome="/DC_DSTemplate"
+                    icon="pi pi-envelope"/>
+
+    </p:submenu>
+
+</ui:composition>

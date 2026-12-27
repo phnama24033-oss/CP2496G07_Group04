@@ -1,0 +1,49 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<!-- Khung biểu đồ. Tham số: chart (TourChartJson), title, hint -->
+	<section class="stat-chart">
+		<h3>#{title}</h3>
+		<span class="stat-unit">#{msg['stat.unit']}: #{chart.measure}</span>
+		<h:outputText value="#{hint}" styleClass="stat-hint"
+				rendered="#{not empty hint}"/>
+		<h:panelGroup layout="block" styleClass="stat-empty"
+				rendered="#{chart.blank}">
+			<i class="pi pi-chart-bar" aria-hidden="true"/>
+			#{msg['stat.empty']}
+		</h:panelGroup>
+		<h:panelGroup layout="block" rendered="#{not chart.blank}">
+			<div class="stat-scroll">
+				<p:chart value="#{chart.json}" ariaLabel="#{title}"
+						extender="TourCharts.extend"
+						styleClass="stat-canvas" style="#{chart.canvasStyle}"
+						canvasStyle="#{chart.canvasStyle}"/>
+			</div>
+			<details class="stat-table">
+				<summary>#{msg['stat.viewTable']}</summary>
+				<div class="stat-table-scroll">
+					<table>
+						<thead>
+							<tr>
+								<ui:repeat value="#{chart.headers}" var="header">
+									<th scope="col">#{header}</th>
+								</ui:repeat>
+							</tr>
+						</thead>
+						<tbody>
+							<ui:repeat value="#{chart.rows}" var="cells">
+								<tr>
+									<ui:repeat value="#{cells}" var="cell">
+										<td>#{cell}</td>
+									</ui:repeat>
+								</tr>
+							</ui:repeat>
+						</tbody>
+					</table>
+				</div>
+			</details>
+		</h:panelGroup>
+	</section>
+</ui:composition>

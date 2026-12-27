@@ -1,0 +1,181 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<f:metadata>
+		<f:viewAction action="#{tourStatController.loadRunningTrips}"
+				onPostback="false"/>
+	</f:metadata>
+	<ui:define name="title">Dashboard chuyến đang chạy</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/tour-manage.css"/>
+		<h:outputStylesheet name="css/tour-stat.css"/>
+		<h:outputScript name="js/tour-charts.js"/>
+		<link rel="stylesheet"
+				href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+				integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+				crossorigin=""/>
+		<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+				integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+				crossorigin=""></script>
+	</ui:define>
+	<ui:define name="content">
+		<main class="tour-page">
+			<h:form id="runningForm">
+				<p:growl id="growl" showDetail="false" life="4000"/>
+				<header class="tour-hero">
+					<div>
+						<h1>Chuyến đang chạy</h1>
+						<p class="tour-subtitle">
+							Bản đồ GPS, tiến độ điểm dừng và cảnh báo trễ được cập nhật theo thời gian thực.
+						</p>
+					</div>
+				</header>
+				<p:remoteCommand name="refreshTripPage" global="false"
+						action="#{tourStatController.loadRunningTrips}"
+						process="@this" update="dashboardPanel growl"/>
+				<!-- Dự phòng khi mất kết nối và để tính lại cảnh báo quá giờ -->
+				<p:poll interval="60" global="false"
+						listener="#{tourStatController.loadRunningTrips}"
+						update="dashboardPanel growl"/>
+				<h:panelGroup id="dashboardPanel" layout="block"
+						styleClass="field-dashboard-grid">
+					<ui:fragment rendered="#{empty tourStatController.runningTrips}">
+						<ui:include src="/WEB-INF/templates/UI_TR_TrangThaiRong.xhtml">
+							<ui:param name="icon" value="pi-map"/>
+							<ui:param name="title" value="#{msg['tour.empty.running']}"/>
+							<ui:param name="text" value="#{msg['tour.empty.running.text']}"/>
+							<ui:param name="actionLabel" value="#{msg['tour.empty.running.action']}"/>
+							<ui:param name="actionIcon" value="pi-calendar"/>
+							<ui:param name="actionOutcome" value="/TR_DSChuyen"/>
+						</ui:include>
+					</ui:fragment>
+					<h:panelGroup layout="block"
+							rendered="#{not empty tourStatController.runningTrips}">
+						<div class="stat-cards">
+							<ui:include src="/WEB-INF/templates/UI_TR_TheSoLieu.xhtml">
+								<ui:param name="icon" value="pi-compass"/>
+								<ui:param name="label" value="#{msg['stat.running']}"/>
+								<ui:param name="value" value="#{tourStatController.runningTrips.size()}"/>
+								<ui:param name="hint" value="#{msg['stat.runningHint']}"/>
+							</ui:include>
+							<ui:include src="/WEB-INF/templates/UI_TR_TheSoLieu.xhtml">
+								<ui:param name="icon" value="pi-exclamation-triangle"/>
+								<ui:param name="label" value="#{msg['stat.late']}"/>
+								<ui:param name="value" value="#{tourStatController.lateTripCount}"/>
+								<ui:param name="hint" value="#{tourStatController.lateAndOverdueCount gt 0 ? msg['stat.lateAlsoOverdue'] : msg['stat.ofRunning']}"/>
+								<ui:param name="hintA" value="#{tourStatController.lateAndOverdueCount gt 0 ? tourStatController.lateAndOverdueCount : tourStatController.runningTrips.size()}"/>
+								<ui:param name="tone" value="#{tourStatController.lateTripCount gt 0 ? 'is-warning' : ''}"/>
+							</ui:include>
+							<ui:include src="/WEB-INF/templates/UI_TR_TheSoLieu.xhtml">
+								<ui:param name="icon" value="pi-clock"/>
+								<ui:param name="label" value="#{msg['stat.overdue']}"/>
+								<ui:param name="value" value="#{tourStatController.overdueTripCount}"/>
+								<ui:param name="hint" value="#{msg['stat.ofRunning']}"/>
+								<ui:param name="hintA" value="#{tourStatController.runningTrips.size()}"/>
+								<ui:param name="tone" value="#{tourStatController.overdueTripCount gt 0 ? 'is-danger' : ''}"/>
+							</ui:include>
+							<ui:include src="/WEB-INF/templates/UI_TR_TheSoLieu.xhtml">
+								<ui:param name="icon" value="pi-map-marker"/>
+								<ui:param name="label" value="#{msg['stat.gpsLost']}"/>
+								<ui:param name="value" value="#{tourStatController.gpsLostCount}"/>
+								<ui:param name="hint" value="#{msg['stat.gpsLostHint']}"/>
+								<ui:param name="tone" value="#{tourStatController.gpsLostCount gt 0 ? 'is-warning' : ''}"/>
+							</ui:include>
+							<ui:include src="/WEB-INF/templates/UI_TR_TheSoLieu.xhtml">
+								<ui:param name="icon" value="pi-chart-line"/>
+								<ui:param name="label" value="#{msg['stat.averageProgress']}"/>
+								<ui:param name="value" value="#{tourStatController.averageProgress}%"/>
+								<ui:param name="hint" value="#{msg['stat.averageProgressHint']}"/>
+							</ui:include>
+						</div>
+						<div class="stat-charts is-main-side">
+							<ui:include src="/WEB-INF/templates/UI_TourChart.xhtml">
+								<ui:param name="chart" value="#{tourStatController.progressChart}"/>
+								<ui:param name="title" value="#{msg['stat.chart.progress']}"/>
+								<ui:param name="hint" value="#{msg['stat.chart.progressHint']}"/>
+							</ui:include>
+							<ui:include src="/WEB-INF/templates/UI_TourChart.xhtml">
+								<ui:param name="chart" value="#{tourStatController.conditionChart}"/>
+								<ui:param name="title" value="#{msg['stat.chart.condition']}"/>
+								<ui:param name="hint" value="#{msg['stat.chart.conditionHint']}"/>
+							</ui:include>
+							<ui:include src="/WEB-INF/templates/UI_TourChart.xhtml">
+								<ui:param name="chart" value="#{tourStatController.maxDelayChart}"/>
+								<ui:param name="title" value="#{msg['stat.chart.maxDelay']}"/>
+								<ui:param name="hint" value=""/>
+							</ui:include>
+						</div>
+					</h:panelGroup>
+					<ui:repeat value="#{tourStatController.runningTrips}" var="row">
+						<section class="tour-content-card field-dashboard-card">
+							<div class="tour-results-heading">
+								<div>
+									<h2>#{row.tourName}</h2>
+									<p>
+										Chuyến số #{row.departure.departureId} · Khởi hành #{fieldController.formatDateTime(row.departure.startedAt)}
+									</p>
+								</div>
+								<span class="tour-status status-#{row.condition}">#{msg['stat.condition.'.concat(row.condition)]}</span>
+							</div>
+							<div class="field-dashboard-body">
+								<div>
+									<div class="field-progress-label">
+										<span>#{row.itinerary.checkedCount}/#{row.itinerary.stopCount} điểm dừng</span>
+										<strong>#{row.itinerary.progressPercent}%</strong>
+									</div>
+									<div class="field-progress-track">
+										<div class="field-progress-value"
+												style="width: #{row.itinerary.progressPercent}%;"/>
+									</div>
+
+									<h:panelGroup layout="block"
+											styleClass="field-delay-banner is-overdue"
+											rendered="#{row.overdue}">
+										<i class="pi pi-clock" aria-hidden="true"/>
+										Quá giờ dự kiến #{row.overdueMinutes} phút nhưng chưa
+										check-in tại #{row.nextStopName}.
+									</h:panelGroup>
+									<h:panelGroup layout="block"
+											styleClass="field-delay-banner"
+											rendered="#{row.delayCount gt 0}">
+										<i class="pi pi-exclamation-triangle"
+												aria-hidden="true"/>
+										#{row.delayCount} điểm dừng trễ; trễ nhiều nhất
+										#{row.maxDelayMinutes} phút.
+									</h:panelGroup>
+									<h:panelGroup layout="block"
+											styleClass="field-on-time-banner"
+											rendered="#{row.delayCount eq 0 and not row.overdue}">
+										<i class="pi pi-check-circle" aria-hidden="true"/>
+										Chưa ghi nhận điểm dừng trễ trên 10 phút.
+									</h:panelGroup>
+									<h:panelGroup layout="block"
+											styleClass="field-delay-banner"
+											rendered="#{row.gpsLost}">
+										<i class="pi pi-map-marker" aria-hidden="true"/>
+										#{msg['stat.gpsLostTrip']}
+									</h:panelGroup>
+									<p class="tour-hint" style="margin-top: 14px;">
+										<i class="pi pi-map-marker" aria-hidden="true"/>
+										#{empty row.track
+												? 'Chưa nhận vị trí GPS từ hướng dẫn viên.'
+												: 'Vị trí gần nhất: '}#{tourStatController.latestLocation(row)}
+									</p>
+								</div>
+								<div class="tour-live-map" data-map="#{tourStatController.mapJson(row)}"
+										data-key="trip-#{row.departure.departureId}" role="img"
+										aria-label="Bản đồ chuyến đang chạy"></div>
+							</div>
+						</section>
+					</ui:repeat>
+				</h:panelGroup>
+			</h:form>
+			<div id="tripLive" hidden="hidden" data-context="#{request.contextPath}"></div>
+			<h:outputScript name="js/tour-live.js" target="body"/>
+			<ui:include src="/WEB-INF/templates/UI_TR_DangTai.xhtml"/>
+		</main>
+	</ui:define>
+</ui:composition>

@@ -1,0 +1,45 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<f:metadata><f:viewAction action="#{reportController.initializePending}" onPostback="false"/></f:metadata>
+	<ui:define name="title">Đơn chờ xử lý</ui:define>
+	<ui:define name="head"><h:outputStylesheet name="css/booking.css"/></ui:define>
+	<ui:define name="content">
+		<main class="booking-page">
+			<header class="booking-heading"><div><p class="booking-eyebrow">QUẢN TRỊ</p><h1>Đơn chờ xử lý</h1></div>
+				<p:commandButton value="Excel" ajax="false"><p:dataExporter type="xls" target="pendingTable" fileName="DonChoXuLy"/></p:commandButton>
+				<p:commandButton value="PDF" ajax="false"><p:dataExporter type="pdf" target="pendingTable" fileName="DonChoXuLy"/></p:commandButton>
+				<p:commandButton value="CSV" action="#{reportController.exportCsv('PENDING')}" ajax="false"/>
+			</header>
+			<h:form id="pendingReportForm">
+				<p:growl id="growl" showDetail="true" life="5000"><p:autoUpdate/></p:growl>
+				<p:messages id="messages" closable="true"/>
+				<p:dataTable id="pendingTable" value="#{reportController.pendingRows}" var="row"
+						paginator="true" rows="20"
+						rowStyleClass="#{reportController.isPendingOverdue(row) ? 'finance-overdue-row' : ''}"
+						emptyMessage="Hiện không có đơn nào chờ xử lý.">
+					<p:column headerText="#{msg['common.bookingCode']}">##{row.booking.bookingId}</p:column>
+					<p:column headerText="#{msg['common.customer']}">#{row.booking.contactName}</p:column>
+					<p:column headerText="Tour">#{row.tourName}</p:column>
+					<p:column headerText="#{msg['common.priority']}" sortBy="#{row.booking.priority}">
+						#{row.booking.priority}
+					</p:column>
+					<p:column headerText="Thời gian chờ">
+						#{reportController.waitingLabel(row)}
+					</p:column>
+					<p:column headerText="Khách gửi lại">
+						#{row.resent ? 'Khách gửi lại' : ''}
+					</p:column>
+					<p:column headerText="Liên kết">
+						<h:link outcome="BK_DatHo" value="Xử lý">
+							<f:param name="bookingId" value="#{row.booking.bookingId}"/>
+						</h:link>
+					</p:column>
+				</p:dataTable>
+			</h:form>
+		</main>
+	</ui:define>
+</ui:composition>

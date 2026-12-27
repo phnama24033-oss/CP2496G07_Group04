@@ -1,0 +1,31 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets">
+	<!-- Thẻ số liệu dùng chung của module tour.
+		Bắt buộc: icon (pi-...), label (nhãn ngắn), value (số lớn),
+		hint (một dòng so sánh hoặc giải thích).
+		Tùy chọn: hintA, hintB, hintC (điền vào {0}, {1}, {2} của hint),
+		tone (is-warning: vàng, is-danger: đỏ),
+		outcome (trang danh sách; để trống thì thẻ không bấm được) và các tham
+		số của trang đó: linkStatus, linkView, linkFrom, linkTo, linkTourId -->
+	<h:link outcome="#{outcome}" disabled="#{empty outcome}"
+			styleClass="stat-card #{tone}">
+		<f:param name="status" value="#{linkStatus}" disable="#{empty linkStatus}"/>
+		<f:param name="view" value="#{linkView}" disable="#{empty linkView}"/>
+		<f:param name="from" value="#{linkFrom}" disable="#{empty linkFrom}"/>
+		<f:param name="to" value="#{linkTo}" disable="#{empty linkTo}"/>
+		<f:param name="tourId" value="#{linkTourId}" disable="#{empty linkTourId}"/>
+		<span class="stat-label"><i class="pi #{icon}" aria-hidden="true"/>#{label}</span>
+		<strong>#{value}</strong>
+		<h:outputFormat value="#{hint}" styleClass="stat-hint">
+			<f:param value="#{hintA}"/>
+			<f:param value="#{hintB}"/>
+			<f:param value="#{hintC}"/>
+		</h:outputFormat>
+		<h:panelGroup styleClass="stat-go" rendered="#{not empty outcome}">
+			#{msg['stat.viewList']} <i class="pi pi-arrow-right" aria-hidden="true"/>
+		</h:panelGroup>
+	</h:link>
+</ui:composition>

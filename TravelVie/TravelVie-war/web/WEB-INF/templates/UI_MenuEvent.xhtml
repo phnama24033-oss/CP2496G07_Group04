@@ -1,0 +1,17 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<p:submenu label="#{msg['nav.events']}" icon="pi pi-calendar"
+			expanded="#{request.requestURI.contains('/EV_')}"
+			rendered="#{roleBean.hasRole('ADMIN,OPERATOR,GUIDE,ACCOUNTANT,TOUR_CREATOR')}">
+		<p:menuitem value="#{msg['nav.manageEvents']}" outcome="/EV_DSEvent"
+				icon="pi pi-list"
+				rendered="#{roleBean.hasRole('ADMIN,OPERATOR,GUIDE,ACCOUNTANT')}"/>
+		<p:menuitem value="#{msg['nav.myTasks']}"
+				outcome="/EV_CongViecCuaToi" icon="pi pi-check-square"/>
+		<p:menuitem value="#{msg['nav.staffSchedule']}" outcome="/EV_LichNhanSu"
+				icon="pi pi-users"
+				rendered="#{roleBean.hasRole('ADMIN,OPERATOR')}"/>
+	</p:submenu>
+</ui:composition>
