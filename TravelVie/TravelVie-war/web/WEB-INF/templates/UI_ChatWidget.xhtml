@@ -1,0 +1,12 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:ui="jakarta.faces.facelets">
+	<ui:fragment rendered="#{not roleBean.loggedIn
+			or roleBean.hasRole('CUSTOMER,OPERATOR,ADMIN,GUIDE')}">
+		<div id="chatWidget" data-user="#{sessionScope.userId}"
+				data-role="#{roleBean.loggedIn ? sessionScope.roleName : 'GUEST'}"
+				data-context="#{request.contextPath}"></div>
+		<h:outputStylesheet name="css/chat.css"/>
+		<h:outputScript name="js/chat.js" target="body"/>
+	</ui:fragment>
+</ui:composition>

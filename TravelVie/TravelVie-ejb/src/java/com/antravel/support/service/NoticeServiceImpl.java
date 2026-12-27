@@ -11,20 +11,30 @@
 //  Edit date	:	27/12/2026
 //  Content		:	Thêm nhắc nhở nội bộ của chuyến, cài đặt markRead
 //  ChangedSign	:
+//--------------------------- EDIT ---------------------------//
+//  Editor		:	Project Team
+//  Edit date	:	26/12/2026
+//  Content		:	Cài đặt đăng ký thiết bị và bật/tắt loại thông báo
+//  ChangedSign	:	@webpush
 package com.antravel.support.service;
 
 import com.antravel.booking.service.BookingService;
 import com.antravel.common.AbstractService;
+import com.antravel.common.BusinessException;
 import com.antravel.common.IConstants;
 import com.antravel.entity.Booking;
 import com.antravel.entity.Notification;
+import com.antravel.entity.PushSubscription;
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
+import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Cài đặt NoticeService. Người phụ trách module support viết code trong file
@@ -47,7 +57,7 @@ public class NoticeServiceImpl extends AbstractService
 	@Override
 	public void notifyUser(Integer userId, String noticeType, String title,
 			String content) {
-		// Lưu thông báo trong trang; phần Web Push làm ở chức năng Thông báo đẩy
+		// @webpush: PushDispatcher sẽ đẩy dòng này ra thiết bị
 		Notification notice = new Notification();
 		notice.setUserId(userId);
 		notice.setNoticeType(noticeType);
@@ -225,8 +235,88 @@ public class NoticeServiceImpl extends AbstractService
 	@Override
 	public void saveSubscription(Integer userId, String endpoint,
 			String publicKey, String authKey) {
-		// Implementation go here
-		throw notImplemented();
+		List<PushSubscription> deviceList = null;
+		PushSubscription device = null;
+
+		check(userId != null, "Bạn cần đăng nhập.");
+		check(endpoint != null && endpoint.length() <= 500
+				&& WebPushClient.isAllowed(endpoint),
+				"Địa chỉ nhận thông báo không hợp lệ.");
+		check(publicKey != null && publicKey.matches("[A-Za-z0-9_-]{80,100}")
+				&& authKey != null
+				&& authKey.matches("[A-Za-z0-9_-]{16,40}"),
+				"Khóa của thiết bị không hợp lệ.");
+		deviceList = findDevices(endpoint);
+		// Một thiết bị chỉ thuộc về người đăng nhập gần nhất
+		device = deviceList.isEmpty()
+				? new PushSubscription() : deviceList.get(0);
+		device.setUserId(userId);
+		device.setEndpoint(endpoint);
+		device.setPublicKey(publicKey);
+		device.setAuthKey(authKey);
+		if (deviceList.isEmpty()) {
+			em.persist(device);
+		}
+	}
+
+	@Override
+	public void removeSubscription(Integer userId, String endpoint) {
+		for (PushSubscription device : findDevices(endpoint)) {
+			if (device.getUserId().equals(userId)) {
+				em.remove(device);
+			}
+		}
+	}
+
+	@Override
+	public String findPushKey() {
+		return WebPushClient.findPublicKey();
+	}
+
+	@Override
+	public Set<String> findMutedTypes(Integer userId) {
+		try {
+			return PushMuteStore.find(userId);
+		} catch (IOException e) {
+			throw new BusinessException(
+					"Không đọc được cài đặt thông báo.");
+		}
+	}
+
+	@Override
+	public void saveMutedTypes(Integer userId, List<String> mutedList) {
+		check(userId != null, "Bạn cần đăng nhập.");
+		check(!mutedList.contains(IConstants.NOTICE_SOS),
+				"Không thể tắt thông báo SOS.");
+		try {
+			PushMuteStore.save(userId, new HashSet<String>(mutedList));
+		} catch (IOException e) {
+			throw new BusinessException(
+					"Không lưu được cài đặt thông báo.");
+		}
+	}
+
+	@Override
+	public void notifyWithLink(Integer userId, String noticeType,
+			String title, String content, String linkPath) {
+		Notification notice = new Notification();
+
+		notice.setUserId(userId);
+		// CSDL không có loại EVENT nên lưu GENERAL
+		notice.setNoticeType(IConstants.NOTICE_EVENT.equals(noticeType)
+				? IConstants.NOTICE_GENERAL : noticeType);
+		notice.setTitle(title);
+		notice.setContent(content);
+		em.persist(notice);
+		em.flush();
+		PushMemory.addEventLink(notice.getNotificationId(), linkPath);
+	}
+
+	private List<PushSubscription> findDevices(String endpoint) {
+		return em.createQuery("SELECT s FROM PushSubscription s "
+				+ "WHERE s.endpoint = :endpoint", PushSubscription.class)
+				.setParameter("endpoint", endpoint)
+				.getResultList();
 	}
 
 	private void validateLimit(int limit) {

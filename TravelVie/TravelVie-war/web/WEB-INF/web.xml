@@ -28,6 +28,11 @@
 		<servlet-name>Faces Servlet</servlet-name>
 		<url-pattern>*.xhtml</url-pattern>
 	</servlet-mapping>
+	<!-- @webpush -->
+	<mime-mapping>
+		<extension>webmanifest</extension>
+		<mime-type>application/manifest+json</mime-type>
+	</mime-mapping>
 	<session-config>
 		<session-timeout>30</session-timeout>
 	</session-config>

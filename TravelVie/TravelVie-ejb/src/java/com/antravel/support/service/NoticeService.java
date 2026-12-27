@@ -11,11 +11,17 @@
 //  Edit date	:
 //  Content		:
 //  ChangedSign	:
+//--------------------------- EDIT ---------------------------//
+//  Editor		:	Project Team
+//  Edit date	:	26/12/2026
+//  Content		:	Thêm các hàm cho thông báo đẩy
+//  ChangedSign	:	@webpush
 package com.antravel.support.service;
 
 import com.antravel.entity.Notification;
 import jakarta.ejb.Local;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Thông báo trong trang và thông báo đẩy. Module: support. Được gọi bởi: Mọi
@@ -136,4 +142,43 @@ public interface NoticeService {
 	 */
 	void saveSubscription(Integer userId, String endpoint, String publicKey,
 			String authKey);
+
+	/**
+	 * Hủy đăng ký thiết bị của chính người dùng
+	 * @author Project Team
+	 * @param userId Mã người dùng
+	 * @param endpoint Địa chỉ đẩy của thiết bị
+	 */
+	void removeSubscription(Integer userId, String endpoint);
+
+	/** @return Khóa công khai VAPID, null nếu máy chủ chưa cấu hình */
+	String findPushKey();
+
+	/**
+	 * Các loại thông báo đẩy người dùng đã tắt
+	 * @author Project Team
+	 * @param userId Mã người dùng
+	 * @return Tập loại thông báo
+	 */
+	Set<String> findMutedTypes(Integer userId);
+
+	/**
+	 * Lưu lại toàn bộ loại đã tắt. SOS không tắt được.
+	 * @author Project Team
+	 * @param userId Mã người dùng
+	 * @param mutedList Các loại cần tắt
+	 */
+	void saveMutedTypes(Integer userId, List<String> mutedList);
+
+	/**
+	 * Thông báo kèm trang cần mở khi người nhận nhấn vào
+	 * @author Project Team
+	 * @param userId Mã người dùng
+	 * @param noticeType Loại thông báo
+	 * @param title Tiêu đề
+	 * @param content Nội dung
+	 * @param linkPath Đường dẫn trong ứng dụng, bắt đầu bằng /
+	 */
+	void notifyWithLink(Integer userId, String noticeType, String title,
+			String content, String linkPath);
 }

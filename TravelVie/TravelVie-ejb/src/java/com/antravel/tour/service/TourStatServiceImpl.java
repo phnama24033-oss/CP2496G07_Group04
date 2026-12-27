@@ -391,7 +391,7 @@ public class TourStatServiceImpl extends AbstractService
 		check(actor != null
 				&& IConstants.USER_ACTIVE.equals(actor.getStatus())
 				&& List.of(IConstants.ROLE_ADMIN, IConstants.ROLE_OPERATOR,
-						IConstants.ROLE_TOUR_CREATOR, IConstants.ROLE_GUIDE)
+						IConstants.ROLE_GUIDE)
 						.contains(actor.getRoleName()),
 				TourRules.ERROR_FORBIDDEN);
 		return actor;

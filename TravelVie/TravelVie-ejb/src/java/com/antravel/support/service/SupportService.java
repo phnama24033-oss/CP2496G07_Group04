@@ -11,6 +11,11 @@
 //  Edit date	:
 //  Content		:
 //  ChangedSign	:
+//--------------------------- EDIT ---------------------------//
+//  Editor		:	Project Team
+//  Edit date	:	24/12/2026
+//  Content		:	Thêm chat khách vãng lai
+//  ChangedSign	:	@guestchat
 package com.antravel.support.service;
 
 import com.antravel.entity.SupportMessage;
@@ -154,4 +159,46 @@ public interface SupportService {
 	 */
 	List<SupportRequest> releaseUnanswered(Collection<Integer> onlineIds,
 			int waitMinutes);
+
+	/**
+	 * Tạo phiên chat cho khách chưa đăng nhập
+	 * @author Project Team
+	 * @param guestName Tên khách
+	 * @param phone Số điện thoại, có thể để trống
+	 * @return SupportRequest thuộc tài khoản khách vãng lai
+	 */
+	SupportRequest openGuestChat(String guestName, String phone);
+
+	/**
+	 * Phiên chat của khách vãng lai theo mã
+	 * @author Project Team
+	 * @param requestId Mã cuộc chat
+	 * @return SupportRequest hoặc null nếu không phải phiên vãng lai
+	 */
+	SupportRequest findGuestChat(Integer requestId);
+
+	/**
+	 * Tên và số điện thoại khách vãng lai đã khai
+	 * @author Project Team
+	 * @param requestId Mã cuộc chat
+	 * @return Chuỗi "tên - số điện thoại"
+	 */
+	String findGuestLabel(Integer requestId);
+
+	/**
+	 * Trả lời tự động khi chưa có nhân viên trả lời khách
+	 * @author Project Team
+	 * @param requestId Mã cuộc chat
+	 * @param question Tin khách vừa gửi
+	 * @return Tin tự động, hoặc null nếu không cần trả lời
+	 */
+	SupportMessage autoReply(Integer requestId, String question);
+
+	/**
+	 * Chuyển phiên vãng lai vào tài khoản khách sau khi khách xác nhận
+	 * @author Project Team
+	 * @param requestId Mã phiên lấy từ cookie đã kiểm tra chữ ký
+	 * @param customerId Mã khách hàng đang đăng nhập
+	 */
+	void claimGuestChat(Integer requestId, Integer customerId);
 }

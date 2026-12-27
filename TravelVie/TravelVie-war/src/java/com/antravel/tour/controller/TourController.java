@@ -125,8 +125,7 @@ public class TourController extends BaseController
 	 * @param event Sự kiện tải ảnh từ PrimeFaces
 	 */
 	public void handleTourImageUpload(FileUploadEvent event) {
-		if (!IConstants.ROLE_OPERATOR.equals(getCurrentRole())
-				&& !IConstants.ROLE_TOUR_CREATOR.equals(getCurrentRole())) {
+		if (!IConstants.ROLE_OPERATOR.equals(getCurrentRole())) {
 			addError("Bạn không có quyền tải ảnh tour lên.");
 			return;
 		}

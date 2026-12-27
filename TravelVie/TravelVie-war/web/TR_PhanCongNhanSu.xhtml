@@ -42,10 +42,10 @@
 										itemLabel="#{option.tourName} - #{rosterController.departureTimeLabel(option.departure)}"/>
 								<p:ajax process="@this"
 										listener="#{rosterController.onDepartureChange}"
-										update="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR') ? 'assignmentPanel workloadPanel staff conflictPanel assign growl' : 'assignmentPanel workloadPanel growl'}"/>
+										update="#{roleBean.hasRole('OPERATOR') ? 'assignmentPanel workloadPanel staff conflictPanel assign growl' : 'assignmentPanel workloadPanel growl'}"/>
 							</p:selectOneMenu>
 						</div>
-						<ui:fragment rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR')}">
+						<ui:fragment rendered="#{roleBean.hasRole('OPERATOR')}">
 						<div class="tour-field">
 							<h:outputLabel for="duty" value="Nhiệm vụ"/>
 							<p:selectOneMenu id="duty"
@@ -85,7 +85,7 @@
 						</div>
 						</ui:fragment>
 					</div>
-					<ui:fragment rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR')}">
+					<ui:fragment rendered="#{roleBean.hasRole('OPERATOR')}">
 					<h:panelGroup id="conflictPanel" layout="block">
 						<h:panelGroup layout="block" rendered="#{not empty rosterController.conflicts}"
 								styleClass="roster-conflict #{rosterController.assignBlocked ? 'is-blocked' : ''}">
@@ -129,7 +129,7 @@
 									<ui:include src="/WEB-INF/templates/UI_TR_TrangThaiRong.xhtml">
 										<ui:param name="icon" value="pi-users"/>
 										<ui:param name="title" value="#{msg['tour.empty.staff']}"/>
-										<ui:param name="text" value="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR') ? msg['tour.empty.staff.text'] : ''}"/>
+										<ui:param name="text" value="#{roleBean.hasRole('OPERATOR') ? msg['tour.empty.staff.text'] : ''}"/>
 									</ui:include>
 								</ui:fragment>
 							</f:facet>
@@ -140,7 +140,7 @@
 								<span class="tour-type-badge">#{rosterController.dutyLabel(row.assignment.duty)}</span>
 							</p:column>
 							<p:column headerText="Thao tác" styleClass="is-actions"
-									rendered="#{roleBean.hasRole('OPERATOR,TOUR_CREATOR')}"
+									rendered="#{roleBean.hasRole('OPERATOR')}"
 									style="width: 190px; text-align:right;">
 								<div class="tour-row-actions">
 									<p:commandButton value="Bỏ phân công"

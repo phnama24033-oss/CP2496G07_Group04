@@ -19,7 +19,7 @@
                 <p:growl id="growl" showDetail="false" life="4000"/>
 
                 <h:panelGroup id="editor" layout="block"
-                              rendered="#{tourController.formReady and roleBean.hasRole('OPERATOR,TOUR_CREATOR')}">
+                              rendered="#{tourController.formReady and roleBean.hasRole('OPERATOR')}">
                     <header class="tour-hero">
                         <div>
                             <h1>#{tourController.current.tourId == null ? 'Tạo tour mới' : 'Cập nhật tour'}</h1>

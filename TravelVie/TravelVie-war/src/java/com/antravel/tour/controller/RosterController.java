@@ -313,8 +313,6 @@ public class RosterController extends BaseController
 		staffOptions = new ArrayList<UserAccount>();
 		staffOptions.addAll(activeUsers(
 				accountService.findUsers(IConstants.ROLE_OPERATOR)));
-		staffOptions.addAll(activeUsers(
-				accountService.findUsers(IConstants.ROLE_TOUR_CREATOR)));
 	}
 
 	/**

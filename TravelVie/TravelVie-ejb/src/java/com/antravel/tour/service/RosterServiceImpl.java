@@ -180,8 +180,7 @@ public class RosterServiceImpl extends AbstractService
 				"Không tìm thấy tài khoản.");
 		check(IConstants.USER_ACTIVE.equals(user.getStatus())
 				&& (IConstants.ROLE_GUIDE.equals(user.getRoleName())
-				|| IConstants.ROLE_OPERATOR.equals(user.getRoleName())
-				|| IConstants.ROLE_TOUR_CREATOR.equals(user.getRoleName())),
+				|| IConstants.ROLE_OPERATOR.equals(user.getRoleName())),
 				"Tài khoản không có quyền xem lịch phân công.");
 		return findSchedule(userId);
 	}
@@ -209,9 +208,7 @@ public class RosterServiceImpl extends AbstractService
 				? null : em.find(UserAccount.class, creatorId);
 		check(creator != null
 				&& IConstants.USER_ACTIVE.equals(creator.getStatus())
-				&& (IConstants.ROLE_TOUR_CREATOR.equals(
-						creator.getRoleName())
-				|| IConstants.ROLE_OPERATOR.equals(creator.getRoleName())),
+				&& IConstants.ROLE_OPERATOR.equals(creator.getRoleName()),
 				"Bạn không có quyền thực hiện thao tác này.");
 		return creator;
 	}
@@ -245,8 +242,7 @@ public class RosterServiceImpl extends AbstractService
 		boolean roleMatches = staff != null
 				&& (IConstants.DUTY_GUIDE.equals(duty)
 				? IConstants.ROLE_GUIDE.equals(staff.getRoleName())
-				: IConstants.ROLE_OPERATOR.equals(staff.getRoleName())
-				|| IConstants.ROLE_TOUR_CREATOR.equals(staff.getRoleName()));
+				: IConstants.ROLE_OPERATOR.equals(staff.getRoleName()));
 		check(staff != null && IConstants.USER_ACTIVE.equals(staff.getStatus())
 				&& roleMatches,
 				"Nhân sự không tồn tại, đã ngừng hoạt động hoặc sai vai trò.");

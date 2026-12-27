@@ -673,8 +673,7 @@ public class TourServiceImpl extends AbstractService
 				: em.find(UserAccount.class, creatorId);
 		check(actor != null
 				&& IConstants.USER_ACTIVE.equals(actor.getStatus())
-				&& (IConstants.ROLE_TOUR_CREATOR.equals(actor.getRoleName())
-				|| IConstants.ROLE_OPERATOR.equals(actor.getRoleName())),
+				&& IConstants.ROLE_OPERATOR.equals(actor.getRoleName()),
 				TourRules.ERROR_FORBIDDEN);
 		return actor;
 	}

@@ -4,7 +4,7 @@
 	xmlns:p="http://primefaces.org/ui">
 	<p:submenu label="#{msg['nav.events']}" icon="pi pi-calendar"
 			expanded="#{request.requestURI.contains('/EV_')}"
-			rendered="#{roleBean.hasRole('ADMIN,OPERATOR,GUIDE,ACCOUNTANT,TOUR_CREATOR')}">
+			rendered="#{roleBean.hasRole('ADMIN,OPERATOR,GUIDE,ACCOUNTANT')}">
 		<p:menuitem value="#{msg['nav.manageEvents']}" outcome="/EV_DSEvent"
 				icon="pi pi-list"
 				rendered="#{roleBean.hasRole('ADMIN,OPERATOR,GUIDE,ACCOUNTANT')}"/>

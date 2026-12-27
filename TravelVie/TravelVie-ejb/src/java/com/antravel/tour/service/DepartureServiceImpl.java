@@ -249,10 +249,8 @@ public class DepartureServiceImpl extends AbstractService
 				? null : em.find(UserAccount.class, creatorId);
 		check(creator != null
 				&& IConstants.USER_ACTIVE.equals(creator.getStatus())
-				&& (IConstants.ROLE_TOUR_CREATOR.equals(
-						creator.getRoleName())
-				|| IConstants.ROLE_OPERATOR.equals(
-						creator.getRoleName())),
+				&& IConstants.ROLE_OPERATOR.equals(
+						creator.getRoleName()),
 				"Bạn không có quyền thực hiện thao tác này.");
 		return creator;
 	}

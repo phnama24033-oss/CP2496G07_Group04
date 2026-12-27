@@ -19,6 +19,11 @@
 //				giao diện và service dùng chung một luật; thêm xem sự
 //				kiện theo vai trò
 //  ChangedSign	:	@event
+//--------------------------- EDIT ---------------------------//
+//  Editor		:	Project Team
+//  Edit date	:	26/12/2026
+//  Content		:	Gửi thông báo khi sự kiện thay đổi trạng thái
+//  ChangedSign	:	@webpush
 package com.antravel.event.service;
 
 import com.antravel.account.service.AccountService;
@@ -31,6 +36,7 @@ import com.antravel.entity.EventCost;
 import com.antravel.entity.EventPlan;
 import com.antravel.entity.EventTask;
 import com.antravel.entity.UserAccount;
+import com.antravel.support.service.NoticeService;
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import java.math.BigDecimal;
@@ -78,6 +84,10 @@ public class EventServiceImpl extends AbstractEventService
 
 	@EJB
 	private IncidentService incidentService;
+
+	// @webpush
+	@EJB
+	private NoticeService noticeService;
 
 
 	// Methods ---------------------------------------------------
@@ -360,6 +370,9 @@ public class EventServiceImpl extends AbstractEventService
 				: IConstants.EVENT_REJECTED);
 		logEvent(reviewerId, eventId, IConstants.ACTION_UPDATE,
 				approved ? "APPROVE" : "REJECT", reviewNote, null);
+		// @webpush
+		notifyEventChange(plan, reviewerId, approved
+				? "Kế hoạch đã được duyệt" : "Kế hoạch bị từ chối");
 	}
 
 	@Override
@@ -408,6 +421,10 @@ public class EventServiceImpl extends AbstractEventService
 		logEvent(actorId, eventId, IConstants.ACTION_UPDATE,
 				IConstants.EVENT_PREPARING.equals(status) ? "PREPARE" : "RUN",
 				"", null);
+		// @webpush
+		notifyEventChange(plan, actorId,
+				IConstants.EVENT_PREPARING.equals(status)
+						? "Sự kiện bắt đầu chuẩn bị" : "Sự kiện đang diễn ra");
 	}
 
 	@Override
@@ -435,6 +452,8 @@ public class EventServiceImpl extends AbstractEventService
 		extra.put("confirmedTotal", impact.getConfirmedTotal().toPlainString());
 		logEvent(actorId, eventId, IConstants.ACTION_UPDATE, "CANCEL", text,
 				extra);
+		// @webpush
+		notifyEventChange(plan, actorId, "Sự kiện đã bị hủy");
 	}
 
 	@Override
@@ -866,5 +885,46 @@ public class EventServiceImpl extends AbstractEventService
 		itemList.add(new ReadinessItem("Mọi sự cố đã có cách xử lý",
 				openIncidentCount == 0, "Còn " + openIncidentCount
 				+ " sự cố chưa ghi cách xử lý."));
+	}
+
+	/**
+	 * @webpush: báo cho điều hành phụ trách, người được giao việc và khách
+	 * đang có quyền xem. Người vừa thao tác không nhận.
+	 * @author Project Team
+	 * @param plan Sự kiện vừa thay đổi
+	 * @param actorId Người thao tác
+	 * @param title Tiêu đề thông báo
+	 */
+	private void notifyEventChange(EventPlan plan, Integer actorId,
+			String title) {
+		Set<Integer> staffSet = new LinkedHashSet<Integer>();
+		List<Integer> customerList = em.createQuery(
+				"SELECT a.userId FROM EventCustomerAccess a "
+				+ "WHERE a.eventId = :eventId AND a.accessStatus = 'ACTIVE'",
+				Integer.class)
+				.setParameter("eventId", plan.getEventId())
+				.getResultList();
+
+		staffSet.add(plan.getOperatorId());
+		staffSet.addAll(em.createQuery("SELECT t.assigneeId FROM EventTask t "
+				+ "WHERE t.eventId = :eventId AND t.assigneeId IS NOT NULL",
+				Integer.class)
+				.setParameter("eventId", plan.getEventId())
+				.getResultList());
+		staffSet.remove(actorId);
+		for (Integer userId : staffSet) {
+			noticeService.notifyWithLink(userId, IConstants.NOTICE_EVENT,
+					title, plan.getEventName(),
+					"/EV_XemEvent.xhtml?eventId=" + plan.getEventId());
+		}
+		// Khách chỉ được báo khi sự kiện đã công bố cho khách
+		if (plan.getCustomerPublishedAt() == null) {
+			return;
+		}
+		for (Integer userId : new LinkedHashSet<Integer>(customerList)) {
+			noticeService.notifyWithLink(userId, IConstants.NOTICE_EVENT,
+					title, plan.getEventName(),
+					"/CUS_XemEvent.xhtml?eventId=" + plan.getEventId());
+		}
 	}
 }

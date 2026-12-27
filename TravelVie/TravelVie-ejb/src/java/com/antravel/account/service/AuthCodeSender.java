@@ -11,6 +11,11 @@
 //  Edit date	:
 //  Content		:
 //  ChangedSign	:
+//--------------------------- EDIT ---------------------------//
+//  Editor		:	Project Team
+//  Edit date	:	25/12/2026
+//  Content		:	Đăng ký bằng email/SĐT, xác thực email OTP
+//  ChangedSign	:	@regotp
 package com.antravel.account.service;
 
 import com.antravel.entity.UserAccount;
@@ -24,6 +29,12 @@ import jakarta.mail.Transport;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import java.io.File;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.security.KeyStore;
 import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
@@ -67,6 +78,30 @@ public class AuthCodeSender {
 	 * @param minutes Số phút mã còn hiệu lực
 	 */
 	public void sendResetCode(UserAccount user, String code, int minutes) {
+		sendEmail(user, code, minutes, "đặt lại mật khẩu");
+	}
+
+	/**
+	 * Gửi mã OTP xác thực email khi khách đăng ký
+	 * @author Project Team
+	 * @param user Người nhận (phải có email)
+	 * @param code Mã OTP 6 số
+	 * @param minutes Số phút mã còn hiệu lực
+	 */
+	public void sendVerifyCode(UserAccount user, String code, int minutes) {
+		sendEmail(user, code, minutes, "xác thực tài khoản");
+	}
+
+	/**
+	 * Gửi email chứa mã OTP
+	 * @author Project Team
+	 * @param user Người nhận
+	 * @param code Mã OTP 6 số
+	 * @param minutes Số phút mã còn hiệu lực
+	 * @param action Mục đích của mã
+	 */
+	private void sendEmail(UserAccount user, String code, int minutes,
+			String action) {
 		final String mailUser = setting("antravel.mail.user",
 				"ANTRAVEL_MAIL_USER");
 		final String mailPassword = setting("antravel.mail.password",
@@ -78,8 +113,8 @@ public class AuthCodeSender {
 		if (mailUser == null || mailPassword == null) {
 			// Chưa cấu hình email: chỉ để chạy thử, ghi OTP vào log
 			LOG.log(Level.WARNING, "[AN-TRAVEL][DEV] Chua cau hinh email. "
-					+ "OTP dat lai mat khau cho {0}: {1}",
-					new Object[] {user.getEmail(), code});
+					+ "OTP {0} cho {1}: {2}",
+					new Object[] {action, user.getEmail(), code});
 			return;
 		}
 		props.put("mail.smtp.auth", "true");
@@ -113,9 +148,9 @@ public class AuthCodeSender {
 					"An Travel and Events"));
 			message.setRecipient(Message.RecipientType.TO,
 					new InternetAddress(user.getEmail()));
-			message.setSubject("Mã OTP đặt lại mật khẩu", "UTF-8");
+			message.setSubject("Mã OTP " + action, "UTF-8");
 			message.setText("Xin chào " + user.getFullName() + ",\n\n"
-					+ "Mã OTP đặt lại mật khẩu của bạn là: " + code + "\n"
+					+ "Mã OTP " + action + " của bạn là: " + code + "\n"
 					+ "Mã có hiệu lực trong " + minutes + " phút và chỉ dùng "
 					+ "được một lần.\n\n"
 					+ "Nếu bạn không yêu cầu, hãy bỏ qua email này và không "
@@ -125,6 +160,79 @@ public class AuthCodeSender {
 			// Không ghi OTP vào log khi đã cấu hình email thật
 			LOG.log(Level.SEVERE, "Khong gui duoc email OTP toi "
 					+ user.getEmail(), e);
+		}
+	}
+
+	/**
+	 * Gửi mã OTP bằng SMS qua eSMS. Cấu hình bằng biến môi trường hoặc tùy
+	 * chọn JVM: ANTRAVEL_SMS_TOKEN (ApiKey), ANTRAVEL_SMS_SECRET
+	 * (SecretKey), ANTRAVEL_SMS_SENDER (brandname đã được duyệt),
+	 * ANTRAVEL_SMS_TEMPLATE (mẫu tin không dấu đã đăng ký, có {code}),
+	 * ANTRAVEL_SMS_SANDBOX (1: chỉ thử kết nối, không gửi tin).
+	 * Chưa có ApiKey thì chỉ ghi OTP vào log.
+	 * @author Project Team
+	 * @param user Người nhận (phải có số điện thoại)
+	 * @param code Mã OTP 6 số
+	 * @param minutes Số phút mã còn hiệu lực
+	 */
+	public void sendSms(UserAccount user, String code, int minutes) {
+		String apiKey = setting("antravel.sms.token", "ANTRAVEL_SMS_TOKEN");
+		String secretKey = setting("antravel.sms.secret",
+				"ANTRAVEL_SMS_SECRET", "");
+		String brandName = setting("antravel.sms.sender",
+				"ANTRAVEL_SMS_SENDER", "");
+		String template = setting("antravel.sms.template",
+				"ANTRAVEL_SMS_TEMPLATE", "");
+		String sandbox = setting("antravel.sms.sandbox",
+				"ANTRAVEL_SMS_SANDBOX", "0");
+		String safeValue = "[A-Za-z0-9 ._,:{}!()-]+";
+		String body = null;
+
+		// @regotp: chuyển nhà cung cấp từ SpeedSMS sang eSMS
+		if (apiKey == null) {
+			LOG.log(Level.WARNING, "[AN-TRAVEL][DEV] Chua cau hinh SMS. "
+					+ "OTP cho {0}: {1}",
+					new Object[] {user.getPhone(), code});
+			return;
+		}
+		if (!apiKey.matches(safeValue) || !secretKey.matches(safeValue)
+				|| !brandName.matches(safeValue)
+				|| !template.matches(safeValue)
+				|| !template.contains("{code}")
+				|| !sandbox.matches("[01]")) {
+			LOG.severe("Cau hinh eSMS thieu hoac khong hop le");
+			return;
+		}
+		body = "{\"ApiKey\":\"" + apiKey
+				+ "\",\"SecretKey\":\"" + secretKey
+				+ "\",\"Brandname\":\"" + brandName
+				+ "\",\"Phone\":\"" + user.getPhone()
+				+ "\",\"Content\":\"" + template.replace("{code}", code)
+						.replace("{minutes}", String.valueOf(minutes))
+				+ "\",\"SmsType\":\"2\",\"IsUnicode\":\"0\""
+				+ ",\"Sandbox\":\"" + sandbox + "\"}";
+		try {
+			HttpRequest request = HttpRequest.newBuilder(URI.create(
+					"https://rest.esms.vn/MainService.svc/json/"
+					+ "SendMultipleMessage_V4_post_json/"))
+					.timeout(Duration.ofSeconds(10))
+					.header("Content-Type", "application/json")
+					.POST(HttpRequest.BodyPublishers.ofString(body))
+					.build();
+			HttpResponse<String> response = HttpClient.newBuilder()
+					.connectTimeout(Duration.ofSeconds(10)).build()
+					.send(request, HttpResponse.BodyHandlers.ofString());
+
+			if (response.statusCode() != 200 || !response.body().matches(
+					"(?s).*\"CodeResult\"\\s*:\\s*\"100\".*")) {
+				// Không ghi OTP hay khóa API vào log
+				LOG.log(Level.SEVERE, "eSMS tu choi, HTTP {0}: {1}",
+						new Object[] {response.statusCode(), response.body()});
+			}
+		} catch (IOException e) {
+			LOG.log(Level.SEVERE, "Khong gui duoc SMS OTP", e);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
 		}
 	}
 

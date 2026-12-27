@@ -11,8 +11,15 @@
 //  Edit date	:	14/12/2026
 //  Content		:	Cài đặt chat
 //  ChangedSign	:
+//--------------------------- EDIT ---------------------------//
+//  Editor		:	Project Team
+//  Edit date	:	24/12/2026
+//  Content		:	Chat khách vãng lai, tách quyền xem theo từng phiên
+//  ChangedSign	:	@guestchat
 package com.antravel.support.service;
 
+import com.antravel.content.service.FaqService;
+import com.antravel.entity.Faq;
 import com.antravel.account.service.AccountService;
 import com.antravel.common.AbstractService;
 import com.antravel.common.IConstants;
@@ -53,6 +60,9 @@ public class SupportServiceImpl extends AbstractService
 	@EJB
 	private ChatPresenceBean presence;
 
+	@EJB
+	private FaqService faqService;
+
 	// Methods ---------------------------------------------------
 
 	@Override
@@ -85,6 +95,118 @@ public class SupportServiceImpl extends AbstractService
 	}
 
 	@Override
+	public SupportRequest openGuestChat(String guestName, String phone) {
+		String name = guestName == null ? ""
+				: guestName.replaceAll("\\s+", " ").trim();
+		String number = phone == null ? "" : phone.trim();
+		check(name.length() >= 2 && name.length() <= 50,
+				"Tên từ 2 đến 50 ký tự");
+		check(number.isEmpty() || number.matches("\\+?\\d{9,14}"),
+				"Số điện thoại không hợp lệ");
+		Integer guestId = findGuestId();
+		check(guestId != null, "Chức năng chat cho khách chưa được bật");
+		// Mỗi lần gọi là một phiên riêng, không dùng lại theo customerId
+		SupportRequest request = new SupportRequest();
+		request.setCustomerId(guestId);
+		request.setRequestType(IConstants.REQUEST_TYPE_CHAT);
+		em.persist(request);
+		em.flush();
+		save(request.getRequestId(), guestId, IConstants.MESSAGE_TEXT,
+				IConstants.GUEST_PREFIX + name
+				+ (number.isEmpty() ? "" : " - " + number));
+		return request;
+	}
+
+	@Override
+	public SupportRequest findGuestChat(Integer requestId) {
+		SupportRequest request = requestId == null ? null
+				: em.find(SupportRequest.class, requestId);
+		return request != null && isGuestChat(request) ? request : null;
+	}
+
+	@Override
+	public String findGuestLabel(Integer requestId) {
+		List<SupportMessage> list = em.createQuery("SELECT m"
+				+ " FROM SupportMessage m WHERE m.requestId = :id"
+				+ " ORDER BY m.messageId", SupportMessage.class)
+				.setParameter("id", requestId)
+				.setMaxResults(1)
+				.getResultList();
+		return list.isEmpty() ? "" : list.get(0).getContent()
+				.replace(IConstants.GUEST_PREFIX, "");
+	}
+
+	@Override
+	public SupportMessage autoReply(Integer requestId, String question) {
+		SupportRequest request = findRequest(requestId);
+		Integer botId = findIdByEmail(IConstants.BOT_EMAIL);
+		// SOS phải do người xử lý, không trả lời tự động
+		if (botId == null || !IConstants.REQUEST_TYPE_CHAT
+				.equals(request.getRequestType())
+				|| IConstants.REQUEST_CLOSED.equals(request.getStatus())) {
+			return null;
+		}
+		List<SupportMessage> list = findMessages(requestId,
+				request.getCustomerId(), 200);
+		Integer staffId = request.getAssigneeId();
+		// Người phụ trách đang online và đã trả lời thì hệ thống im lặng
+		if (staffId != null && presence.isOnline(staffId) && list.stream()
+				.anyMatch(m -> staffId.equals(m.getSenderId()))) {
+			return null;
+		}
+		Faq faq = faqService.matchQuestion(question);
+		boolean greeted = list.stream()
+				.anyMatch(m -> botId.equals(m.getSenderId()));
+		if (faq == null && greeted) {
+			return null;
+		}
+		String text = IConstants.BOT_PREFIX + (faq != null ? faq.getAnswer()
+				: "An Travel đã nhận được tin nhắn. Điều hành viên sẽ trả lời"
+				+ " bạn sớm nhất có thể.");
+		SupportMessage message = new SupportMessage();
+		message.setRequestId(requestId);
+		message.setSenderId(botId);
+		message.setContent(text.length() > 2000
+				? text.substring(0, 2000) : text);
+		message.setMessageType(IConstants.MESSAGE_TEXT);
+		em.persist(message);
+		em.flush();
+		return message;
+	}
+
+	@Override
+	public void claimGuestChat(Integer requestId, Integer customerId) {
+		check(IConstants.ROLE_CUSTOMER.equals(
+				accountService.findUser(customerId).getRoleName()),
+				"Chỉ khách hàng được lưu cuộc trò chuyện");
+		SupportRequest request = findGuestChat(requestId);
+		check(request != null, "Cuộc trò chuyện không còn để lưu");
+		// Mỗi khách chỉ giữ một phiên chat mở: đóng phiên cũ, SOS giữ nguyên
+		if (!IConstants.REQUEST_CLOSED.equals(request.getStatus())) {
+			for (SupportRequest old : em.createQuery("SELECT r"
+					+ " FROM SupportRequest r WHERE r.customerId = :customer"
+					+ " AND r.requestType = :type AND r.status <> :closed",
+					SupportRequest.class)
+					.setParameter("customer", customerId)
+					.setParameter("type", IConstants.REQUEST_TYPE_CHAT)
+					.setParameter("closed", IConstants.REQUEST_CLOSED)
+					.getResultList()) {
+				old.setStatus(IConstants.REQUEST_CLOSED);
+			}
+		}
+		Integer guestId = request.getCustomerId();
+		for (SupportMessage m : em.createQuery("SELECT m FROM SupportMessage m"
+				+ " WHERE m.requestId = :id", SupportMessage.class)
+				.setParameter("id", requestId)
+				.getResultList()) {
+			if (guestId.equals(m.getSenderId())) {
+				m.setSenderId(customerId);
+			}
+		}
+		request.setCustomerId(customerId);
+	}
+
+	@Override
 	public SupportMessage sendMessage(Integer requestId, Integer senderId,
 			String content) {
 		return save(requestId, senderId, IConstants.MESSAGE_TEXT, content);
@@ -113,6 +235,10 @@ public class SupportServiceImpl extends AbstractService
 			int limit) {
 		SupportRequest request = findRequest(requestId);
 		check(canView(request, userId), "Bạn không có quyền xem cuộc chat này");
+		// Mọi khách vãng lai chung customerId nên chỉ được lấy đúng phiên
+		if (isGuestChat(request)) {
+			return findMessages(requestId, userId, limit);
+		}
 		List<SupportMessage> list = new ArrayList<SupportMessage>(
 				em.createQuery("SELECT m FROM SupportMessage m"
 				+ " WHERE m.requestId IN (SELECT r.requestId FROM SupportRequest r"
@@ -138,6 +264,9 @@ public class SupportServiceImpl extends AbstractService
 
 	@Override
 	public Integer findLastAssignee(Integer requestId) {
+		if (isGuestChat(findRequest(requestId))) {
+			return null;
+		}
 		List<Integer> list = em.createQuery("SELECT r.assigneeId"
 				+ " FROM SupportRequest r WHERE r.customerId = :customer"
 				+ " AND r.requestType = :type AND r.requestId <> :id"
@@ -174,6 +303,12 @@ public class SupportServiceImpl extends AbstractService
 		}
 		if (isGuide(userId)) {
 			return isGuideOf(request, userId);
+		}
+		// Phiên vãng lai: xét quyền trên đúng phiên đó
+		if (isGuestChat(request)) {
+			return isOperator(userId) && (userId.equals(request.getAssigneeId())
+					|| (request.getAssigneeId() == null && !IConstants
+					.REQUEST_CLOSED.equals(request.getStatus())));
 		}
 		return isOperator(userId) && em.createQuery("SELECT COUNT(r)"
 				+ " FROM SupportRequest r WHERE r.customerId = :customer"
@@ -262,7 +397,8 @@ public class SupportServiceImpl extends AbstractService
 		em.flush();
 		Integer receiverId = fromCustomer
 				? request.getAssigneeId() : request.getCustomerId();
-		if (receiverId != null && !presence.isOnline(receiverId)) {
+		if (receiverId != null && !presence.isOnline(receiverId)
+				&& !receiverId.equals(findGuestId())) {
 			noticeService.notifyUser(receiverId, IConstants.NOTICE_CHAT,
 					"Tin nhắn hỗ trợ mới", preview(messageType, text));
 		}
@@ -353,7 +489,7 @@ public class SupportServiceImpl extends AbstractService
 		LocalDateTime cutoff = LocalDateTime.now().minusMinutes(waitMinutes);
 		List<SupportRequest> done = new ArrayList<SupportRequest>();
 		for (SupportRequest r : findOpenChats(IConstants.REQUEST_IN_PROGRESS)) {
-			SupportMessage last = findLastMessage(r.getRequestId());
+			SupportMessage last = findLastHumanMessage(r.getRequestId());
 			if (!onlineIds.contains(r.getAssigneeId()) && last != null
 					&& last.getSenderId().equals(r.getCustomerId())
 					&& last.getSentAt().isBefore(cutoff)) {
@@ -389,6 +525,20 @@ public class SupportServiceImpl extends AbstractService
 		return list.isEmpty() ? null : list.get(0);
 	}
 
+	/** Tin cuối của khách hoặc nhân viên, bỏ qua tin tự động */
+	private SupportMessage findLastHumanMessage(Integer requestId) {
+		Integer botId = findIdByEmail(IConstants.BOT_EMAIL);
+		List<SupportMessage> list = em.createQuery("SELECT m"
+				+ " FROM SupportMessage m WHERE m.requestId = :id"
+				+ " AND m.senderId <> :bot ORDER BY m.messageId DESC",
+				SupportMessage.class)
+				.setParameter("id", requestId)
+				.setParameter("bot", botId == null ? 0 : botId)
+				.setMaxResults(1)
+				.getResultList();
+		return list.isEmpty() ? null : list.get(0);
+	}
+
 	private String preview(String messageType, String text) {
 		if (IConstants.MESSAGE_IMAGE.equals(messageType)) {
 			return "Đã gửi một ảnh";
@@ -397,6 +547,23 @@ public class SupportServiceImpl extends AbstractService
 			return "Đã chia sẻ vị trí";
 		}
 		return text.length() > 1000 ? text.substring(0, 1000) : text;
+	}
+
+	private Integer findGuestId() {
+		return findIdByEmail(IConstants.GUEST_EMAIL);
+	}
+
+	private Integer findIdByEmail(String email) {
+		List<Integer> list = em.createQuery("SELECT u.userId"
+				+ " FROM UserAccount u WHERE u.email = :email", Integer.class)
+				.setParameter("email", email)
+				.getResultList();
+		return list.isEmpty() ? null : list.get(0);
+	}
+
+	private boolean isGuestChat(SupportRequest request) {
+		return IConstants.REQUEST_TYPE_CHAT.equals(request.getRequestType())
+				&& request.getCustomerId().equals(findGuestId());
 	}
 
 	private SupportRequest findRequest(Integer requestId) {

@@ -80,3 +80,19 @@
 	#chatWidget .cw-map-card { width: calc(100vw - 16px); max-height: calc(100vh - 16px); }
 	#chatWidget .cw-map-canvas { flex-basis: 42vh; }
 }
+
+.cw-guest { display: flex; flex: 1; flex-direction: column; gap: 10px; padding: 16px; background: #f3f7f8; }
+.cw-guest p { margin: 0; color: #52666d; }
+.cw-guest input { padding: 10px 14px; font-size: 14px; border: 1px solid #9aa9af; border-radius: 12px; }
+#chatWidget .cw-guest button { padding: 10px; border-radius: 20px; background: #0b6672; color: #fff; }
+.cw-login, .cw-claim { padding: 8px 14px; font-size: 12px; color: #52666d; background: #e8f3f4; }
+.cw-login a { color: #0b6672; font-weight: 600; }
+.cw-claim span { display: block; margin-bottom: 6px; }
+#chatWidget .cw-claim button { margin-right: 8px; padding: 5px 16px; border: 1px solid #0b6672; border-radius: 14px; }
+#chatWidget .cw-claim button[data-save="yes"] { background: #0b6672; color: #fff; }
+.cw-robot { float: left; width: 30px; height: 30px; margin: 0 8px 2px 0; }
+.cw-panel { max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); }
+.cw-grip { position: absolute; top: 0; left: 0; z-index: 1; width: 20px; height: 20px; cursor: nwse-resize;
+	touch-action: none; }
+.cw-grip::before { content: ""; position: absolute; top: 5px; left: 5px; width: 8px; height: 8px;
+	border-top: 2px solid rgba(255, 255, 255, .7); border-left: 2px solid rgba(255, 255, 255, .7); }

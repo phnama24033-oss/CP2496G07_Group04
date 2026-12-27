@@ -11,6 +11,11 @@
 //  Edit date	:
 //  Content		:
 //  ChangedSign	:
+//--------------------------- EDIT ---------------------------//
+//  Editor		:	Project Team
+//  Edit date	:	24/12/2026
+//  Content		:	Cho khách vãng lai kết nối vào đúng phiên của mình
+//  ChangedSign	:	@guestchat
 package com.antravel.support.socket;
 
 import com.antravel.account.service.AccountService;
@@ -23,6 +28,7 @@ import com.antravel.support.service.ChatPresenceBean;
 import com.antravel.support.service.SosService;
 import com.antravel.support.service.SupportService;
 import com.antravel.support.servlet.ChatImageServlet;
+import com.antravel.support.servlet.GuestChatServlet;
 import jakarta.ejb.EJB;
 import jakarta.json.Json;
 import jakarta.json.JsonArrayBuilder;
@@ -54,6 +60,7 @@ import java.util.logging.Logger;
 public class ChatEndpoint {
 
 	private static final int HISTORY_LIMIT = 200;
+	private static final String ROLE_GUEST = "GUEST";
 	private static final Logger LOG =
 			Logger.getLogger(ChatEndpoint.class.getName());
 	private static final Object ASSIGN_LOCK = new Object();
@@ -85,6 +92,9 @@ public class ChatEndpoint {
 				: (Integer) http.getAttribute("userId");
 		String role = userId == null ? null
 				: (String) http.getAttribute("roleName");
+		if (userId == null && openGuest(session, http)) {
+			return;
+		}
 		if (!IConstants.ROLE_CUSTOMER.equals(role) && !isStaff(role)) {
 			session.close(new CloseReason(
 					CloseReason.CloseCodes.VIOLATED_POLICY, "Chưa đăng nhập"));
@@ -93,6 +103,7 @@ public class ChatEndpoint {
 		session.getUserProperties().put("http", http);
 		session.getUserProperties().put("userId", userId);
 		session.getUserProperties().put("role", role);
+		session.getUserProperties().put("key", userId);
 		SESSION_MAP.computeIfAbsent(userId,
 				k -> ConcurrentHashMap.newKeySet()).add(session);
 		lastInstance = this;
@@ -120,6 +131,10 @@ public class ChatEndpoint {
 	public void onMessage(String text, Session session) throws IOException {
 		Integer userId = (Integer) session.getUserProperties().get("userId");
 		String role = (String) session.getUserProperties().get("role");
+		if (ROLE_GUEST.equals(role)) {
+			onGuestMessage(text, session);
+			return;
+		}
 		if (userId == null || !isLoggedIn(session, userId)) {
 			session.close(new CloseReason(
 					CloseReason.CloseCodes.VIOLATED_POLICY, "Hết phiên"));
@@ -136,8 +151,13 @@ public class ChatEndpoint {
 						openForCustomer(session, userId);
 					}
 				}
-				case "send" -> deliver(supportService.sendMessage(id, userId,
-						data.getString("content", "")));
+				case "send" -> {
+					String content = data.getString("content", "");
+					deliver(supportService.sendMessage(id, userId, content));
+					if (!isStaff(role)) {
+						autoReply(id, content);
+					}
+				}
 				case "location" -> deliver(supportService.sendAttachment(id,
 						userId, IConstants.MESSAGE_LOCATION,
 						data.getString("content", "")));
@@ -177,18 +197,99 @@ public class ChatEndpoint {
 
 	@OnClose
 	public void onClose(Session session) {
-		Integer userId = (Integer) session.getUserProperties().get("userId");
-		if (userId == null) {
+		Integer key = (Integer) session.getUserProperties().get("key");
+		if (key == null) {
 			return;
 		}
-		SESSION_MAP.computeIfPresent(userId, (k, set) -> {
+		SESSION_MAP.computeIfPresent(key, (k, set) -> {
 			set.remove(session);
 			return set.isEmpty() ? null : set;
 		});
-		presence.disconnect(userId);
+		// Khách vãng lai không tính vào danh sách người đang online
+		if (!ROLE_GUEST.equals(session.getUserProperties().get("role"))) {
+			presence.disconnect(key);
+		}
 	}
 
 	// Methods ---------------------------------------------------
+
+	/** Khách chưa đăng nhập chỉ được vào phiên đã lưu trong HttpSession */
+	private boolean openGuest(Session session, HttpSession http)
+			throws IOException {
+		Integer requestId = guestRequestId(http);
+		SupportRequest request = supportService.findGuestChat(requestId);
+		if (request == null
+				|| IConstants.REQUEST_CLOSED.equals(request.getStatus())) {
+			return false;
+		}
+		session.getUserProperties().put("http", http);
+		session.getUserProperties().put("userId", request.getCustomerId());
+		session.getUserProperties().put("role", ROLE_GUEST);
+		session.getUserProperties().put("requestId", requestId);
+		// Khóa âm theo mã phiên để không trùng với mã người dùng
+		session.getUserProperties().put("key", -requestId);
+		SESSION_MAP.computeIfAbsent(-requestId,
+				k -> ConcurrentHashMap.newKeySet()).add(session);
+		lastInstance = this;
+		run(session, () -> {
+			synchronized (ASSIGN_LOCK) {
+				if (request.getAssigneeId() == null) {
+					assign(requestId);
+				}
+			}
+			attach(session, supportService.findGuestChat(requestId),
+					request.getCustomerId());
+			pushLists();
+		});
+		return true;
+	}
+
+	/** Bỏ qua requestId do trình duyệt gửi, chỉ dùng phiên đã xác thực */
+	private void onGuestMessage(String text, Session session)
+			throws IOException {
+		Integer requestId = (Integer) session.getUserProperties()
+				.get("requestId");
+		Integer guestId = (Integer) session.getUserProperties().get("userId");
+		HttpSession http = (HttpSession) session.getUserProperties()
+				.get("http");
+		if (!requestId.equals(guestRequestId(http))) {
+			session.close(new CloseReason(
+					CloseReason.CloseCodes.VIOLATED_POLICY, "Hết phiên"));
+			return;
+		}
+		run(session, () -> {
+			JsonObject data = Json.createReader(new StringReader(text))
+					.readObject();
+			switch (data.getString("type", "")) {
+				case "send" -> {
+					String content = data.getString("content", "");
+					if (content.length() > GuestLimiter.MAX_LENGTH) {
+						sendError(session, "Tin nhắn tối đa 500 ký tự");
+					} else if (!GuestLimiter.allowMessage(requestId)) {
+						sendError(session, "Bạn gửi quá nhanh, hãy đợi một chút");
+					} else {
+						deliver(supportService.sendMessage(requestId, guestId,
+								content));
+						autoReply(requestId, content);
+					}
+				}
+				case "typing" -> relayTyping(session, requestId);
+				default -> {
+					// ping; khách vãng lai không có lệnh nào khác
+				}
+			}
+		});
+	}
+
+	private Integer guestRequestId(HttpSession http) {
+		try {
+			return http == null || http.getAttribute("userId") != null ? null
+					: (Integer) http.getAttribute(
+							GuestChatServlet.SESSION_KEY);
+		} catch (IllegalStateException e) {
+			return null;
+		}
+	}
 
 	private void openForCustomer(Session session, Integer userId) {
 		SupportRequest request;
@@ -213,6 +314,7 @@ public class ChatEndpoint {
 				request.getRequestId());
 		send(session, Json.createObjectBuilder()
 				.add("type", "state")
+				.add("me", userId)
 				.add("requestId", request.getRequestId())
 				.add("assigned", request.getAssigneeId() != null).build());
 		sendHistory(session, request.getRequestId(), userId);
@@ -284,6 +386,13 @@ public class ChatEndpoint {
 		pushLists();
 	}
 
+	private void autoReply(Integer requestId, String question) {
+		SupportMessage reply = supportService.autoReply(requestId, question);
+		if (reply != null) {
+			deliver(reply);
+		}
+	}
+
 	private boolean canReceive(Session s, Integer requestId) {
 		Integer userId = (Integer) s.getUserProperties().get("userId");
 		if (isStaff((String) s.getUserProperties().get("role"))) {
@@ -313,6 +422,14 @@ public class ChatEndpoint {
 			}
 		}
 		pushLists();
+	}
+
+	/** Làm mới danh sách của nhân viên sau khi chuyển phiên vãng lai */
+	public static void refreshLists() {
+		ChatEndpoint endpoint = lastInstance;
+		if (endpoint != null) {
+			endpoint.pushLists();
+		}
 	}
 
 	/** Gọi từ ChatSweeper sau khi hệ thống tự đóng hoặc trả phiên về hàng chờ */
@@ -385,7 +502,8 @@ public class ChatEndpoint {
 				// Phiên đã đóng: mỗi khách một dòng, bỏ khách đang có phiên mở
 				for (SupportRequest r
 						: supportService.findClosedRequests(userId)) {
-					if (shown.add(r.getCustomerId())) {
+					// Mỗi phiên vãng lai là một người khác nhau, không gộp
+					if (shown.add(r.getCustomerId()) || isGuestRoom(r)) {
 						items.add(toItem(r, userId));
 					}
 				}
@@ -400,11 +518,18 @@ public class ChatEndpoint {
 		UserAccount customer = accountService.findUser(r.getCustomerId());
 		return Json.createObjectBuilder()
 				.add("requestId", r.getRequestId())
-				.add("name", String.valueOf(customer.getFullName()))
+				.add("name", isGuestRoom(r)
+						? supportService.findGuestLabel(r.getRequestId())
+						+ " (vãng lai #" + r.getRequestId() + ")"
+						: String.valueOf(customer.getFullName()))
 				.add("closed", closed)
 				.add("sos", IConstants.REQUEST_TYPE_SOS.equals(r.getRequestType()))
 				.add("mine", !closed && staffId.equals(r.getAssigneeId()))
 				.add("waiting", !closed && r.getAssigneeId() == null);
+	}
+
+	private boolean isGuestRoom(SupportRequest r) {
+		return supportService.findGuestChat(r.getRequestId()) != null;
 	}
 
 	private void sendHistory(Session session, Integer requestId,

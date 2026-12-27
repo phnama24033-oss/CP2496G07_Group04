@@ -15,6 +15,14 @@
     <h:outputStylesheet name="css/layout.css"/>
     <h:outputStylesheet name="css/home.css"/>
     <h:outputScript name="js/layout.js" target="head"/>
+    <!-- @webpush: PWA và thông báo đẩy -->
+    <link rel="manifest" href="#{request.contextPath}/manifest.webmanifest"
+          data-context="#{request.contextPath}"
+          data-logged="#{roleBean.loggedIn}"/>
+    <link rel="apple-touch-icon"
+          href="#{request.contextPath}/resources/images/pwa-192.png"/>
+    <meta name="theme-color" content="#0f766e"/>
+    <h:outputScript name="js/push.js" target="head"/>
     <ui:insert name="head"/>
 </h:head>
 <h:body styleClass="app-body">
@@ -101,6 +109,13 @@
                                 <i class="pi pi-user-edit"></i>
                                 <span>#{msg['nav.myProfile']}</span>
                             </h:link>
+                            <h:link outcome="/HT_CNThongBao"
+                                    styleClass="account-action account-action-profile"
+                                    rendered="#{roleBean.loggedIn}"
+                                    title="#{msg['push.title']}">
+                                <i class="pi pi-bell"></i>
+                                <span>#{msg['push.title']}</span>
+                            </h:link>
                             <h:link outcome="/AC_CNPassword"
                                     styleClass="account-action account-action-password"
                                     rendered="#{roleBean.passwordChangeAllowed}"
@@ -127,7 +142,7 @@
                             </h:link>
                             <h:link outcome="/AC_DSResetRequest"
                                     styleClass="account-link"
-                                    rendered="#{roleBean.canAccess('/AC_DSResetRequest.xhtml')}">
+                                    rendered="false">
                                 <i class="pi pi-key"></i>
                                 <span>#{msg['nav.resetRequests']}</span>
                             </h:link>
@@ -169,12 +184,20 @@
     </div>
     </h:panelGroup>
 
-    <ui:fragment rendered="#{roleBean.hasRole('CUSTOMER,OPERATOR,ADMIN,GUIDE')}">
-        <div id="chatWidget" data-user="#{sessionScope.userId}"
-             data-role="#{sessionScope.roleName}"
-             data-context="#{request.contextPath}"></div>
-        <h:outputStylesheet name="css/chat.css"/>
-        <h:outputScript name="js/chat.js" target="body"/>
-    </ui:fragment>
+    <!-- @webpush: chữ cho hộp thoại nhắc bật thông báo -->
+    <h:panelGroup rendered="#{roleBean.loggedIn}">
+        <span id="pushPrompt" style="display:none"
+              data-user="#{sessionScope.userId}"
+              data-session="#{session.creationTime}"
+              data-title="#{msg['push.prompt.title']}"
+              data-text="#{msg['push.prompt.text']}"
+              data-hint="#{msg['push.prompt.hint']}"
+              data-on="#{msg['push.prompt.on']}"
+              data-skip="#{msg['push.prompt.skip']}"
+              data-denied="#{msg['push.state.denied']}"
+              data-error="#{msg['push.state.error']}"/>
+    </h:panelGroup>
+
+    <ui:include src="/WEB-INF/templates/UI_ChatWidget.xhtml"/>
 </h:body>
 </html>

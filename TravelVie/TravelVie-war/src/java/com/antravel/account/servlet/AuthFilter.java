@@ -11,6 +11,21 @@
 //  Edit date	:
 //  Content		:
 //  ChangedSign	:
+//--------------------------- EDIT ---------------------------//
+//  Editor		:	Project Team
+//  Edit date	:	24/12/2026
+//  Content		:	Mở đường dẫn chat cho khách vãng lai
+//  ChangedSign	:	@guestchat
+//--------------------------- EDIT ---------------------------//
+//  Editor		:	Project Team
+//  Edit date	:	25/12/2026
+//  Content		:	Đăng ký bằng email/SĐT, xác thực email OTP
+//  ChangedSign	:	@regotp
+//--------------------------- EDIT ---------------------------//
+//  Editor		:	Project Team
+//  Edit date	:	26/12/2026
+//  Content		:	Cho tải tệp PWA và nhớ trang của thông báo
+//  ChangedSign	:	@webpush
 package com.antravel.account.servlet;
 
 import com.antravel.common.RoleAccess;
@@ -20,6 +35,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
 import jakarta.servlet.annotation.WebFilter;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -43,8 +59,14 @@ public class AuthFilter implements Filter {
 	private static final String TRIP_SOCKET_PATH = "/ws/trip";
 	private static final Set<String> PUBLIC_PATH_SET = Set.of(
 			"/", "/index.xhtml", "/AC_Login.xhtml", "/AC_Register.xhtml",
+			// @regotp
+			"/AC_VerifyEmail.xhtml",
 			"/AC_ForgotPassword.xhtml", "/AC_ResetOtp.xhtml",
 			"/AC_ResetPassword.xhtml", "/auth/google", "/payment/callback",
+			// @guestchat: servlet và WebSocket tự kiểm tra quyền
+			"/guest-chat", "/ws/chat",
+			// @webpush: tệp PWA không chứa dữ liệu người dùng
+			"/pushWorker.js", "/manifest.webmanifest",
 			SHARED_TRIP_PATH, TRIP_SOCKET_PATH);
 	private static final String RESOURCE_PATH = "/jakarta.faces.resource/";
 
@@ -74,6 +96,8 @@ public class AuthFilter implements Filter {
 			return;
 		}
 		if (!loggedIn) {
+			// @webpush
+			rememberTarget(request, response, path);
 			redirectToLogin(request, response);
 			return;
 		}
@@ -101,6 +125,24 @@ public class AuthFilter implements Filter {
 	 */
 	private boolean isRoleAllowed(String roleName, String path) {
 		return RoleAccess.isAllowed(roleName, path);
+	}
+
+	/** @webpush: nhớ trang của thông báo để mở lại sau khi đăng nhập. */
+	private void rememberTarget(HttpServletRequest request,
+			HttpServletResponse response, String path) {
+		String query = request.getQueryString();
+		Cookie cookie = null;
+
+		if (!"push".equals(request.getParameter("from"))
+				|| !path.matches("/[A-Za-z_]+\\.xhtml")
+				|| query == null || !query.matches("[A-Za-z0-9=&]+")) {
+			return;
+		}
+		cookie = new Cookie("pushTarget", path.substring(1) + "|" + query);
+		cookie.setPath(request.getContextPath() + "/");
+		cookie.setMaxAge(600);
+		cookie.setHttpOnly(true);
+		response.addCookie(cookie);
 	}
 
 	private void redirectToLogin(HttpServletRequest request,

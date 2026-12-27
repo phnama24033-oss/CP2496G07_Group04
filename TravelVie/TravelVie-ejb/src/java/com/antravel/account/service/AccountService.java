@@ -11,6 +11,11 @@
 //  Edit date	:
 //  Content		:
 //  ChangedSign	:
+//--------------------------- EDIT ---------------------------//
+//  Editor		:	Project Team
+//  Edit date	:	25/12/2026
+//  Content		:	Đăng ký bằng email/SĐT, xác thực email OTP
+//  ChangedSign	:	@regotp
 package com.antravel.account.service;
 
 import com.antravel.entity.UserAccount;
@@ -47,15 +52,32 @@ public interface AccountService {
 	UserAccount loginGoogle(String googleId, String email, String fullName);
 
 	/**
-	 * Khách đăng ký bằng số điện thoại
+	 * Khách đăng ký bằng email hoặc số điện thoại
 	 * @author Project Team
-	 * @param phone Số điện thoại
+	 * @param account Email hoặc số điện thoại
 	 * @param fullName Họ tên
 	 * @param password Mật khẩu
 	 * @return UserAccount tương ứng
 	 */
-	UserAccount registerCustomer(String phone, String fullName,
+	UserAccount registerCustomer(String account, String fullName,
 			String password);
+
+	/**
+	 * Kích hoạt tài khoản mới đăng ký. Phải đúng cả
+	 * mật khẩu đã đặt và mã OTP gửi tới email/SĐT.
+	 * @author Project Team
+	 * @param account Email hoặc số điện thoại đã đăng ký
+	 * @param password Mật khẩu đã đặt lúc đăng ký
+	 * @param code Mã OTP 6 số
+	 */
+	void verifyRegistration(String account, String password, String code);
+
+	/**
+	 * Gửi lại mã xác thực (cách nhau ít nhất 1 phút)
+	 * @author Project Team
+	 * @param account Email hoặc SĐT đang chờ xác thực
+	 */
+	void resendVerifyCode(String account);
 
 	/**
 	 * Đổi mật khẩu
@@ -71,6 +93,9 @@ public interface AccountService {
 
 	/** Phương thức khôi phục: quản trị viên xác minh rồi cấp mã. */
 	String RESET_VIA_ADMIN = "ADMIN";
+
+	/** Phương thức khôi phục: mã OTP gửi bằng SMS. */
+	String RESET_VIA_SMS = "SMS";
 
 	/**
 	 * Bước 2 quên mật khẩu: xác định phương thức theo thứ người dùng nhập.
