@@ -69,13 +69,15 @@
 									rendered="#{myEventTasksController.canProgress(assignment)}"
 									disabled="#{assignment.task.status eq 'DOING'}"
 									action="#{myEventTasksController.updateProgress(assignment, 'DOING')}"
-									process="@this" update="myTasks alerts"/>
+									process="@this"
+									update=":myTasksForm:myTasks :myTasksForm:alerts"/>
 							<p:commandButton value="Hoàn tất" icon="pi pi-check"
 									styleClass="ui-button-secondary"
 									rendered="#{myEventTasksController.canProgress(assignment)}"
 									disabled="#{assignment.task.status eq 'DONE'}"
 									action="#{myEventTasksController.updateProgress(assignment, 'DONE')}"
-									process="@this" update="myTasks alerts"/>
+									process="@this"
+									update=":myTasksForm:myTasks :myTasksForm:alerts"/>
 						</div>
 					</div>
 				</ui:repeat>

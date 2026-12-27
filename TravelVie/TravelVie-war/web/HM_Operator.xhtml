@@ -5,11 +5,18 @@
 	xmlns:ui="jakarta.faces.facelets"
 	xmlns:p="http://primefaces.org/ui">
 	<ui:define name="title">#{msg['home.operator.title']}</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/tour-manage.css"/>
+		<h:outputStylesheet name="css/work-schedule.css"/>
+	</ui:define>
 	<ui:define name="content">
 		<ui:include src="/UI_HM_Hero.xhtml">
 			<ui:param name="roleLabel" value="#{msg['role.operator']}"/>
 			<ui:param name="text" value="#{msg['home.operator.roleText']}"/>
 		</ui:include>
+		<div class="tour-page is-home">
+			<ui:include src="/WEB-INF/templates/UI_TR_ThoiKhoaBieu.xhtml"/>
+		</div>
 		<div class="hm-section-head">
 			<div>
 				<span>#{msg['home.workspace']}</span>

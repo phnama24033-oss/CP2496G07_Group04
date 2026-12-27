@@ -1,0 +1,22 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:ui="jakarta.faces.facelets">
+	<ui:define name="title">#{msg['nav.workSchedule']}</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/tour-manage.css"/>
+		<h:outputStylesheet name="css/work-schedule.css"/>
+	</ui:define>
+	<ui:define name="content">
+		<main class="tour-page">
+			<header class="tour-hero">
+				<div>
+					<h1>#{msg['nav.workSchedule']}</h1>
+					<p class="tour-subtitle">#{msg['work.subtitle']}</p>
+				</div>
+			</header>
+			<ui:include src="/WEB-INF/templates/UI_TR_ThoiKhoaBieu.xhtml"/>
+			<ui:include src="/WEB-INF/templates/UI_TR_DangTai.xhtml"/>
+		</main>
+	</ui:define>
+</ui:composition>

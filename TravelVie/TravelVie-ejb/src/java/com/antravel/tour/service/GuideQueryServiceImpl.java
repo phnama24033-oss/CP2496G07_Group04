@@ -31,10 +31,11 @@ public class GuideQueryServiceImpl extends AbstractService
 			Integer guideId, LocalDate month, String status) {
 		requireGuide(guideId);
 		List<TripAssignment> assignments = em.createQuery(
-				"SELECT a FROM TripAssignment a "
-				+ "WHERE a.userId = :guideId "
+				"SELECT a FROM TripAssignment a, Departure d "
+				+ "WHERE a.departureId = d.departureId "
+				+ "AND a.userId = :guideId "
 				+ "AND a.duty = :duty "
-				+ "ORDER BY a.departureId DESC",
+				+ "ORDER BY d.endAt DESC, a.departureId DESC",
 				TripAssignment.class)
 				.setParameter("guideId", guideId)
 				.setParameter("duty", IConstants.DUTY_GUIDE)
@@ -43,7 +44,10 @@ public class GuideQueryServiceImpl extends AbstractService
 		for (TripAssignment assignment : assignments) {
 			Departure departure = em.find(
 					Departure.class, assignment.getDepartureId());
-			if (departure == null) continue;
+			// Hoa hồng chỉ tính cho chuyến đã kết thúc
+			if (departure == null
+					|| !IConstants.DEPARTURE_FINISHED.equals(
+							departure.getStatus())) continue;
 			if (month != null
 					&& (departure.getEndAt() == null
 							|| !departure.getEndAt().toLocalDate()
@@ -123,14 +127,20 @@ public class GuideQueryServiceImpl extends AbstractService
 			Integer guideId) {
 		requireGuide(guideId);
 		List<GuideQueryView.MonthCommission> result = new ArrayList<>();
+		// Đọc một lần rồi chia theo tháng
+		List<GuideQueryView.CommissionRow> paidRows =
+				findMyCommissions(guideId, null, "Đã chi");
 		LocalDate end = LocalDate.now(BUSINESS_ZONE).withDayOfMonth(1);
 		for (int i = 11; i >= 0; i--) {
 			LocalDate month = end.minusMonths(i);
 			BigDecimal amount = BigDecimal.ZERO;
-			for (GuideQueryView.CommissionRow row :
-					findMyCommissions(guideId, month, "Đã chi")) {
-				amount = amount.add(row.getCommission());
-		 }
+			for (GuideQueryView.CommissionRow row : paidRows) {
+				if (row.getDeparture().getEndAt() != null
+						&& row.getDeparture().getEndAt().toLocalDate()
+								.withDayOfMonth(1).equals(month)) {
+					amount = amount.add(row.getCommission());
+				}
+			}
 		 result.add(new GuideQueryView.MonthCommission(
 					String.format("%02d/%04d",
 							month.getMonthValue(), month.getYear()),
@@ -144,10 +154,15 @@ public class GuideQueryServiceImpl extends AbstractService
 			Integer guideId, LocalDate fromDate, LocalDate toDate,
 			String tourName) {
 		requireGuide(guideId);
+		check(fromDate == null || toDate == null
+				|| !fromDate.isAfter(toDate),
+				"Từ ngày không được sau đến ngày.");
 		List<TripAssignment> assignments = em.createQuery(
-				"SELECT a FROM TripAssignment a "
-				+ "WHERE a.userId = :guideId "
-				+ "AND a.duty = :duty",
+				"SELECT a FROM TripAssignment a, Departure d "
+				+ "WHERE a.departureId = d.departureId "
+				+ "AND a.userId = :guideId "
+				+ "AND a.duty = :duty "
+				+ "ORDER BY d.endAt DESC, a.departureId DESC",
 				TripAssignment.class)
 				.setParameter("guideId", guideId)
 				.setParameter("duty", IConstants.DUTY_GUIDE)

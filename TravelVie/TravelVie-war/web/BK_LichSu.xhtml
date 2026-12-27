@@ -70,7 +70,7 @@
 								icon="pi pi-filter"
 								action="#{bookingHistoryController.applyFilter}"
 								process="@form"
-								update="historyTable historyEmpty"/>
+								update="@form"/>
 					</div>
 				</section>
 
@@ -164,7 +164,7 @@
 									<p:commandLink value="#{msg['common.detail']}"
 											action="#{bookingHistoryController.openDetail(row.booking.bookingId)}"
 											process="@this"
-											update="detailDialog"
+											update=":historyForm:detailDialog"
 											oncomplete="PF('historyDetailDialog').show()"/>
 									<p:commandLink value="Sao chép mã"
 											type="button"
@@ -187,7 +187,7 @@
 											rendered="#{bookingHistoryController.canCancel(row)}"
 											action="#{bookingHistoryController.openCancelDialog(row.booking.bookingId)}"
 											process="@this"
-											update="cancelDialog"
+											update=":historyForm:cancelDialog"
 											oncomplete="PF('historyCancelDialog').show()"/>
 									<h:link outcome="BK_GiaoDichCuaToi"
 											rendered="#{row.hasTransactions}">
@@ -199,7 +199,7 @@
 											rendered="#{row.booking.status eq 'CONFIRMED'}"
 											action="#{bookingHistoryController.openDetail(row.booking.bookingId)}"
 											process="@this"
-											update="detailDialog"
+											update=":historyForm:detailDialog"
 											oncomplete="PF('historyDetailDialog').show()"/>
 								</div>
 							</div>
@@ -226,7 +226,7 @@
 									var="passenger" reflow="true">
 								<p:column headerText="#{msg['common.fullName']}"><h:outputText value="#{passenger.fullName}"/></p:column>
 								<p:column headerText="Ngày sinh"><h:outputText value="#{passenger.birthDate}">
-									<f:convertDateTime pattern="dd/MM/yyyy"/>
+									<f:convertDateTime type="localDate" pattern="dd/MM/yyyy"/>
 								</h:outputText></p:column>
 								<p:column headerText="SĐT"><h:outputText value="#{passenger.phone}"/></p:column>
 							</p:dataTable>

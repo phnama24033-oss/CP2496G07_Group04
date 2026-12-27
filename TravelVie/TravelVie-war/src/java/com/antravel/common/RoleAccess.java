@@ -130,6 +130,7 @@ public final class RoleAccess {
 		rule("/TR_TimTour", CUSTOMER);
 		rule("/TR_ChiTietTour", CUSTOMER);
 		rule("/TR_LichCaNhan", GUIDE);
+		rule("/TR_ThoiKhoaBieu", OPERATOR, GUIDE, ACCOUNTANT);
 		rule("/TR_ThucHienTour", GUIDE);
 		rule("/TR_TheoDoiTour", CUSTOMER);
 		rule("/TR_QuanLyLink", CUSTOMER);

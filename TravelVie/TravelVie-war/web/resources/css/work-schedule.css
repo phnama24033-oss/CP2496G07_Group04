@@ -1,0 +1,405 @@
+/* Thời khóa biểu của nhân viên (UI_TR_ThoiKhoaBieu.xhtml).
+   Dùng biến màu --tour-* của tour-manage.css, phải nạp sau file đó.
+   Xanh lục = tour, cam đất = sự kiện; nền đậm = đang làm, xám = đã xong. */
+
+/* ---------- Trang chủ nhân viên: thu gọn lời chào để thấy lịch ngay ---------- */
+.hm-hero {
+	min-height: 0;
+	margin-bottom: 18px;
+	padding: 22px 32px;
+	border-radius: 24px;
+}
+
+.hm-hero h1 {
+	margin: 10px 0 4px;
+	font-size: clamp(22px, 2.4vw, 30px);
+}
+
+.hm-hero .hm-hero-art {
+	display: none;
+}
+
+.tour-page.is-home {
+	max-width: none;
+	margin: 0 0 32px;
+	padding: 0;
+}
+
+/* ---------- Đầu lịch ---------- */
+.work-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px 20px;
+	margin-bottom: 14px;
+}
+
+.work-head p {
+	margin: 2px 0 0;
+	color: var(--tour-muted);
+	font-weight: 600;
+}
+
+.work-nav {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.tour-page .work-nav .ui-button {
+	min-width: 44px;
+	min-height: 44px;
+	margin: 0;
+}
+
+.work-pick {
+	width: 190px;
+}
+
+.work-legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 18px;
+	margin: 0 0 12px;
+	padding: 0;
+	color: var(--tour-muted);
+	font-size: .84rem;
+	font-weight: 600;
+	list-style: none;
+}
+
+.work-legend li {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+}
+
+.work-legend .is-TOUR .pi {
+	color: var(--tour-primary);
+}
+
+.work-legend .is-EVENT .pi {
+	color: var(--tour-accent);
+}
+
+.work-legend .is-UPCOMING::before,
+.work-legend .is-RUNNING::before,
+.work-legend .is-DONE::before {
+	width: 14px;
+	height: 14px;
+	border-radius: 4px;
+	background: var(--tour-primary);
+	content: "";
+}
+
+.work-legend .is-UPCOMING::before {
+	background: var(--tour-primary-soft);
+	box-shadow: inset 0 0 0 1px var(--tour-primary);
+}
+
+.work-legend .is-DONE::before {
+	background: var(--tour-gray-soft);
+	box-shadow: inset 0 0 0 1px var(--tour-control);
+}
+
+.work-warning {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin-bottom: 12px;
+	padding: 10px 14px;
+	border-radius: 12px;
+	background: var(--tour-red-soft);
+	color: var(--tour-red);
+	font-size: .88rem;
+	font-weight: 600;
+}
+
+/* ---------- Khối việc ---------- */
+.work-block {
+	display: block;
+	box-sizing: border-box;
+	overflow: hidden;
+	padding: 5px 7px;
+	border: 1px solid #bcd8cf;
+	border-left: 4px solid var(--tour-primary);
+	border-radius: 8px;
+	background: var(--tour-primary-soft);
+	color: var(--tour-primary-dark);
+	font-size: .78rem;
+	line-height: 1.35;
+	text-decoration: none;
+}
+
+.work-block.is-EVENT {
+	border-color: #ecc9b8;
+	border-left-color: var(--tour-accent);
+	background: #fcefe8;
+	color: #6f2e14;
+}
+
+.work-block.is-RUNNING {
+	border-color: var(--tour-primary);
+	background: var(--tour-primary);
+	color: #ffffff;
+}
+
+.work-block.is-EVENT.is-RUNNING {
+	border-color: var(--tour-accent);
+	background: var(--tour-accent);
+}
+
+.work-block.is-DONE {
+	border-color: var(--tour-control);
+	border-left-color: var(--tour-mark-gray);
+	background: var(--tour-gray-soft);
+	color: var(--tour-gray);
+}
+
+.work-block.is-conflict {
+	border: 2px solid var(--tour-mark-red);
+	border-left-width: 4px;
+}
+
+a.work-block:hover {
+	filter: brightness(.95);
+	text-decoration: none;
+}
+
+.work-block-time {
+	display: block;
+	font-size: .74rem;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.work-block-time .pi {
+	margin-right: 3px;
+	font-size: .72rem;
+}
+
+.work-block strong {
+	display: -webkit-box;
+	overflow: hidden;
+	font-weight: 700;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	overflow-wrap: anywhere;
+}
+
+.work-block-detail,
+.work-block-state {
+	display: block;
+	overflow-wrap: anywhere;
+}
+
+/* ---------- Lưới giờ trên màn hình rộng ---------- */
+@media (min-width: 861px) {
+	.work-scroll {
+		overflow-x: auto;
+	}
+
+	.work-grid {
+		display: grid;
+		box-sizing: content-box;
+		min-width: 780px;
+		grid-template-columns: 52px repeat(7, minmax(0, 1fr));
+		padding-top: 62px;
+		border: 1px solid var(--tour-border);
+		border-radius: 14px;
+	}
+
+	.work-hours {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.work-hours span {
+		flex: 1 1 0;
+		padding: 2px 8px 0 0;
+		border-top: 1px solid var(--tour-border);
+		color: var(--tour-muted);
+		font-size: .74rem;
+		font-variant-numeric: tabular-nums;
+		text-align: right;
+	}
+
+	.work-day {
+		position: relative;
+		min-width: 0;
+		border-left: 1px solid var(--tour-border);
+	}
+
+	.tour-page .work-day h3 {
+		position: absolute;
+		top: -62px;
+		right: 0;
+		left: 0;
+		display: flex;
+		box-sizing: border-box;
+		height: 62px;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		color: var(--tour-muted);
+		font-size: .82rem;
+		font-weight: 600;
+		letter-spacing: 0;
+	}
+
+	.work-day h3 strong {
+		color: var(--tour-ink);
+		font-size: 1rem;
+	}
+
+	.work-day.is-today,
+	.work-day.is-today h3 {
+		background-color: #f3f8f5;
+	}
+
+	.work-day.is-today h3 strong {
+		padding: 1px 10px;
+		border-radius: 999px;
+		background: var(--tour-primary);
+		color: #ffffff;
+	}
+
+	.work-today,
+	.work-free {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	.work-day-body {
+		position: relative;
+		height: 100%;
+		background: repeating-linear-gradient(180deg,
+				var(--tour-border) 0, var(--tour-border) 1px,
+				transparent 1px, transparent calc(100% / var(--hours)));
+	}
+
+	.work-day-body .work-block {
+		position: absolute;
+		min-height: 40px;
+		border-right-width: 1px;
+		box-shadow: 0 0 0 1px #ffffff;
+	}
+
+	/* Việc kéo sang ngày khác: cạnh nối tiếp để vuông */
+	.work-block.is-from-before {
+		border-top-left-radius: 0;
+		border-top-right-radius: 0;
+	}
+
+	.work-block.is-to-after {
+		border-bottom-right-radius: 0;
+		border-bottom-left-radius: 0;
+	}
+
+	/* Nhiều việc trùng giờ: chỉ giữ giờ và tên, xem đủ khi rê chuột */
+	.work-day-body .work-block.is-narrow {
+		padding: 4px;
+		border-left-width: 3px;
+		font-size: .74rem;
+	}
+
+	.is-narrow .work-block-time {
+		font-size: .7rem;
+		white-space: normal;
+	}
+
+	.is-narrow strong {
+		-webkit-line-clamp: 6;
+	}
+
+	.is-narrow .work-block-detail,
+	.work-block-state {
+		display: none;
+	}
+}
+
+/* ---------- Danh sách theo ngày trên màn hình nhỏ ---------- */
+@media (max-width: 860px) {
+	.work-card.tour-content-card {
+		padding: 18px 16px;
+	}
+
+	.work-nav {
+		width: 100%;
+	}
+
+	.work-nav > .ui-button:nth-child(2) {
+		flex: 1 1 auto;
+	}
+
+	.work-pick {
+		width: 100%;
+	}
+
+	.work-grid {
+		height: auto !important;
+	}
+
+	.work-hours {
+		display: none;
+	}
+
+	.work-day {
+		display: grid;
+		grid-template-columns: 74px minmax(0, 1fr);
+		gap: 12px;
+		padding: 12px 0;
+		border-top: 1px solid var(--tour-border);
+	}
+
+	.tour-page .work-day h3 {
+		display: grid;
+		align-content: start;
+		color: var(--tour-muted);
+		font-size: .82rem;
+		letter-spacing: 0;
+	}
+
+	.work-day h3 strong {
+		color: var(--tour-ink);
+		font-size: 1.02rem;
+	}
+
+	.work-day.is-today h3 strong,
+	.work-today {
+		color: var(--tour-primary);
+	}
+
+	.work-day-body {
+		display: grid;
+		align-content: center;
+		gap: 8px;
+	}
+
+	.work-free {
+		color: var(--tour-muted);
+		font-size: .88rem;
+	}
+
+	.work-day-body .work-block {
+		width: auto !important;
+		height: auto !important;
+		padding: 10px 12px;
+		font-size: .9rem;
+	}
+
+	.work-block-time {
+		font-size: .84rem;
+	}
+
+	.work-block-state {
+		margin-top: 2px;
+		font-weight: 700;
+	}
+}

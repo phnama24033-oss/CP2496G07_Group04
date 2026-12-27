@@ -8,101 +8,134 @@
 		<f:viewAction action="#{guideQueryController.initializeHistory}"
 				onPostback="false"/>
 	</f:metadata>
-	<ui:define name="title">Lịch sử chuyến đã dẫn</ui:define>
+	<ui:define name="title">#{msg['nav.guideHistory']}</ui:define>
 	<ui:define name="head">
-		<h:outputStylesheet name="css/booking.css"/>
+		<h:outputStylesheet name="css/tour-manage.css"/>
 	</ui:define>
 	<ui:define name="content">
-		<main class="booking-page">
-			<header class="booking-heading">
-				<div>
-					<p class="booking-eyebrow">HƯỚNG DẪN VIÊN</p>
-					<h1>Lịch sử chuyến đã dẫn</h1>
-				</div>
-			</header>
+		<main class="tour-page">
 			<h:form id="guideHistoryForm">
-				<p:growl id="growl" showDetail="true" life="5000">
+				<p:growl id="growl" showDetail="false" life="5000">
 					<p:autoUpdate/>
 				</p:growl>
-				<p:messages id="messages" showDetail="true" closable="true"/>
+				<header class="tour-hero">
+					<div>
+						<h1>#{msg['nav.guideHistory']}</h1>
+						<p class="tour-subtitle">#{msg['guide.history.subtitle']}</p>
+					</div>
+				</header>
 
-				<section class="booking-card history-filter-card">
-					<div class="post-check-filter-grid">
-						<div class="booking-field">
-							<h:outputLabel for="historyFrom" value="#{msg['common.date.from']}"/>
-							<p:datePicker id="historyFrom"
+				<section class="tour-filter-card">
+					<div class="tour-filter-grid">
+						<div class="tour-field">
+							<h:outputLabel for="historyFrom_input" value="#{msg['common.date.from']}"/>
+							<p:datePicker id="historyFrom" pattern="dd/MM/yyyy"
 									value="#{guideQueryController.historyFrom}"
-									pattern="dd/MM/yyyy" showIcon="true"/>
+									showIcon="true"/>
 						</div>
-						<div class="booking-field">
-							<h:outputLabel for="historyTo" value="#{msg['common.date.to']}"/>
-							<p:datePicker id="historyTo"
+						<div class="tour-field">
+							<h:outputLabel for="historyTo_input" value="#{msg['common.date.to']}"/>
+							<p:datePicker id="historyTo" pattern="dd/MM/yyyy"
 									value="#{guideQueryController.historyTo}"
-									pattern="dd/MM/yyyy" showIcon="true"/>
+									showIcon="true"/>
 						</div>
-						<div class="booking-field">
-							<h:outputLabel for="historySearch" value="Tên tour"/>
-							<p:inputText id="historySearch"
+						<div class="tour-field">
+							<h:outputLabel for="historySearch" value="#{msg['guide.tourName']}"/>
+							<p:inputText id="historySearch" maxlength="150"
 									value="#{guideQueryController.historySearch}"/>
 						</div>
-						<p:commandButton value="#{msg['common.filter']}"
-								icon="pi pi-filter"
-								action="#{guideQueryController.loadHistory}"
-								process="@form"
-								update="historyTable growl"/>
+						<div class="tour-field is-action">
+							<p:commandButton value="#{msg['common.filter']}"
+									icon="pi pi-filter"
+									action="#{guideQueryController.loadHistory}"
+									process="@form"
+									update="historyTable growl"/>
+						</div>
 					</div>
 				</section>
 
-				<p:dataTable id="historyTable"
+				<p:dataTable id="historyTable" reflow="true"
 						value="#{guideQueryController.history}" var="row"
-						paginator="true" rows="20"
-						sortBy="#{row.departure.endAt}" sortOrder="descending"
-						emptyMessage="Bạn chưa dẫn chuyến nào. Lịch sử sẽ hiển thị sau khi bạn hoàn thành chuyến đầu tiên.">
-					<p:column headerText="Tour" sortBy="#{row.tourName}">
-						<strong>#{row.tourName}</strong>
+						paginator="#{guideQueryController.history.size() > 10}"
+						paginatorPosition="bottom" rows="10">
+					<f:facet name="emptyMessage">
+						<ui:include src="/WEB-INF/templates/UI_TR_TrangThaiRong.xhtml">
+							<ui:param name="icon" value="pi-history"/>
+							<ui:param name="title" value="#{msg['guide.history.empty']}"/>
+							<ui:param name="text" value="#{msg['guide.history.empty.text']}"/>
+						</ui:include>
+					</f:facet>
+					<p:column headerText="Tour" styleClass="is-title"
+							sortBy="#{row.tourName}">
+						<span class="tour-row-title">#{row.tourName}</span>
 					</p:column>
-					<p:column headerText="Ngày đi" sortBy="#{row.departure.startAt}">
-						#{guideQueryController.formatDate(row.departure.startAt)}
+					<p:column headerText="#{msg['common.time']}"
+							sortBy="#{row.departure.startAt}">
+						<span class="tour-num">
+							#{guideQueryController.formatDate(row.departure.startAt)}
+						</span>
+						<span class="tour-row-sub">
+							#{msg['schedule.return']} #{guideQueryController.formatDate(row.departure.endAt)}
+						</span>
 					</p:column>
-					<p:column headerText="Ngày về" sortBy="#{row.departure.endAt}">
-						#{guideQueryController.formatDate(row.departure.endAt)}
+					<p:column headerText="#{msg['guide.passengers']}"
+							sortBy="#{row.passengerCount}">
+						<span class="tour-num">#{row.passengerCount}</span>
 					</p:column>
-					<p:column headerText="Số khách">
-						#{row.passengerCount}
+					<p:column headerText="#{msg['guide.checkins']}"
+							sortBy="#{row.checkinCount}">
+						<span class="tour-num">#{row.checkinCount}</span>
 					</p:column>
-					<p:column headerText="Điểm dừng đã check-in">
-						#{row.checkinCount}
+					<p:column headerText="#{msg['guide.delays']}"
+							sortBy="#{row.delayCount}">
+						<span class="tour-num">#{row.delayCount}</span>
 					</p:column>
-					<p:column headerText="Số lần trễ">
-						#{row.delayCount}
+					<p:column headerText="#{msg['guide.rating']}"
+							sortBy="#{row.averageGuideRating}">
+						<span class="tour-num">#{guideQueryController.ratingLabel(row.averageGuideRating)}</span>
 					</p:column>
-					<p:column headerText="Đánh giá">
-						#{row.averageGuideRating}
-					</p:column>
-					<p:column headerText="#{msg['common.action']}">
-						<p:commandButton value="#{msg['common.detail']}"
-								action="#{guideQueryController.openHistoryDetail(row.departure.departureId)}"
-								process="@this" update="historyDetail"
-								oncomplete="PF('historyDetail').show()"/>
+					<p:column headerText="#{msg['common.actions']}"
+							styleClass="is-actions" style="text-align: right;">
+						<div class="tour-row-actions">
+							<p:commandButton value="#{msg['common.detail']}"
+									icon="pi pi-eye"
+									action="#{guideQueryController.openHistoryDetail(row.departure.departureId)}"
+									process="@this"
+									update=":guideHistoryForm:historyDetail :guideHistoryForm:growl"
+									oncomplete="if (args.found) PF('historyDetail').show();"/>
+						</div>
 					</p:column>
 				</p:dataTable>
 
-				<p:dialog id="historyDetail"
-						widgetVar="historyDetail"
-						header="Chi tiết chuyến đã dẫn" modal="true">
+				<p:dialog id="historyDetail" widgetVar="historyDetail"
+						header="#{msg['guide.history.detail']}"
+						modal="true" responsive="true" width="520"
+						draggable="false" resizable="false">
 					<h:panelGroup rendered="#{not empty guideQueryController.historyDetail}">
-						<p>
-							<strong>#{guideQueryController.historyDetail.row.tourName}</strong>
-						</p>
-						<p>Mã chuyến: ##{guideQueryController.historyDetail.row.departure.departureId}</p>
-						<p>Điểm họp: #{guideQueryController.historyDetail.meetingPoint}</p>
-						<p>Số khách: #{guideQueryController.historyDetail.row.passengerCount}</p>
-						<p>Số điểm dừng check-in: #{guideQueryController.historyDetail.row.checkinCount}</p>
-						<p>Số lần trễ: #{guideQueryController.historyDetail.row.delayCount}</p>
-						<p>Đánh giá trung bình: #{guideQueryController.historyDetail.row.averageGuideRating}</p>
+						<h3>#{guideQueryController.historyDetail.row.tourName}</h3>
+						<dl class="guide-detail">
+							<dt>#{msg['guide.tripCode']}</dt>
+							<dd class="tour-num"><h:outputText value="#"/>#{guideQueryController.historyDetail.row.departure.departureId}</dd>
+							<dt>#{msg['common.time']}</dt>
+							<dd class="tour-num">
+								#{guideQueryController.formatDateTime(guideQueryController.historyDetail.row.departure.startAt)} –
+								#{guideQueryController.formatDateTime(guideQueryController.historyDetail.row.departure.endAt)}
+							</dd>
+							<dt>#{msg['guide.meetingPoint']}</dt>
+							<dd>#{guideQueryController.historyDetail.meetingPoint}</dd>
+							<dt>#{msg['guide.passengers']}</dt>
+							<dd>#{guideQueryController.historyDetail.row.passengerCount}</dd>
+							<dt>#{msg['guide.checkins']}</dt>
+							<dd>#{guideQueryController.historyDetail.row.checkinCount}</dd>
+							<dt>#{msg['guide.delays']}</dt>
+							<dd>#{guideQueryController.historyDetail.row.delayCount}</dd>
+							<dt>#{msg['guide.rating']}</dt>
+							<dd>#{guideQueryController.ratingLabel(guideQueryController.historyDetail.row.averageGuideRating)}</dd>
+						</dl>
 					</h:panelGroup>
 				</p:dialog>
 			</h:form>
+			<ui:include src="/WEB-INF/templates/UI_TR_DangTai.xhtml"/>
 		</main>
 	</ui:define>
 </ui:composition>

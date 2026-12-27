@@ -5,6 +5,9 @@
 	<p:submenu label="#{msg['nav.tours']}" icon="pi pi-map"
 			expanded="#{request.requestURI.contains('/TR_')}"
 			rendered="#{roleBean.hasRole('ADMIN,OPERATOR,GUIDE,CUSTOMER')}">
+		<p:menuitem value="#{msg['nav.workSchedule']}" outcome="/TR_ThoiKhoaBieu"
+				rendered="#{roleBean.hasRole('OPERATOR,GUIDE')
+				and roleBean.canAccess('/TR_ThoiKhoaBieu.xhtml')}"/>
 		<p:menuitem value="#{msg['nav.exploreTours']}" outcome="/TR_TimTour"
 				rendered="#{roleBean.hasRole('CUSTOMER')
 				and roleBean.canAccess('/TR_TimTour.xhtml')}"/>

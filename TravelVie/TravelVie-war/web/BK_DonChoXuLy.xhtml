@@ -19,7 +19,8 @@
 				<div>
 					<p class="booking-eyebrow">HÀNG ĐỢI ĐIỀU HÀNH</p>
 					<h1>Đơn chờ xác nhận
-						<span class="queue-count">#{pendingBookingController.queueCount}</span>
+						<h:outputText id="queueCount" styleClass="queue-count"
+								value="#{pendingBookingController.queueCount}"/>
 					</h1>
 					<p class="booking-breadcrumb">
 						<h:link outcome="HM_Operator" value="Trang Điều hành"/>
@@ -27,11 +28,14 @@
 						<span>Đơn chờ xử lý</span>
 					</p>
 				</div>
-				<p:commandButton value="Làm mới"
-						icon="pi pi-refresh"
-						action="#{pendingBookingController.refresh}"
-						process="@this"
-						update="pendingQueuePanel batchResultPanel"/>
+				<!-- Nút nằm ngoài pendingQueueForm nên cần form riêng -->
+				<h:form id="pendingRefreshForm">
+					<p:commandButton value="Làm mới"
+							icon="pi pi-refresh"
+							action="#{pendingBookingController.refresh}"
+							process="@this"
+							update=":queueCount :pendingQueueForm"/>
+				</h:form>
 			</header>
 
 			<h:form id="pendingQueueForm">
@@ -48,7 +52,7 @@
 							styleClass="ui-button-success"
 							action="#{pendingBookingController.confirmSelected}"
 							process="@this"
-							update="pendingQueuePanel batchResultPanel growl messages"
+							update=":queueCount @form"
 							disabled="#{empty pendingBookingController.selectedBookingIds}"
 							disableOnAjax="true"/>
 					<small>Phím tắt: Ctrl + Enter xác nhận hàng loạt.</small>
@@ -65,44 +69,44 @@
 							var="row" rendered="#{not empty pendingBookingController.queue}"
 							responsiveLayout="scroll" reflow="true"
 							styleClass="pending-queue-table">
-						<p:column style="width:3.5rem" headerText="#{msg['common.select']}">
+						<p:column style="width:6%" headerText="#{msg['common.select']}">
 							<p:commandButton
 									value="#{pendingBookingController.isSelected(row.booking.bookingId) ? '✓' : ' '}"
 									title="#{pendingBookingController.isSelected(row.booking.bookingId) ? 'Bỏ chọn' : 'Chọn'}"
 									action="#{pendingBookingController.toggleSelection(row.booking.bookingId)}"
 									process="@this"
-									update="pendingQueue pendingToolbar"/>
+									update=":pendingQueueForm:pendingQueue :pendingQueueForm:pendingToolbar"/>
 						</p:column>
-						<p:column headerText="#{msg['common.bookingCode']}" style="width:7rem">
+						<p:column headerText="#{msg['common.bookingCode']}" style="width:8%">
 							<strong>#<h:outputText value="#{row.booking.bookingId}"/></strong>
 							<h:outputText rendered="#{row.resent}"
 									value="Khách gửi lại"
 									styleClass="resent-chip"/>
 						</p:column>
-						<p:column headerText="#{msg['common.customer']}">
+						<p:column headerText="#{msg['common.customer']}" style="width:14%">
 							<strong><h:outputText value="#{row.booking.contactName}"/></strong>
 							<small><h:outputText value="#{row.booking.contactPhone}"/></small>
 						</p:column>
-						<p:column headerText="Tour / chuyến">
+						<p:column headerText="Tour / chuyến" style="width:20%">
 							<strong><h:outputText value="#{row.tourName}"/></strong>
 							<small>#{pendingBookingController.getFormattedDepartureStart(row)}</small>
 						</p:column>
-						<p:column headerText="Tổng tiền" style="width:10rem">
+						<p:column headerText="Tổng tiền" style="width:10%">
 							<strong class="money-right"><h:outputText value="#{row.booking.totalAmount}">
 								<f:convertNumber locale="vi_VN" maxFractionDigits="0"/>
 							</h:outputText> ₫</strong>
 						</p:column>
-						<p:column headerText="Đã thu" style="width:10rem">
+						<p:column headerText="Đã thu" style="width:9%">
 							<strong class="money-right"><h:outputText value="#{row.paidAmount}">
 								<f:convertNumber locale="vi_VN" maxFractionDigits="0"/>
 							</h:outputText> ₫</strong>
 						</p:column>
-						<p:column headerText="Thời gian chờ" style="width:10rem">
+						<p:column headerText="Thời gian chờ" style="width:9%">
 							<span class="#{pendingBookingController.isOverdue(row) ? 'waiting-overdue' : 'waiting-normal'}">
 								#{pendingBookingController.waitingLabel(row)}
 							</span>
 						</p:column>
-						<p:column headerText="#{msg['common.priority']}" style="width:11rem">
+						<p:column headerText="#{msg['common.priority']}" style="width:10%">
 							<p:selectOneMenu value="#{row.booking.priority}"
 									styleClass="priority-select">
 								<f:selectItem itemValue="1" itemLabel="1"/>
@@ -121,21 +125,21 @@
 									update="@form"
 									styleClass="restore-priority-button"/>
 						</p:column>
-						<p:column headerText="#{msg['common.action']}" style="width:16rem">
+						<p:column headerText="#{msg['common.action']}" style="width:14%">
 							<div class="pending-actions">
 								<p:commandButton value="#{msg['common.confirm']}"
 										icon="pi pi-check"
 										styleClass="ui-button-success"
 										action="#{pendingBookingController.confirmBooking(row.booking.bookingId)}"
 										process="@this"
-										update="pendingQueuePanel batchResultPanel growl messages"
+										update=":queueCount :pendingQueueForm"
 										disableOnAjax="true"/>
 								<p:commandButton value="#{msg['common.reject']}"
 										icon="pi pi-times"
 										styleClass="ui-button-danger"
 										action="#{pendingBookingController.openRejectDialog(row.booking.bookingId)}"
 										process="@this"
-										update="rejectDialog"
+										update=":pendingQueueForm:rejectDialog"
 										oncomplete="PF('rejectDialog').show()"/>
 							</div>
 						</p:column>
@@ -188,7 +192,7 @@
 								styleClass="ui-button-danger"
 								action="#{pendingBookingController.rejectBooking}"
 								process="rejectReason @this"
-								update="pendingQueuePanel batchResultPanel rejectDialog growl messages"
+								update=":queueCount pendingQueuePanel batchResultPanel rejectDialog growl messages"
 								disableOnAjax="true"
 								oncomplete="if(!args.validationFailed) PF('rejectDialog').hide()"/>
 						<p:commandButton value="#{msg['common.close']}"
