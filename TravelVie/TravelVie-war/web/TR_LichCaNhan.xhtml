@@ -96,9 +96,9 @@
 							<ui:param name="icon" value="pi-calendar"/>
 							<ui:param name="label" value="#{msg['stat.myUpcoming']}"/>
 							<ui:param name="value" value="#{rosterController.upcomingCount}"/>
-							<ui:param name="hint" value="#{rosterController.missedStartCount gt 0 ? msg['stat.myMissedStart'] : msg['stat.myUpcomingHint']}"/>
+							<ui:param name="hint" value="#{rosterController.missedStartCount > 0 ? msg['stat.myMissedStart'] : msg['stat.myUpcomingHint']}"/>
 							<ui:param name="hintA" value="#{rosterController.missedStartCount}"/>
-							<ui:param name="tone" value="#{rosterController.missedStartCount gt 0 ? 'is-warning' : ''}"/>
+							<ui:param name="tone" value="#{rosterController.missedStartCount > 0 ? 'is-warning' : ''}"/>
 						</ui:include>
 						<ui:include src="/WEB-INF/templates/UI_TR_TheSoLieu.xhtml">
 							<ui:param name="icon" value="pi-check-circle"/>
@@ -124,7 +124,7 @@
 
 				<p:dataTable id="scheduleTable" reflow="true"
 						value="#{rosterController.scheduleRows}" var="row"
-						paginator="#{rosterController.scheduleRows.size() gt 10}"
+						paginator="#{rosterController.scheduleRows.size() > 10}"
 						paginatorPosition="bottom" rows="10">
 					<f:facet name="emptyMessage">
 						<ui:fragment rendered="#{not empty rosterController.scheduleMonth or not empty rosterController.scheduleStatus}">

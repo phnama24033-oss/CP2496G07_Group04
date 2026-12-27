@@ -95,7 +95,7 @@
 						var="row" lazy="true" paginator="true"
 						rows="10" rowsPerPageTemplate="10,20,50"
 						paginatorPosition="bottom"
-						rendered="#{bookingHistoryController.totalCount gt 0}"
+						rendered="#{bookingHistoryController.totalCount > 0}"
 						responsiveLayout="scroll" reflow="true"
 						styleClass="history-table">
 					<p:column headerText="#{msg['common.booking']}">
@@ -345,12 +345,13 @@
 			</h:form>
 		</main>
 		<script type="text/javascript">
+			//<![CDATA[
 			function updateHistoryCountdowns() {
 				var now = Date.now();
 				document.querySelectorAll('.history-countdown').forEach(function(el) {
 					var until = Number(el.getAttribute('data-hold-until'));
 					var diff = until - now;
-					if (!until || diff &lt;= 0) {
+					if (!until || diff <= 0) {
 						el.textContent = 'Đã hết hạn';
 						el.style.color = '#b83b3b';
 					} else {
@@ -361,6 +362,7 @@
 				});
 			}
 			setInterval(updateHistoryCountdowns, 1000);
+			//]]>
 		</script>
 	</ui:define>
 </ui:composition>

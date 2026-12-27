@@ -242,7 +242,7 @@
 											<h:panelGroup rendered="#{not empty row.checkin}">
 												<h:outputText value="#{fieldController.formatDateTime(row.checkin.checkedAt)}"/>
 												<h:outputText value=" · Trễ #{row.checkin.delayMinutes} phút"
-														rendered="#{row.checkin.delayMinutes gt 10}"
+														rendered="#{row.checkin.delayMinutes > 10}"
 														styleClass="field-delay"/>
 											</h:panelGroup>
 										</p:column>

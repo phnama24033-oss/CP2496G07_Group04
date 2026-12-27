@@ -201,13 +201,15 @@
 		</main>
 
 		<script type="text/javascript">
+			//<![CDATA[
 			function handlePendingShortcut(event) {
-				if (event.ctrlKey &amp;&amp; event.key === 'Enter') {
+				if (event.ctrlKey && event.key === 'Enter') {
 					event.preventDefault();
 					var button = document.querySelector('.pending-toolbar .ui-button');
-					if (button &amp;&amp; !button.disabled) button.click();
+					if (button && !button.disabled) button.click();
 				}
 			}
+			//]]>
 		</script>
 	</ui:define>
 </ui:composition>

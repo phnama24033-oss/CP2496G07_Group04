@@ -60,7 +60,7 @@
                 <p:dataTable id="departureTable"
                              var="row"
                              value="#{departureController.departureRows}"
-                             paginator="#{departureController.departureRows.size() gt 10}"
+                             paginator="#{departureController.departureRows.size() > 10}"
                              paginatorPosition="bottom"
                              rows="10"
                              reflow="true">
@@ -114,7 +114,7 @@
                     </p:column>
                     <p:column headerText="Số chỗ" styleClass="is-num" style="width: 150px;">
                         <span class="tour-seats" aria-hidden="true">
-                            <span style="width: #{row.departure.seatCount gt 0 ? row.soldCount * 100 / row.departure.seatCount : 0}%;"/>
+                            <span style="width: #{row.departure.seatCount > 0 ? row.soldCount * 100 / row.departure.seatCount : 0}%;"/>
                         </span>
                         <span class="tour-num">#{row.soldCount}/#{row.departure.seatCount}</span> đã bán
                         <span class="tour-row-sub">Còn #{row.freeCount} chỗ</span>

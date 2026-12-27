@@ -65,9 +65,9 @@
 								<ui:param name="icon" value="pi-exclamation-triangle"/>
 								<ui:param name="label" value="#{msg['stat.late']}"/>
 								<ui:param name="value" value="#{tourStatController.lateTripCount}"/>
-								<ui:param name="hint" value="#{tourStatController.lateAndOverdueCount gt 0 ? msg['stat.lateAlsoOverdue'] : msg['stat.ofRunning']}"/>
-								<ui:param name="hintA" value="#{tourStatController.lateAndOverdueCount gt 0 ? tourStatController.lateAndOverdueCount : tourStatController.runningTrips.size()}"/>
-								<ui:param name="tone" value="#{tourStatController.lateTripCount gt 0 ? 'is-warning' : ''}"/>
+								<ui:param name="hint" value="#{tourStatController.lateAndOverdueCount > 0 ? msg['stat.lateAlsoOverdue'] : msg['stat.ofRunning']}"/>
+								<ui:param name="hintA" value="#{tourStatController.lateAndOverdueCount > 0 ? tourStatController.lateAndOverdueCount : tourStatController.runningTrips.size()}"/>
+								<ui:param name="tone" value="#{tourStatController.lateTripCount > 0 ? 'is-warning' : ''}"/>
 							</ui:include>
 							<ui:include src="/WEB-INF/templates/UI_TR_TheSoLieu.xhtml">
 								<ui:param name="icon" value="pi-clock"/>
@@ -75,14 +75,14 @@
 								<ui:param name="value" value="#{tourStatController.overdueTripCount}"/>
 								<ui:param name="hint" value="#{msg['stat.ofRunning']}"/>
 								<ui:param name="hintA" value="#{tourStatController.runningTrips.size()}"/>
-								<ui:param name="tone" value="#{tourStatController.overdueTripCount gt 0 ? 'is-danger' : ''}"/>
+								<ui:param name="tone" value="#{tourStatController.overdueTripCount > 0 ? 'is-danger' : ''}"/>
 							</ui:include>
 							<ui:include src="/WEB-INF/templates/UI_TR_TheSoLieu.xhtml">
 								<ui:param name="icon" value="pi-map-marker"/>
 								<ui:param name="label" value="#{msg['stat.gpsLost']}"/>
 								<ui:param name="value" value="#{tourStatController.gpsLostCount}"/>
 								<ui:param name="hint" value="#{msg['stat.gpsLostHint']}"/>
-								<ui:param name="tone" value="#{tourStatController.gpsLostCount gt 0 ? 'is-warning' : ''}"/>
+								<ui:param name="tone" value="#{tourStatController.gpsLostCount > 0 ? 'is-warning' : ''}"/>
 							</ui:include>
 							<ui:include src="/WEB-INF/templates/UI_TR_TheSoLieu.xhtml">
 								<ui:param name="icon" value="pi-chart-line"/>
@@ -140,7 +140,7 @@
 									</h:panelGroup>
 									<h:panelGroup layout="block"
 											styleClass="field-delay-banner"
-											rendered="#{row.delayCount gt 0}">
+											rendered="#{row.delayCount > 0}">
 										<i class="pi pi-exclamation-triangle"
 												aria-hidden="true"/>
 										#{row.delayCount} điểm dừng trễ; trễ nhiều nhất

@@ -102,7 +102,7 @@
 					<h:panelGroup id="linkTable" layout="block">
 						<p:dataTable value="#{shareLinkController.links}" var="link"
 								reflow="true"
-								paginator="#{shareLinkController.links.size() gt 10}"
+								paginator="#{shareLinkController.links.size() > 10}"
 								paginatorPosition="bottom" rows="10">
 							<f:facet name="emptyMessage">
 								<ui:fragment rendered="#{empty shareLinkController.confirmedDepartures}">

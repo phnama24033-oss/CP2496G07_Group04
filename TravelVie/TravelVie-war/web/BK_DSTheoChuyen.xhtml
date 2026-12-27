@@ -325,12 +325,13 @@
 		</main>
 
 		<script type="text/javascript">
+			//<![CDATA[
 			function updateHoldCountdowns() {
 				var now = Date.now();
 				document.querySelectorAll('.hold-countdown').forEach(function(el) {
 					var until = Number(el.getAttribute('data-hold-until'));
 					var diff = until - now;
-					if (!until || diff &lt;= 0) {
+					if (!until || diff <= 0) {
 						el.textContent = 'Đã hết hạn';
 						el.style.color = '#b83b3b';
 						return;
@@ -338,10 +339,11 @@
 					var hours = Math.floor(diff / 3600000);
 					var minutes = Math.floor((diff % 3600000) / 60000);
 					el.textContent = hours + 'g ' + minutes + 'p';
-					if (diff &lt; 7200000) el.style.color = '#a86308';
+					if (diff < 7200000) el.style.color = '#a86308';
 				});
 			}
 			setInterval(updateHoldCountdowns, 1000);
+			//]]>
 		</script>
 	</ui:define>
 </ui:composition>
