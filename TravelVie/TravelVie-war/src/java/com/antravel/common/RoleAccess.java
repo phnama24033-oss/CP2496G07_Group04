@@ -162,6 +162,12 @@ public final class RoleAccess {
 		rule("/HT_CNThongBao", ALL_ROLES.toArray(new String[0]));
 		rule("/push", ALL_ROLES.toArray(new String[0]));
 
+		// Bài viết cẩm nang, FAQ, báo cáo nội dung và khách sạn ----
+		rule("/NT_DSBaiViet", ADMIN, OPERATOR, CUSTOMER);
+		rule("/NT_QlyFAQ", ADMIN);
+		rule("/NT_BaoCao", ADMIN);
+		rule("/DM_DSKhachSan", ADMIN);
+
 		// Module khác: thêm rule("/TiềnTố", VAI_TRÒ...) tại đây ----
 	}
 

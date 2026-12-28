@@ -54,6 +54,9 @@ public interface PlaceService extends CatalogService<DmPlace> {
 	 */
 	void changePlaceHidden(Integer adminId, Integer placeId, boolean hidden);
 
+	/** Xóa địa điểm không còn được tham chiếu, chỉ dành cho quản trị viên. */
+	void deletePlace(Integer adminId, Integer placeId);
+
 	List<DmPlace> findRestaurants(Integer partnerId,
 			String province, String cuisineType,
 			String searchText, boolean includeHidden);

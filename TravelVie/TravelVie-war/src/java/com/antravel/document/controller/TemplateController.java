@@ -144,6 +144,11 @@ public class TemplateController extends BaseController
     }
 
     public void actionPreview(FormTemplate item) {
+        previewText = null;
+        if (item == null || item.getTemplateId() == null) {
+            addError("Không tìm thấy biểu mẫu để xem trước.");
+            return;
+        }
         runAction(() -> previewText
                 = templateService.previewTemplate(item.getTemplateId()), null);
     }

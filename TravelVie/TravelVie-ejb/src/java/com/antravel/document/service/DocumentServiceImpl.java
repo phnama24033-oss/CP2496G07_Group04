@@ -22,12 +22,14 @@ import com.antravel.entity.BookingDocument;
 import com.antravel.entity.FormTemplate;
 import com.antravel.entity.CashEntry;
 import com.antravel.entity.Departure;
+import com.antravel.entity.DmVehicle;
 import com.antravel.entity.Tour;
 import com.antravel.entity.Passenger;
 import com.antravel.entity.DmInsurance;
 import com.antravel.entity.CancelPolicy;
 import com.antravel.entity.TaxDeclaration;
 import com.antravel.entity.UserAccount;
+import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.LockModeType;
 import java.math.BigDecimal;
@@ -54,9 +56,18 @@ import java.util.regex.Pattern;
 public class DocumentServiceImpl extends AbstractService
 		implements DocumentService {
 
+	@EJB
+	private TemplateService templateService;
+
+	// [EMAIL-AUTO][LOAN] Sender SMTP được dùng chung cho các email từ mẫu nghiệp vụ.
+	@EJB
+	private SmtpMailSender smtpMailSender;
+
 	private static final String SYSTEM_USER_ENV = "ANTRAVEL_SYSTEM_USER_ID";
 	private static final String SYSTEM_USER_PROPERTY =
 			"antravel.systemUserId";
+	private static final String DEPARTURE_REMINDER_ACTION =
+			"DEPARTURE_REMINDER_SENT";
 
 	// Methods ---------------------------------------------------
 
@@ -595,8 +606,140 @@ public class DocumentServiceImpl extends AbstractService
 
 	@Override
 	public void sendMail(String templateType, Integer bookingId) {
-		// Implementation go here
-		throw notImplemented();
+		// [EMAIL-AUTO][LOAN] Lấy mẫu active theo loại, điền dữ liệu booking,
+		// rồi gửi tới contactEmail hoặc email tài khoản khách.
+		check(templateType != null && !templateType.trim().isEmpty(),
+				"Thiếu loại biểu mẫu email.");
+		Booking booking = bookingId == null ? null
+				: em.find(Booking.class, bookingId);
+		check(booking != null, "Không tìm thấy đơn đặt tour.");
+		FormTemplate template = templateService
+				.getActiveTemplateByType(templateType);
+		check(template != null,
+				"Chưa có mẫu email đang sử dụng cho loại " + templateType + ".");
+
+		String recipient = booking.getContactEmail();
+		if ((recipient == null || recipient.trim().isEmpty())
+				&& booking.getCustomerId() != null) {
+			UserAccount customer = em.find(UserAccount.class,
+					booking.getCustomerId());
+			if (customer != null) {
+				recipient = customer.getEmail();
+			}
+		}
+		check(recipient != null && !recipient.trim().isEmpty(),
+				"Đơn đặt tour không có email người nhận.");
+
+		Map<String, String> fields = buildDocumentFields(
+				booking, LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")));
+		String subject = render(template.getSubject() == null
+				? "" : template.getSubject(), fields);
+		String body = render(template.getContent(), fields);
+		check(smtpMailSender.send(recipient.trim(), subject, body),
+				"Gửi email thất bại. Vui lòng kiểm tra cấu hình SMTP.");
+	}
+
+	@Override
+	public boolean trySendMail(String templateType, Integer bookingId) {
+		try {
+			// Gọi nội bộ nên lỗi không đánh dấu rollback giao dịch
+			sendMail(templateType, bookingId);
+			return true;
+		} catch (RuntimeException e) {
+			java.util.logging.Logger.getLogger(
+					DocumentServiceImpl.class.getName()).log(
+					java.util.logging.Level.WARNING,
+					"Không gửi được email " + templateType
+					+ " cho đơn #" + bookingId, e);
+			return false;
+		}
+	}
+
+	@Override
+	public List<Integer> findDepartureReminderBookingIds() {
+		// [LIÊN KẾT CHỨC NĂNG - LOAN] Lấy đơn đã xác nhận trong cửa sổ 72 giờ;
+		// loại các booking đã có bản ghi gửi thành công trong AuditLog.
+		LocalDateTime now = LocalDateTime.now(
+				ZoneId.of("Asia/Ho_Chi_Minh"));
+		List<Integer> candidates = em.createQuery(
+				"SELECT b.bookingId FROM Booking b, Departure d "
+				+ "WHERE b.departureId = d.departureId "
+				+ "AND b.status = :confirmed "
+				+ "AND d.status = :scheduled "
+				+ "AND d.startAt > :fromTime AND d.startAt <= :toTime "
+				+ "ORDER BY d.startAt, b.bookingId",
+				Integer.class)
+				.setParameter("confirmed", IConstants.BOOKING_CONFIRMED)
+				.setParameter("scheduled", IConstants.DEPARTURE_SCHEDULED)
+				.setParameter("fromTime", now.plusHours(72))
+				.setParameter("toTime", now.plusHours(72).plusMinutes(2))
+				.getResultList();
+		List<Integer> unsent = new ArrayList<>();
+		for (Integer bookingId : candidates) {
+			Booking booking = em.find(Booking.class, bookingId);
+			Departure departure = booking == null ? null
+					: em.find(Departure.class, booking.getDepartureId());
+			if (departure != null && !departureReminderWasSent(
+					departure.getDepartureId(), bookingId)) {
+				unsent.add(bookingId);
+			}
+		}
+		return unsent;
+	}
+
+	@Override
+	public void sendDepartureReminder(Integer bookingId) {
+		// [LIÊN KẾT CHỨC NĂNG - LOAN] Dữ liệu mẫu lấy từ Booking/Departure/xe;
+		// gửi qua TemplateService và SMTP, sau đó lưu dấu gửi trong AuditLog.
+		Booking booking = bookingId == null ? null
+				: em.find(Booking.class, bookingId,
+						LockModeType.PESSIMISTIC_WRITE);
+		check(booking != null
+				&& IConstants.BOOKING_CONFIRMED.equals(booking.getStatus()),
+				"Không tìm thấy đơn đã xác nhận để nhắc lịch.");
+		Departure departure = booking.getDepartureId() == null ? null
+				: em.find(Departure.class, booking.getDepartureId());
+		LocalDateTime now = LocalDateTime.now(
+				ZoneId.of("Asia/Ho_Chi_Minh"));
+		check(departure != null
+				&& IConstants.DEPARTURE_SCHEDULED.equals(departure.getStatus())
+				&& departure.getStartAt() != null
+				&& departure.getStartAt().isAfter(now.plusHours(72))
+				&& !departure.getStartAt().isAfter(
+						now.plusHours(72).plusMinutes(2)),
+				"Chuyến không còn trong khung gửi nhắc lịch 72 giờ.");
+		if (departureReminderWasSent(
+				departure.getDepartureId(), bookingId)) {
+			return;
+		}
+		Integer systemUserId = requireSystemUserId();
+		sendMail(IConstants.TEMPLATE_REMIND_MAIL, bookingId);
+		AuditLog audit = new AuditLog();
+		audit.setUserId(systemUserId);
+		audit.setModuleName("DOCUMENT");
+		audit.setActionName(DEPARTURE_REMINDER_ACTION);
+		audit.setRecordId(departure.getDepartureId() + ":" + bookingId);
+		audit.setOldData("{}");
+		audit.setNewData("{\"templateType\":\""
+				+ IConstants.TEMPLATE_REMIND_MAIL + "\"}");
+		audit.setCreatedAt(now);
+		em.persist(audit);
+		em.flush();
+	}
+
+	private boolean departureReminderWasSent(Integer departureId,
+			Integer bookingId) {
+		Long count = em.createQuery(
+				"SELECT COUNT(a) FROM AuditLog a "
+				+ "WHERE a.moduleName = :module "
+				+ "AND a.actionName = :action "
+				+ "AND a.recordId = :recordId",
+				Long.class)
+				.setParameter("module", "DOCUMENT")
+				.setParameter("action", DEPARTURE_REMINDER_ACTION)
+				.setParameter("recordId", departureId + ":" + bookingId)
+				.getSingleResult();
+		return count != null && count > 0;
 	}
 
 	@Override
@@ -1043,6 +1186,13 @@ public class DocumentServiceImpl extends AbstractService
 		fields.put("meetingPoint",
 				DocumentTextUtils.escapeHtml(departure == null ? ""
 						: nullToEmpty(departure.getMeetingPoint())));
+		DmVehicle vehicle = departure == null
+				|| departure.getVehicleId() == null ? null
+				: em.find(DmVehicle.class, departure.getVehicleId());
+		fields.put("vehicleName", DocumentTextUtils.escapeHtml(
+				vehicle == null ? "" : nullToEmpty(vehicle.getVehicleName())));
+		fields.put("plateNumber", DocumentTextUtils.escapeHtml(
+				vehicle == null ? "" : nullToEmpty(vehicle.getPlateNumber())));
 		fields.put("adultCount", String.valueOf(
 				booking.getAdultCount() == null
 						? 0 : booking.getAdultCount()));

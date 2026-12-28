@@ -57,4 +57,7 @@ public interface FaqService {
 	 * @return Faq tương ứng
 	 */
 	Faq matchQuestion(String text);
+
+	/** [BỔ SUNG CỦA LOAN] Xóa FAQ khỏi kho dữ liệu. */
+	void deleteFaq(Integer faqId);
 }

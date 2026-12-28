@@ -100,6 +100,57 @@
 			show('error');
 		}
 
+		// iPhone/iPad chỉ cho xin quyền khi web mở từ Màn hình chính, nên
+		// mở bằng trình duyệt thì hướng dẫn thêm, mỗi lần đăng nhập một lần.
+		function remindIos() {
+			var info = document.getElementById('pushPrompt');
+			var apple = /iPad|iPhone|iPod/.test(navigator.userAgent)
+					|| (navigator.platform === 'MacIntel'
+					&& navigator.maxTouchPoints > 1);
+			var key = null;
+			var session = null;
+			var dialog = null;
+			var actions = null;
+			var close = null;
+
+			function add(parent, tag, name, css) {
+				var node = document.createElement(tag);
+				node.className = css || '';
+				node.textContent = info.getAttribute('data-' + name) || '';
+				parent.appendChild(node);
+				return node;
+			}
+
+			if (!info || box || !apple || navigator.standalone) {
+				return;
+			}
+			key = 'pushIos:' + info.getAttribute('data-user');
+			session = info.getAttribute('data-session');
+			try {
+				if (localStorage.getItem(key) === session) {
+					return;
+				}
+				localStorage.setItem(key, session);
+			} catch (e) {
+				// Trình duyệt chặn lưu trữ: chỉ là sẽ bị nhắc lại
+			}
+			dialog = document.createElement('dialog');
+			dialog.className = 'push-prompt';
+			add(dialog, 'h2', 'title');
+			add(dialog, 'p', 'ios');
+			actions = document.createElement('div');
+			actions.className = 'push-prompt-actions';
+			dialog.appendChild(actions);
+			close = add(actions, 'button', 'skip', 'push-prompt-skip');
+			close.type = 'button';
+			close.onclick = function () {
+				dialog.close();
+				dialog.remove();
+			};
+			document.body.appendChild(dialog);
+			dialog.showModal();
+		}
+
 		// Hỏi quyền sau khi đăng nhập: lần đầu trên trình duyệt này thì xin
 		// quyền ngay, các phiên sau mà chưa cấp thì hiện hộp thoại nhắc.
 		function askAfterLogin() {
@@ -229,6 +280,7 @@
 		}
 		if (!supported) {
 			show('unsupported');
+			remindIos();
 			return;
 		}
 		if (Notification.permission === 'denied') {

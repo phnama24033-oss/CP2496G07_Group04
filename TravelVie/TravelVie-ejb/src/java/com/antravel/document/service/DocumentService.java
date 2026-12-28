@@ -94,6 +94,19 @@ public interface DocumentService {
 	void sendMail(String templateType, Integer bookingId);
 
 	/**
+	 * Gửi email nhưng không ném lỗi, để việc đặt, hủy, hoàn tiền không bị
+	 * hoàn tác khi thiếu mẫu hoặc chưa cấu hình SMTP.
+	 * @return true nếu đã gửi
+	 */
+	boolean trySendMail(String templateType, Integer bookingId);
+
+	// [LIÊN KẾT CHỨC NĂNG - LOAN] Timer gọi hai API này; phần gửi email dùng
+	// mẫu, thông tin booking/chuyến và AuditLog để tránh gửi lặp.
+	List<Integer> findDepartureReminderBookingIds();
+
+	void sendDepartureReminder(Integer bookingId);
+
+	/**
 	 * Điền mẫu bằng các trường được hệ thống cung cấp.
 	 * Nếu còn placeholder chưa thay thế thì ném BusinessException.
 	 */

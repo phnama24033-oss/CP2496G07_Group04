@@ -14,14 +14,24 @@ package com.antravel.document.service;
 
 import com.antravel.common.AbstractService;
 import com.antravel.common.IConstants;
+import com.antravel.entity.Booking;
+import com.antravel.entity.Departure;
 import com.antravel.entity.FormTemplate;
+import com.antravel.entity.Tour;
+import com.antravel.entity.UserAccount;
 import jakarta.ejb.Stateless;
+import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+// [BỔ SUNG CỦA LOAN - LIÊN KẾT CHỨC NĂNG]
+// Dịch vụ mẫu hợp đồng/email được dùng để tạo hợp đồng cố định theo đơn
+// và nội dung email xác nhận, hủy, nhắc lịch, hoàn tiền.
 
 /**
  * Cài đặt TemplateService. Người phụ trách module document viết code trong file
@@ -143,7 +153,39 @@ public class TemplateServiceImpl extends AbstractService implements TemplateServ
 
     @Override
     public String fillTemplate(Integer templateId, Integer bookingId) {
-        throw notImplemented();
+        // [EMAIL-AUTO][LOAN] Điền dữ liệu thật của booking vào mẫu email.
+        // Các trường hiện hỗ trợ: customerName, tourName, startDate, amount.
+        Booking booking = bookingId == null ? null
+                : em.find(Booking.class, bookingId);
+        check(booking != null, "Không tìm thấy đơn đặt tour.");
+
+        Map<String, String> values = new HashMap<>();
+        String customerName = booking.getContactName();
+        if ((customerName == null || customerName.trim().isEmpty())
+                && booking.getCustomerId() != null) {
+            UserAccount customer = em.find(UserAccount.class,
+                    booking.getCustomerId());
+            if (customer != null) {
+                customerName = customer.getFullName();
+            }
+        }
+        values.put("customerName",
+                customerName == null ? "" : customerName.trim());
+
+        Departure departure = booking.getDepartureId() == null ? null
+                : em.find(Departure.class, booking.getDepartureId());
+        Tour tour = departure == null || departure.getTourId() == null ? null
+                : em.find(Tour.class, departure.getTourId());
+        values.put("tourName",
+                tour == null || tour.getTourName() == null
+                        ? "" : tour.getTourName());
+        values.put("startDate", departure == null
+                || departure.getStartAt() == null ? ""
+                : departure.getStartAt().format(
+                        DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
+        values.put("amount", booking.getTotalAmount() == null ? ""
+                : booking.getTotalAmount().setScale(0).toPlainString() + " đ");
+        return fillTemplate(templateId, values);
     }
 
     @Override

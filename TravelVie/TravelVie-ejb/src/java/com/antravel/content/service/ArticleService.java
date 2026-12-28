@@ -55,6 +55,14 @@ public interface ArticleService {
 	void reviewArticle(Integer articleId, Integer adminId, boolean approved,
 			String reason);
 
+	Article findForReview(Integer articleId, Integer adminId);
+
+	void deleteArticle(Integer articleId, Integer adminId);
+
+	Article saveArticle(Article article, Integer editorId);
+
+	List<Article> findAllForAdmin();
+
 	/**
 	 * Bài đã đăng cho khách đọc
 	 * @author Project Team

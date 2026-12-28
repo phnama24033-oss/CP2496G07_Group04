@@ -1,0 +1,452 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="http://primefaces.org/ui">
+    <ui:define name="title">Quản lý FAQ / Bình luận / Từ khóa cấm</ui:define>
+    <ui:define name="head">
+        <h:outputStylesheet name="css/catalog.css"/>
+        <h:outputStylesheet name="css/dm_place.css"/>
+        <h:outputStylesheet name="css/content-admin.css"/>
+    </ui:define>
+    <ui:define name="content">
+        <main class="catalog-page place-page content-admin-page">
+            <!-- Loan bổ sung thêm: giao diện quản trị nội dung đồng bộ danh mục địa điểm. -->
+            <!-- [BỔ SUNG CỦA LOAN - FAQ/BÌNH LUẬN/TỪ KHÓA CẤM]
+                 Hero/dashboard nâng cấp riêng trang quản trị nội dung. -->
+            <header class="content-admin-hero">
+                <div class="content-admin-hero-copy">
+                    <p>QUẢN TRỊ NỘI DUNG</p>
+                    <h1>FAQ, bình luận và kiểm duyệt</h1>
+                    <span>Điều phối câu trả lời tự động, thảo luận khách hàng và danh sách từ khóa trong một khu vực làm việc.</span>
+                </div>
+                <div class="content-admin-hero-badge">
+                    <i class="pi pi-shield"/>
+                    <div>
+                        <strong>Trung tâm kiểm duyệt</strong>
+                        <small>Theo dõi nội dung &amp; phản hồi</small>
+                    </div>
+                </div>
+            </header>
+
+            <section class="catalog-stats content-admin-stats">
+                <article class="catalog-stat place-stat">
+                    <span class="catalog-stat-icon"><i class="pi pi-question-circle"/></span>
+                    <div><strong>#{faqController.faqs.size()}</strong><span>Tổng FAQ</span></div>
+                </article>
+                <article class="catalog-stat place-stat is-active">
+                    <span class="catalog-stat-icon"><i class="pi pi-check-circle"/></span>
+                    <div><strong>#{faqController.activeCount}</strong><span>FAQ đang bật</span></div>
+                </article>
+                <article class="catalog-stat place-stat">
+                    <span class="catalog-stat-icon"><i class="pi pi-ban"/></span>
+                    <div><strong>#{filterController.words.size()}</strong><span>Từ khóa cấm</span></div>
+                </article>
+                <article class="catalog-stat place-stat is-hidden">
+                    <span class="catalog-stat-icon"><i class="pi pi-comments"/></span>
+                    <div><strong>#{commentController.flagged.size()}</strong><span>Bình luận gắn cờ</span></div>
+                </article>
+            </section>
+
+            <h:form id="loanContentForm">
+                <p:growl id="alerts" showDetail="true" life="3500"/>
+
+                <p:tabView id="contentTabs" styleClass="content-admin-tabs">
+                    <p:tab title="FAQ (#{faqController.faqs.size()})">
+                        <section class="content-admin-section">
+                            <div class="content-admin-section-intro">
+                                <div class="content-admin-section-icon"><i class="pi pi-question-circle"/></div>
+                                <div>
+                                    <h2>Câu hỏi thường gặp</h2>
+                                    <p>Thiết lập câu hỏi, từ khóa nhận diện và câu trả lời chuẩn để hệ thống phản hồi nhanh.</p>
+                                </div>
+                            </div>
+                            <div class="content-admin-toolbar place-toolbar">
+                                <div>
+                                    <strong>Kho FAQ</strong>
+                                    <p>Quản lý quy tắc trả lời tự động.</p>
+                                </div>
+                                <p:commandButton value="Thêm FAQ"
+                                                 icon="pi pi-plus"
+                                                 styleClass="place-add-button"
+                                                 action="#{faqController.preAdd}"
+                                                 process="@this"
+                                                 update="@form"/>
+                            </div>
+
+                            <div class="content-admin-filter-bar">
+                                <div class="content-admin-input-with-icon">
+                                    <i class="pi pi-search"/>
+                                    <p:inputText value="#{faqController.searchText}"
+                                                 placeholder="Tìm câu hỏi, từ khóa, câu trả lời">
+                                        <p:ajax event="keyup" process="@this"
+                                                update="faqList"/>
+                                    </p:inputText>
+                                </div>
+                                <p:selectOneMenu value="#{faqController.statusFilter}">
+                                    <f:selectItem itemLabel="Tất cả trạng thái" itemValue=""/>
+                                    <f:selectItem itemLabel="Đang bật" itemValue="ACTIVE"/>
+                                    <f:selectItem itemLabel="Đang tắt" itemValue="INACTIVE"/>
+                                    <p:ajax process="@this" update="faqList"/>
+                                </p:selectOneMenu>
+                                <p:commandButton value="Xóa lọc" icon="pi pi-filter-slash"
+                                                 process="@this"
+                                                 action="#{faqController.clearFaqFilters}"
+                                                 update="@form"/>
+                            </div>
+
+                            <!-- [BỔ SUNG CỦA LOAN - FAQ]
+                                 Wrapper luôn tồn tại để AJAX cập nhật form mở/đóng FAQ ổn định. -->
+                            <h:panelGroup id="faqEdit" layout="block">
+                                <h:panelGroup layout="block"
+                                              styleClass="content-admin-editor"
+                                              rendered="#{faqController.showEdit}">
+                                <div class="content-admin-field-grid">
+                                    <div class="content-admin-field content-admin-field-wide">
+                                        <p:outputLabel for="faqQuestion" value="Câu hỏi"/>
+                                        <p:inputText id="faqQuestion"
+                                                     value="#{faqController.current.question}"
+                                                     maxlength="500"
+                                                     placeholder="Ví dụ: Chính sách hủy tour như thế nào?"/>
+                                    </div>
+                                    <div class="content-admin-field">
+                                        <p:outputLabel for="faqKeywords" value="Từ khóa"/>
+                                        <p:inputText id="faqKeywords"
+                                                     value="#{faqController.current.keywords}"
+                                                     placeholder="hủy tour, chính sách hủy"/>
+                                    </div>
+                                    <div class="content-admin-field content-admin-field-status">
+                                        <p:outputLabel value="Trạng thái"/>
+                                        <p:selectBooleanCheckbox value="#{faqController.current.isActive}"
+                                                                 itemLabel="Đang sử dụng"/>
+                                    </div>
+                                    <div class="content-admin-field content-admin-field-wide">
+                                        <p:outputLabel for="faqAnswer" value="Câu trả lời"/>
+                                        <p:inputTextarea id="faqAnswer"
+                                                         value="#{faqController.current.answer}"
+                                                         rows="5"
+                                                         placeholder="Nhập câu trả lời chuẩn cho khách hàng"/>
+                                    </div>
+                                </div>
+                                <div class="content-admin-editor-actions">
+                                    <p:commandButton value="Lưu"
+                                                     icon="pi pi-save"
+                                                     action="#{faqController.save}"
+                                                     process="@form"
+                                                     update="@form"/>
+                                    <p:commandButton value="Đóng"
+                                                     icon="pi pi-times"
+                                                     styleClass="ui-button-secondary"
+                                                     process="@this"
+                                                     update="@form"
+                                                     action="#{faqController.cancelEdit}"/>
+                                </div>
+                                </h:panelGroup>
+                            </h:panelGroup>
+
+                            <div class="place-table-card">
+                            <p:dataTable id="faqList"
+                                         value="#{faqController.filteredFaqs}"
+                                         var="faq"
+                                         paginator="true"
+                                         paginatorPosition="bottom"
+                                         rows="10"
+                                         reflow="true"
+                                         emptyMessage="Chưa có FAQ."
+                                         styleClass="place-table">
+                                <p:column headerText="Câu hỏi">
+                                    <strong>#{faq.question}</strong>
+                                </p:column>
+                                <p:column headerText="Từ khóa" styleClass="content-admin-keywords">
+                                    #{faq.keywords}
+                                </p:column>
+                                <p:column headerText="Trạng thái" style="width:120px;text-align:center">
+                                    <span class="catalog-status #{faq.isActive ? 'catalog-status-active' : 'catalog-status-hidden'}">
+                                        #{faq.isActive ? 'Đang bật' : 'Đang tắt'}
+                                    </span>
+                                </p:column>
+                                <p:column headerText="Thao tác" style="width:190px">
+                                    <div class="place-actions">
+                                        <p:commandButton value="Sửa"
+                                                         icon="pi pi-pencil"
+                                                         styleClass="place-edit-button"
+                                                         action="#{faqController.preEdit(faq)}"
+                                                         process="@this"
+                                                         update="@form"/>
+                                        <p:commandButton value="#{faq.isActive ? 'Tắt' : 'Bật'}"
+                                                         action="#{faqController.toggle(faq)}"
+                                                         process="@this"
+                                                         styleClass="ui-button-secondary ui-button-outlined"
+                                                         update="@form"/>
+                                        <p:commandButton value="Xóa"
+                                                         icon="pi pi-trash"
+                                                         styleClass="ui-button-danger ui-button-outlined"
+                                                         action="#{faqController.delete(faq)}"
+                                                         process="@this"
+                                                         update="@form">
+                                            <p:confirm header="Xác nhận xóa"
+                                                       message="Bạn có chắc muốn xóa FAQ '#{faq.question}'?"
+                                                       icon="pi pi-exclamation-triangle"/>
+                                        </p:commandButton>
+                                    </div>
+                                </p:column>
+                            </p:dataTable>
+                            </div>
+                            <p:confirmDialog global="true" showEffect="fade"
+                                             hideEffect="fade" responsive="true" width="420">
+                                <p:commandButton value="Hủy" type="button"
+                                                 styleClass="ui-confirmdialog-no ui-button-flat"/>
+                                <p:commandButton value="Xóa" type="button"
+                                                 styleClass="ui-confirmdialog-yes ui-button-danger"/>
+                            </p:confirmDialog>
+                        </section>
+                    </p:tab>
+
+                    <p:tab title="Từ khóa cấm (#{filterController.words.size()})">
+                        <section class="content-admin-section">
+                            <div class="content-admin-section-intro">
+                                <div class="content-admin-section-icon is-danger"><i class="pi pi-ban"/></div>
+                                <div>
+                                    <h2>Từ khóa cấm</h2>
+                                    <p>Nội dung chứa từ khóa sẽ được gắn cờ để quản trị viên rà soát.</p>
+                                </div>
+                            </div>
+                            <div class="content-admin-toolbar">
+                                <div>
+                                    <strong>Danh sách kiểm duyệt</strong>
+                                    <p>Bình luận hoặc đánh giá chứa từ khóa sẽ được gắn cờ.</p>
+                                </div>
+                            </div>
+
+                            <div class="content-admin-inline-form">
+                                <div class="content-admin-input-with-icon">
+                                    <i class="pi pi-filter"/>
+                                    <p:inputText value="#{filterController.word}"
+                                             maxlength="100"
+                                             placeholder="Nhập từ khóa cấm"/>
+                                </div>
+                                <p:commandButton value="Thêm"
+                                                 icon="pi pi-plus"
+                                                 styleClass="content-primary-button"
+                                                 action="#{filterController.add}"
+                                                 process="@(.content-admin-inline-form)"
+                                                 update="wordList alerts"/>
+                            </div>
+
+                            <div class="content-admin-filter-bar content-admin-filter-single">
+                                <div class="content-admin-input-with-icon">
+                                    <i class="pi pi-search"/>
+                                    <p:inputText value="#{filterController.searchText}"
+                                                 placeholder="Tìm từ khóa cấm">
+                                        <p:ajax event="keyup" process="@this"
+                                                update="wordList"/>
+                                    </p:inputText>
+                                </div>
+                                <p:commandButton value="Xóa lọc" icon="pi pi-filter-slash"
+                                                 process="@this"
+                                                 action="#{filterController.clearWordFilters}"
+                                                 update="@form"/>
+                            </div>
+
+                            <p:dataTable id="wordList"
+                                         value="#{filterController.filteredWords}"
+                                         var="banned"
+                                         paginator="true"
+                                         rows="12"
+                                         reflow="true"
+                                         emptyMessage="Chưa có từ khóa cấm."
+                                         styleClass="content-admin-table">
+                                <p:column headerText="Từ khóa">
+                                    <strong>#{banned.word}</strong>
+                                </p:column>
+                                <p:column headerText="Thao tác" style="width:110px">
+                                    <p:commandButton value="Xóa"
+                                                     icon="pi pi-trash"
+                                                     styleClass="ui-button-danger"
+                                                     action="#{filterController.remove(banned)}"
+                                                     process="@this"
+                                                     update="wordList alerts"/>
+                                </p:column>
+                            </p:dataTable>
+                        </section>
+                    </p:tab>
+
+                    <p:tab title="Bình luận (#{commentController.allComments.size()})">
+                        <section class="content-admin-section">
+                            <div class="content-admin-section-intro">
+                                <div class="content-admin-section-icon is-info"><i class="pi pi-comments"/></div>
+                                <div>
+                                    <h2>Bình luận khách hàng</h2>
+                                    <p>Theo dõi trạng thái hiển thị, xử lý nội dung gắn cờ và kiểm duyệt thảo luận.</p>
+                                </div>
+                            </div>
+                            <div class="content-admin-toolbar">
+                                <div>
+                                    <strong>Dòng bình luận</strong>
+                                    <p>Xem, hiện/ẩn hoặc xóa bình luận của khách.</p>
+                                </div>
+                            </div>
+
+                            <div class="content-admin-comment-summary">
+                                <div><strong>#{commentController.visibleCount}</strong><span>Đang hiện</span></div>
+                                <div><strong>#{commentController.hiddenCount}</strong><span>Đang ẩn</span></div>
+                                <div><strong>#{commentController.flaggedCount}</strong><span>Gắn cờ</span></div>
+                                <div><strong>#{commentController.selectedCommentIds.size()}</strong><span>Đã chọn</span></div>
+                            </div>
+
+                            <div class="content-admin-filter-bar">
+                                <div class="content-admin-input-with-icon">
+                                    <i class="pi pi-search"/>
+                                    <p:inputText value="#{commentController.searchText}"
+                                                 placeholder="Tìm nội dung hoặc người gửi">
+                                        <p:ajax event="keyup" process="@this"
+                                                update="allComments"/>
+                                    </p:inputText>
+                                </div>
+                                <p:selectOneMenu value="#{commentController.statusFilter}">
+                                    <f:selectItem itemLabel="Tất cả trạng thái" itemValue=""/>
+                                    <f:selectItem itemLabel="Hiện" itemValue="VISIBLE"/>
+                                    <f:selectItem itemLabel="Ẩn" itemValue="HIDDEN"/>
+                                    <f:selectItem itemLabel="Gắn cờ" itemValue="FLAGGED"/>
+                                    <p:ajax process="@this" update="allComments"/>
+                                </p:selectOneMenu>
+                                <p:inputText value="#{commentController.articleFilter}"
+                                             placeholder="Lọc mã bài">
+                                    <p:ajax event="change" process="@this"
+                                            update="allComments"/>
+                                </p:inputText>
+                                <p:commandButton value="Xóa lọc" icon="pi pi-filter-slash"
+                                                 process="@this"
+                                                 action="#{commentController.clearCommentFilters}"
+                                                 update="@form"/>
+                            </div>
+
+                            <div class="content-admin-bulk-actions">
+                                <p:commandButton value="Hiện mục đã chọn"
+                                                 icon="pi pi-eye"
+                                                 action="#{commentController.bulkModerateVisible}"
+                                                 process="@this" update="@form"/>
+                                <p:commandButton value="Ẩn mục đã chọn"
+                                                 icon="pi pi-eye-slash"
+                                                 styleClass="ui-button-secondary"
+                                                 action="#{commentController.bulkModerateHidden}"
+                                                 process="@this" update="@form"/>
+                                <p:commandButton value="Bỏ chọn"
+                                                 icon="pi pi-times"
+                                                 styleClass="ui-button-flat"
+                                                 action="#{commentController.clearSelectedComments}"
+                                                 process="@this" update="@form"/>
+                            </div>
+
+                            <p:dataTable id="allComments"
+                                         value="#{commentController.filteredComments}"
+                                         var="comment"
+                                         paginator="true"
+                                         rows="12"
+                                         reflow="true"
+                                         emptyMessage="Chưa có bình luận."
+                                         styleClass="content-admin-table">
+                                <p:column headerText="" style="width:48px;text-align:center">
+                                    <p:commandButton value="#{commentController.isSelectedComment(comment.commentId) ? '✓' : ' '}"
+                                                     action="#{commentController.toggleSelectedComment(comment.commentId)}"
+                                                     process="@this" update="@this"/>
+                                </p:column>
+                                <p:column headerText="Mã bài" style="width:70px">#{comment.articleId}</p:column>
+                                <p:column headerText="Khách hàng" style="width:170px">
+                                    #{commentController.commentUserName(comment)}
+                                </p:column>
+                                <p:column headerText="Nội dung">
+                                    #{comment.content}
+                                </p:column>
+                                <p:column headerText="Nhãn" style="width:180px">
+                                    <span class="content-match-badge faq"
+                                          rendered="#{not empty commentController.matchedFaqName(comment)}">
+                                        FAQ: #{commentController.matchedFaqName(comment)}
+                                    </span>
+                                    <span class="content-match-badge banned"
+                                          rendered="#{not empty commentController.matchedBannedWord(comment)}">
+                                        Từ cấm: #{commentController.matchedBannedWord(comment)}
+                                    </span>
+                                </p:column>
+                                <p:column headerText="Sao" style="width:55px">#{comment.rating}</p:column>
+                                <p:column headerText="Trạng thái" style="width:105px">
+                                    <span class="content-status #{comment.status eq 'VISIBLE' ? 'is-active' : comment.status eq 'FLAGGED' ? 'is-warning' : 'is-hidden'}">
+                                        #{comment.status}
+                                    </span>
+                                </p:column>
+                                <p:column headerText="Thao tác" style="width:245px">
+                                    <div class="content-action-group">
+                                        <p:commandButton value="Chi tiết"
+                                                         icon="pi pi-search"
+                                                         styleClass="ui-button-secondary"
+                                                         action="#{commentController.openDetail(comment)}"
+                                                         process="@this"
+                                                         update=":loanContentForm:commentDetailDialog"
+                                                         oncomplete="PF('commentDetailDialog').show()"/>
+                                        <p:commandButton value="Hiện"
+                                                         icon="pi pi-eye"
+                                                         action="#{commentController.moderate(comment,'VISIBLE')}"
+                                                         process="@this"
+                                                         update="allComments flaggedComments alerts"/>
+                                        <p:commandButton value="Ẩn"
+                                                         icon="pi pi-eye-slash"
+                                                         styleClass="ui-button-secondary"
+                                                         action="#{commentController.moderate(comment,'HIDDEN')}"
+                                                         process="@this"
+                                                         update="allComments flaggedComments alerts"/>
+                                        <p:commandButton value="Xóa"
+                                                         icon="pi pi-trash"
+                                                         styleClass="ui-button-danger"
+                                                         action="#{commentController.deleteComment(comment)}"
+                                                         process="@this"
+                                                         update="allComments flaggedComments alerts"/>
+                                    </div>
+                                </p:column>
+                            </p:dataTable>
+
+                            <div class="content-admin-subheading">
+                                <h2>Bình luận bị gắn cờ</h2>
+                                <p>Nội dung cần được rà soát trước khi hiển thị công khai.</p>
+                            </div>
+                            <p:dataTable id="flaggedComments"
+                                         value="#{commentController.flagged}"
+                                         var="comment"
+                                         reflow="true"
+                                         emptyMessage="Không có bình luận bị gắn cờ."
+                                         styleClass="content-admin-table">
+                                <p:column headerText="Khách hàng" style="width:200px">
+                                    #{commentController.commentUserName(comment)}
+                                </p:column>
+                                <p:column headerText="Nội dung">#{comment.content}</p:column>
+                            </p:dataTable>
+                        </section>
+                    </p:tab>
+                </p:tabView>
+
+                <!-- [BỔ SUNG CỦA LOAN - BÌNH LUẬN]
+                     Dialog đặt ngoài tabView để JSF có thể resolve update tuyệt đối
+                     ổn định từ datatable/bình luận trong tab. -->
+                <p:dialog id="commentDetailDialog" widgetVar="commentDetailDialog"
+                          header="Chi tiết bình luận" modal="true"
+                          responsive="true" width="620">
+                    <h:panelGroup rendered="#{commentController.selectedComment != null}"
+                                  layout="block" styleClass="content-comment-detail">
+                        <dl>
+                            <dt>Bài viết</dt><dd>#{commentController.selectedComment.articleId}</dd>
+                            <dt>Người gửi</dt><dd>#{commentController.commentUserName(commentController.selectedComment)}</dd>
+                            <dt>Trạng thái</dt><dd>#{commentController.selectedComment.status}</dd>
+                            <dt>Đánh giá</dt><dd>#{commentController.selectedComment.rating}</dd>
+                            <dt>Nội dung</dt><dd class="content-comment-detail-text">#{commentController.selectedComment.content}</dd>
+                        </dl>
+                        <p:outputLabel for="moderationReason" value="Lý do ẩn/gắn cờ"/>
+                        <p:inputTextarea id="moderationReason"
+                                         value="#{commentController.moderationReason}"
+                                         rows="3" maxlength="500"
+                                         placeholder="Nhập lý do xử lý (chưa lưu trong CSDL hiện có)"/>
+                    </h:panelGroup>
+                </p:dialog>
+            </h:form>
+        </main>
+    </ui:define>
+</ui:composition>

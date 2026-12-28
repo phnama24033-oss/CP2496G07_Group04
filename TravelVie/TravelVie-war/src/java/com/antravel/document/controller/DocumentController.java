@@ -13,6 +13,10 @@
 //  ChangedSign	:
 package com.antravel.document.controller;
 
+// [BỔ SUNG CỦA LOAN - HỢP ĐỒNG VÀ BIỂU MẪU]
+// Xuất hợp đồng snapshot ra file Word-compatible HTML; hỗ trợ
+// xuất từ tài khoản khách và trang quản lý hợp đồng.
+
 import com.antravel.common.BaseController;
 import com.antravel.document.service.DocumentService;
 import com.antravel.document.service.DocumentView;
@@ -182,6 +186,70 @@ public class DocumentController extends BaseController
 			selectedManagementDetail = null;
 			addError(e.getMessage());
 		}
+	}
+
+	public void exportSelectedContract() {
+		if (selectedContract == null) {
+			addError("Không tìm thấy hợp đồng để xuất.");
+			return;
+		}
+		exportWordDocument(
+				selectedContract.getDocument().getDocumentCode(),
+				selectedContract.getSanitizedContent());
+	}
+
+	public void exportManagementContract(Integer id) {
+		try {
+			DocumentView.ManagementContractDetail detail =
+					documentService.getManagementDetail(id, getCurrentUserId());
+			exportWordDocument(detail.getDocument().getDocumentCode(),
+					detail.getSanitizedContent());
+		} catch (com.antravel.common.BusinessException e) {
+			addError(e.getMessage());
+		}
+	}
+
+	private void exportWordDocument(String documentCode, String contractContent) {
+		try {
+			String safeCode = documentCode == null
+					? "HopDong"
+					: documentCode.replaceAll("[^A-Za-z0-9_-]", "_");
+			String html = "<!DOCTYPE html><html><head>"
+					+ "<meta charset=\"UTF-8\">"
+					+ "<title>" + escapeHtml(documentCode) + "</title>"
+					+ "<style>"
+					+ "@page{size:A4;margin:18mm;} "
+					+ "body{font-family:'Times New Roman',serif;color:#111;font-size:13pt;line-height:1.55;} "
+					+ ".document-sheet{max-width:170mm;margin:0 auto;} "
+					+ "table{border-collapse:collapse;} td,th{padding:4px 6px;} "
+					+ "h1,h2,h3{text-align:center;}"
+					+ "</style></head><body><div class=\"document-sheet\">"
+					+ (contractContent == null ? "" : contractContent)
+					+ "</div></body></html>";
+			FacesContext context = FacesContext.getCurrentInstance();
+			context.getExternalContext().responseReset();
+			context.getExternalContext().setResponseContentType(
+					"application/msword;charset=UTF-8");
+			context.getExternalContext().setResponseHeader(
+					"Content-Disposition",
+					"attachment; filename=\"" + safeCode + ".doc\"");
+			context.getExternalContext().setResponseCharacterEncoding("UTF-8");
+			context.getExternalContext().getResponseOutputStream()
+					.write(html.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+			context.responseComplete();
+		} catch (java.io.IOException e) {
+			addError("Không thể xuất file hợp đồng.");
+		}
+	}
+
+	private String escapeHtml(String value) {
+		if (value == null) {
+			return "";
+		}
+		return value.replace("&", "&amp;")
+				.replace("<", "&lt;")
+				.replace(">", "&gt;")
+				.replace("\"", "&quot;");
 	}
 
 	public void openMarkSignedDialog(Integer id) {

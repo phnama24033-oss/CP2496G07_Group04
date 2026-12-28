@@ -698,6 +698,8 @@ public class BookingServiceImpl extends AbstractService
 		em.flush();
 
 		BookingDocument contract = documentService.issueContract(bookingId);
+		documentService.trySendMail(IConstants.TEMPLATE_CONFIRM_MAIL,
+				bookingId);
 
 		if (booking.getCustomerId() != null) {
 			Notification notification = new Notification();
@@ -1137,6 +1139,8 @@ public class BookingServiceImpl extends AbstractService
 		booking.setCancelledAt(now);
 		documentService.cancelDocumentsForBooking(
 				bookingId, userId, booking.getStatusNote());
+		documentService.trySendMail(IConstants.TEMPLATE_CANCEL_MAIL,
+				bookingId);
 		if (realPreview.getRefundAmount().signum() > 0) {
 			List<CashEntry> existingRefund = em.createQuery(
 					"SELECT c FROM CashEntry c "
@@ -1357,6 +1361,7 @@ public class BookingServiceImpl extends AbstractService
 					tour == null ? null : tour.getImageUrl(),
 					departure == null ? null : departure.getStartAt(),
 					departure == null ? null : departure.getEndAt(),
+					departure == null ? null : departure.getStatus(),
 					transactionCount != null && transactionCount > 0,
 					findLatestPaidTransactionAt(booking.getBookingId())));
 		}

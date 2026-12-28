@@ -2387,3 +2387,45 @@
 		overflow: visible !important;
 	}
 }
+
+/* [BỔ SUNG CỦA LOAN - ĐÁNH GIÁ SAU TOUR]
+   Form đánh giá 5 tiêu chí trong lịch sử đặt tour. */
+.tour-review-dialog {
+    max-width: 620px;
+}
+
+.tour-review-form {
+    display: grid;
+    gap: 12px;
+}
+
+.tour-review-form > p {
+    margin: 0 0 4px;
+    color: #64748b;
+}
+
+.tour-review-rating {
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid #edf2f3;
+}
+
+.tour-review-rating label {
+    font-weight: 700;
+}
+
+.tour-review-actions {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 8px;
+}
+
+@media (max-width: 600px) {
+    .tour-review-rating {
+        grid-template-columns: 1fr;
+        gap: 5px;
+    }
+}

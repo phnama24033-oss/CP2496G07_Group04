@@ -91,7 +91,10 @@ public class AuthFilter implements Filter {
 		}
 		if (PUBLIC_PATH_SET.contains(path)
 				|| path.startsWith(RESOURCE_PATH)
-				|| path.startsWith("/resources/")) {
+				|| path.startsWith("/resources/")
+				// Ảnh bài viết cẩm nang công khai
+				|| path.equals("/article-image")
+				|| path.startsWith("/article-image/")) {
 			chain.doFilter(request, response);
 			return;
 		}

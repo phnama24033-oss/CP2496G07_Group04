@@ -3,11 +3,15 @@ package com.antravel.finance.service;
 import com.antravel.common.AbstractService;
 import com.antravel.common.BusinessRules;
 import com.antravel.common.IConstants;
+// [BỔ SUNG CỦA LOAN - EMAIL TỰ ĐỘNG] Gọi DocumentService để gửi mẫu hoàn tiền.
+import com.antravel.document.service.DocumentService;
 import com.antravel.entity.AuditLog;
 import com.antravel.entity.Booking;
 import com.antravel.entity.CashEntry;
 import com.antravel.entity.Notification;
 import com.antravel.entity.UserAccount;
+// [BỔ SUNG CỦA LOAN - EMAIL TỰ ĐỘNG] Injection DocumentService dưới đây.
+import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.LockModeType;
 import java.math.BigDecimal;
@@ -20,6 +24,10 @@ import java.util.List;
 @Stateless
 public class RefundServiceImpl extends AbstractService
 		implements RefundService {
+
+	// [BỔ SUNG CỦA LOAN - EMAIL TỰ ĐỘNG] Kết nối module tài chính với DocumentService.
+	@EJB
+	private DocumentService documentService;
 
 	private static final ZoneId BUSINESS_ZONE =
 			ZoneId.of("Asia/Ho_Chi_Minh");
@@ -176,6 +184,13 @@ public class RefundServiceImpl extends AbstractService
 					+ " cho đơn #" + booking.getBookingId() + ".");
 			notification.setCreatedAt(now);
 			em.persist(notification);
+		}
+		if (booking != null) {
+			// [BỔ SUNG CỦA LOAN - EMAIL TỰ ĐỘNG] Hoàn tiền:
+			// Gửi mẫu hoàn tiền khi CashEntry đã chuyển sang PAID.
+			// Best-effort: lỗi email được ghi log, không thay đổi trạng thái hoàn tiền đã lưu.
+			documentService.trySendMail(IConstants.TEMPLATE_REFUND_MAIL,
+					booking.getBookingId());
 		}
 		AuditLog audit = new AuditLog();
 		audit.setUserId(accountantId);

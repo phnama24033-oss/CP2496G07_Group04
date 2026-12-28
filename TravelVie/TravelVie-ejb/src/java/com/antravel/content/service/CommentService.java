@@ -72,4 +72,16 @@ public interface CommentService {
 	 * @param status Trạng thái
 	 */
 	void moderate(Integer commentId, Integer adminId, String status);
+
+	/**
+	 * Tác giả bài viết trả lời trực tiếp một câu hỏi/bình luận.
+	 */
+	ArticleComment replyAsAuthor(Integer commentId, Integer authorId,
+			String content);
+
+	/** [BỔ SUNG CỦA LOAN] Danh sách toàn bộ bình luận cho trang quản trị. */
+	List<ArticleComment> findAllComments();
+
+	/** [BỔ SUNG CỦA LOAN] Admin xóa bình luận. */
+	void deleteComment(Integer commentId, Integer adminId);
 }

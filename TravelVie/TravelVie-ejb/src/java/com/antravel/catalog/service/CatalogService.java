@@ -60,4 +60,10 @@ public interface CatalogService<T> {
 	 * @param priority Mức ưu tiên 1 đến 5
 	 */
 	void changePriority(Integer id, int priority);
+
+	/**
+	 * Xóa bản ghi khỏi CSDL khi không còn dữ liệu tham chiếu.
+	 * Danh mục đang được sử dụng phải dùng changeHidden thay vì xóa.
+	 */
+	void delete(Integer id);
 }

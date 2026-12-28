@@ -16,6 +16,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+// [BỔ SUNG CỦA LOAN - LIÊN KẾT CHỨC NĂNG]
+// View model dùng chung trong lịch sử đặt tour; cung cấp dữ liệu trạng thái
+// chuyến khởi hành để giao diện đánh giá sau tour kiểm tra điều kiện hiển thị.
+
 /**
  * Các mô hình chỉ đọc dùng để hiển thị quy trình đặt tour.
  */
@@ -544,12 +548,14 @@ public final class BookingView {
 		private final String imageUrl;
 		private final LocalDateTime startAt;
 		private final LocalDateTime endAt;
+		private final String departureStatus;
 		private final boolean hasTransactions;
 		private final LocalDateTime latestPaidAt;
 
 		public CustomerHistoryRow(Booking booking, Integer tourId,
 				String tourName, String imageUrl, LocalDateTime startAt,
-				LocalDateTime endAt, boolean hasTransactions,
+				LocalDateTime endAt, String departureStatus,
+				boolean hasTransactions,
 				LocalDateTime latestPaidAt) {
 			this.booking = booking;
 			this.tourId = tourId;
@@ -557,6 +563,7 @@ public final class BookingView {
 			this.imageUrl = imageUrl;
 			this.startAt = startAt;
 			this.endAt = endAt;
+			this.departureStatus = departureStatus;
 			this.hasTransactions = hasTransactions;
 			this.latestPaidAt = latestPaidAt;
 		}
@@ -567,6 +574,7 @@ public final class BookingView {
 		public String getImageUrl() { return imageUrl; }
 		public LocalDateTime getStartAt() { return startAt; }
 		public LocalDateTime getEndAt() { return endAt; }
+		public String getDepartureStatus() { return departureStatus; }
 		public boolean isHasTransactions() { return hasTransactions; }
 		public LocalDateTime getLatestPaidAt() { return latestPaidAt; }
 

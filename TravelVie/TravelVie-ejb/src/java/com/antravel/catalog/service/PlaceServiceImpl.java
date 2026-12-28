@@ -88,12 +88,38 @@ public class PlaceServiceImpl extends AbstractCatalogImpl<DmPlace>
 				"Không tìm thấy địa điểm.");
 		// Lấy dữ liệu cũ trước khi merge vì merge ghi đè lên cùng đối tượng
 		String oldData = old == null ? null : placeAudit(old);
+		Long duplicate = em.createQuery("SELECT COUNT(x) FROM DmPlace x "
+				+ "WHERE x.placeType = :type AND LOWER(x.placeName) = :name "
+				+ "AND LOWER(x.province) = :province AND x.placeId <> :id",
+				Long.class)
+				.setParameter("type", p.getPlaceType())
+				.setParameter("name", p.getPlaceName().trim()
+						.toLowerCase(java.util.Locale.ROOT))
+				.setParameter("province", p.getProvince().trim()
+						.toLowerCase(java.util.Locale.ROOT))
+				.setParameter("id", p.getPlaceId() == null ? -1 : p.getPlaceId())
+				.getSingleResult();
+		check(duplicate == 0, "Địa điểm đã tồn tại tại tỉnh/thành này.");
+		if (p.getIsHidden() == null) {
+			p.setIsHidden(false);
+		}
 		DmPlace saved = em.merge(p);
 		em.flush();
 		writeAudit(adminId, old == null ? IConstants.ACTION_INSERT
 				: IConstants.ACTION_UPDATE, saved.getPlaceId(), oldData,
 				placeAudit(saved));
 		return saved;
+	}
+
+	@Override
+	public void deletePlace(Integer adminId, Integer placeId) {
+		requireAdmin(adminId);
+		DmPlace place = placeId == null ? null
+				: em.find(DmPlace.class, placeId);
+		check(place != null, "Không tìm thấy địa điểm.");
+		String oldData = placeAudit(place);
+		delete(placeId);
+		writeAudit(adminId, IConstants.ACTION_DELETE, placeId, oldData, null);
 	}
 
 	@Override

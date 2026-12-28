@@ -147,6 +147,12 @@
 								type="button"
 								icon="pi pi-print"
 								onclick="window.print();"/>
+						<p:commandButton value="Xuất file Word"
+								icon="pi pi-download"
+								action="#{documentController.exportSelectedContract}"
+								ajax="false"
+								process="@this"
+								styleClass="payment-primary-link"/>
 					</div>
 
 					<h:panelGroup rendered="#{empty documentController.selectedContract}"

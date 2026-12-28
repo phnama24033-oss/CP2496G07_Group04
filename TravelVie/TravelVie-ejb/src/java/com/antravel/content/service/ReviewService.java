@@ -41,6 +41,10 @@ public interface ReviewService {
 	 * @author Project Team
 	 * @param departureId Mã chuyến
 	 */
+	/**
+	 * [LIÊN KẾT CHỨC NĂNG - LOAN] Được gọi khi FieldService kết thúc chuyến;
+	 * việc tạo thông báo tuân theo feature flag đánh giá sau tour.
+	 */
 	void remindReviews(Integer departureId);
 
 	/**

@@ -162,6 +162,11 @@
 								process="@this"
 								update="contractManagementDetailDialog"
 								oncomplete="PF('contractManagementDetailDialog').show(); setTimeout(function(){window.print();},300);"/>
+						<p:commandButton value="Xuất file"
+								icon="pi pi-download"
+								action="#{documentController.exportManagementContract(row.document.documentId)}"
+								ajax="false"
+								process="@this"/>
 						<p:commandButton value="Đánh dấu đã ký"
 								icon="pi pi-check"
 								rendered="#{row.document.status eq 'ISSUED'}"

@@ -12,9 +12,14 @@
 //  ChangedSign	:
 package com.antravel.catalog.controller;
 
+// [BỔ SUNG CỦA LOAN - DANH MỤC ĐỊA ĐIỂM/KHÁCH SẠN]
+// Bộ lọc theo loại địa điểm/khách sạn, đối tác phù hợp,
+// tên/tỉnh/thành/địa chỉ và mức ưu tiên.
+
 import com.antravel.catalog.service.PartnerService;
 import com.antravel.catalog.service.PlaceService;
 import com.antravel.common.BaseController;
+import com.antravel.common.IConstants;
 import com.antravel.entity.DmPartner;
 import com.antravel.entity.DmPlace;
 import jakarta.annotation.PostConstruct;
@@ -48,6 +53,11 @@ public class PlaceController extends BaseController {
     private boolean showEdit;
     private boolean showHidden;
     private String filterType;
+    private String keyword = "";
+    private Integer filterPartnerId;
+    private Integer filterPriority;
+    private boolean hotelCatalog;
+    private List<DmPlace> catalogList;
 
     @PostConstruct
     public void init() {
@@ -55,14 +65,70 @@ public class PlaceController extends BaseController {
         loadList();
     }
 
+    public void initHotelCatalog() {
+        hotelCatalog = true;
+        filterType = IConstants.PLACE_HOTEL;
+        loadList();
+    }
+
+    public void initLocationCatalog() {
+        hotelCatalog = false;
+        filterType = "";
+        loadList();
+    }
+
     public void loadList() {
-        itemList = filterType == null || filterType.isEmpty()
-                ? placeService.findAll(showHidden)
-                : placeService.findByType(filterType, showHidden);
+        if (hotelCatalog) {
+            catalogList = placeService.findByType(IConstants.PLACE_HOTEL,
+                    showHidden);
+        } else {
+            catalogList = filterType == null || filterType.isEmpty()
+                    ? placeService.findAll(showHidden).stream()
+                            .filter(place -> !IConstants.PLACE_HOTEL
+                                    .equals(place.getPlaceType()))
+                            .toList()
+                    : placeService.findByType(filterType, showHidden);
+        }
+        applyFilters();
+    }
+
+    public void applyFilters() {
+        if (catalogList == null) {
+            itemList = new java.util.ArrayList<>();
+            return;
+        }
+        String text = keyword == null ? "" : keyword.trim().toLowerCase(Locale.ROOT);
+        itemList = catalogList.stream()
+                .filter(place -> text.isEmpty()
+                        || contains(place.getPlaceName(), text)
+                        || contains(place.getProvince(), text)
+                        || contains(place.getAddress(), text)
+                        || contains(partnerName(place.getPartnerId()), text))
+                .filter(place -> filterPartnerId == null
+                        || filterPartnerId.equals(place.getPartnerId()))
+                .filter(place -> filterPriority == null
+                        || (place.getPriority() != null
+                            && place.getPriority().intValue() == filterPriority))
+                .toList();
+    }
+
+    public void clearFilters() {
+        keyword = "";
+        filterPartnerId = null;
+        filterPriority = null;
+        loadList();
+    }
+
+    private boolean contains(String value, String text) {
+        return value != null
+                && value.toLowerCase(Locale.ROOT).contains(text);
     }
 
     public void preAdd() {
         current = new DmPlace();
+        if (hotelCatalog) {
+            current.setPlaceType(IConstants.PLACE_HOTEL);
+        }
         showEdit = true;
     }
 
@@ -72,8 +138,7 @@ public class PlaceController extends BaseController {
     }
 
     public void actionSave() {
-        if (runAction(() -> placeService.savePlace(getCurrentUserId(),
-                current), "Đã lưu.")) {
+        if (runAction(() -> placeService.savePlace(getCurrentUserId(), current), "Đã lưu.")) {
             showEdit = false;
             loadList();
         }
@@ -88,6 +153,20 @@ public class PlaceController extends BaseController {
                 item.getPlaceId(),
                 !item.getIsHidden()), "Đã đổi trạng thái.");
         loadList();
+    }
+
+    // [BỔ SUNG CỦA LOAN - DANH MỤC]
+    // Dùng chung cho khách sạn và địa điểm; xóa khi không còn tham chiếu.
+    public void actionDelete(DmPlace item) {
+        if (item == null) {
+        	addError("Không tìm thấy bản ghi.");
+        	return;
+        }
+        if (runAction(() -> placeService.deletePlace(getCurrentUserId(),
+                item.getPlaceId()),
+                "Đã xóa bản ghi.")) {
+        	loadList();
+        }
     }
 
     public void actionOpenMap(DmPlace place) {
@@ -140,9 +219,22 @@ public class PlaceController extends BaseController {
      * Đối tác đang hợp tác, kèm đối tác hiện tại của địa điểm đang sửa.
      */
     public List<DmPartner> getActivePartnerList() {
+        String placeType = hotelCatalog ? IConstants.PLACE_HOTEL
+                : current.getPlaceType();
+        String partnerType = IConstants.PLACE_HOTEL.equals(placeType)
+                ? IConstants.PARTNER_HOTEL
+                : IConstants.PLACE_ATTRACTION.equals(placeType)
+                        ? IConstants.PARTNER_ATTRACTION
+                        : IConstants.PLACE_VENUE.equals(placeType)
+                                ? IConstants.PARTNER_VENUE
+                                : IConstants.PLACE_RESTAURANT.equals(placeType)
+                                        ? IConstants.PARTNER_RESTAURANT
+                                        : null;
         return partnerList.stream()
                 .filter(p -> !p.getIsHidden()
                         || p.getPartnerId().equals(current.getPartnerId()))
+                .filter(p -> partnerType == null
+                        || partnerType.equals(p.getPartnerType()))
                 .toList();
     }
 
@@ -151,7 +243,48 @@ public class PlaceController extends BaseController {
     }
 
     public void setFilterType(String filterType) {
+        if (this.filterType == null
+                ? filterType != null
+                : !this.filterType.equals(filterType)) {
+            this.filterPartnerId = null;
+        }
         this.filterType = filterType;
+    }
+
+    public String getKeyword() { return keyword; }
+    public void setKeyword(String keyword) { this.keyword = keyword; }
+    public Integer getFilterPartnerId() { return filterPartnerId; }
+    public void setFilterPartnerId(Integer filterPartnerId) {
+        this.filterPartnerId = filterPartnerId;
+    }
+    public Integer getFilterPriority() { return filterPriority; }
+    public void setFilterPriority(Integer filterPriority) {
+        this.filterPriority = filterPriority;
+    }
+
+    public List<DmPartner> getFilterPartnerList() {
+        if (partnerList == null) return java.util.List.of();
+        String partnerType = hotelCatalog ? IConstants.PARTNER_HOTEL
+                : IConstants.PLACE_ATTRACTION.equals(filterType)
+                        ? IConstants.PARTNER_ATTRACTION
+                        : IConstants.PLACE_VENUE.equals(filterType)
+                                ? IConstants.PARTNER_VENUE
+                                : IConstants.PLACE_RESTAURANT.equals(filterType)
+                                        ? IConstants.PARTNER_RESTAURANT
+                                        : IConstants.PLACE_OTHER.equals(filterType)
+                                                ? IConstants.PARTNER_OTHER
+                                                : null;
+        return partnerList.stream()
+                .filter(p -> !Boolean.TRUE.equals(p.getIsHidden()))
+                .filter(p -> partnerType == null
+                        || partnerType.equals(p.getPartnerType())
+                        || (!hotelCatalog
+                            && (filterType == null || filterType.isEmpty())
+                            && (IConstants.PARTNER_ATTRACTION.equals(p.getPartnerType())
+                                || IConstants.PARTNER_VENUE.equals(p.getPartnerType())
+                                || IConstants.PARTNER_RESTAURANT.equals(p.getPartnerType())
+                                || IConstants.PARTNER_OTHER.equals(p.getPartnerType()))))
+                .toList();
     }
 
     public List<DmPlace> getItemList() {
@@ -168,6 +301,28 @@ public class PlaceController extends BaseController {
 
     public boolean getShowHidden() {
         return showHidden;
+    }
+
+    public boolean getHotelCatalog() {
+        return hotelCatalog;
+    }
+
+    public long getTotalCount() {
+        return itemList == null ? 0 : itemList.size();
+    }
+
+    public long getActiveCount() {
+        if (itemList == null) return 0;
+        return itemList.stream()
+                .filter(place -> !Boolean.TRUE.equals(place.getIsHidden()))
+                .count();
+    }
+
+    public long getHiddenCount() {
+        if (itemList == null) return 0;
+        return itemList.stream()
+                .filter(place -> Boolean.TRUE.equals(place.getIsHidden()))
+                .count();
     }
 
     public void setShowHidden(boolean showHidden) {

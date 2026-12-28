@@ -15,6 +15,7 @@ package com.antravel.content.service;
 
 import com.antravel.common.AbstractService;
 import com.antravel.entity.BannedWord;
+import java.util.Locale;
 import jakarta.ejb.Stateless;
 import java.util.List;
 
@@ -31,25 +32,49 @@ public class FilterServiceImpl extends AbstractService
 
 	@Override
 	public List<BannedWord> findWords() {
-		// Implementation go here
-		throw notImplemented();
+		return em.createQuery("SELECT w FROM BannedWord w ORDER BY w.word",
+				BannedWord.class).getResultList();
 	}
 
 	@Override
 	public BannedWord addWord(String word) {
-		// Implementation go here
-		throw notImplemented();
+		check(word != null && !word.trim().isEmpty(),
+				"Hãy nhập từ khóa cấm.");
+		String normalized = word.trim().toLowerCase(Locale.ROOT);
+		check(em.find(BannedWord.class, normalized) == null,
+				"Từ khóa cấm đã tồn tại.");
+		BannedWord banned = new BannedWord();
+		banned.setWord(normalized);
+		em.persist(banned);
+		em.flush();
+		return banned;
 	}
 
 	@Override
 	public void removeWord(String word) {
-		// Implementation go here
-		throw notImplemented();
+		check(word != null && !word.trim().isEmpty(),
+				"Từ khóa cấm không hợp lệ.");
+		BannedWord banned = em.find(BannedWord.class,
+				word.trim().toLowerCase(Locale.ROOT));
+		if (banned != null) {
+			em.remove(banned);
+			em.flush();
+		}
 	}
 
 	@Override
 	public boolean containsBanned(String text) {
-		// Implementation go here
-		throw notImplemented();
+		if (text == null || text.isBlank()) {
+			return false;
+		}
+		String normalizedText = text.toLowerCase(Locale.ROOT);
+		for (BannedWord word : findWords()) {
+			if (word.getWord() != null
+					&& normalizedText.contains(
+							word.getWord().toLowerCase(Locale.ROOT))) {
+				return true;
+			}
+		}
+		return false;
 	}
 }

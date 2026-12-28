@@ -25,5 +25,9 @@ import jakarta.ejb.Local;
 @Local
 public interface PartnerService extends CatalogService<DmPartner> {
 
-	// Dùng các hàm có sẵn của CatalogService
+	DmPartner save(Integer adminId, DmPartner partner);
+
+	void changeHidden(Integer adminId, Integer partnerId, boolean hidden);
+
+	void delete(Integer adminId, Integer partnerId);
 }

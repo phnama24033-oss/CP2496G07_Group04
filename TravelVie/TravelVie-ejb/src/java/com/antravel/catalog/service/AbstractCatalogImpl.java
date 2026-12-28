@@ -15,6 +15,8 @@ package com.antravel.catalog.service;
 
 import com.antravel.common.AbstractService;
 import com.antravel.common.IConstants;
+import com.antravel.common.BusinessException;
+import jakarta.persistence.PersistenceException;
 import java.util.List;
 
 /**
@@ -61,6 +63,19 @@ public abstract class AbstractCatalogImpl<T> extends AbstractService
 				&& priority <= IConstants.MAX_PRIORITY,
 				"Mức ưu tiên phải từ 1 đến 5.");
 		updateField("priority", (short) priority, id);
+	}
+
+	@Override
+	public void delete(Integer id) {
+		T entity = em.find(getEntityClass(), id);
+		check(entity != null, "Không tìm thấy bản ghi.");
+		try {
+			em.remove(entity);
+			em.flush();
+		} catch (PersistenceException e) {
+			throw new BusinessException(
+					"Không thể xóa vì danh mục đang được dữ liệu khác tham chiếu. Hãy chọn Ẩn.");
+		}
 	}
 
 	private void updateField(String field, Object value, Integer id) {

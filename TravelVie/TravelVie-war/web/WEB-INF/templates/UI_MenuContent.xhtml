@@ -5,12 +5,19 @@
 
     <p:submenu label="#{msg['nav.content']}"
                icon="pi pi-file-edit"
-               rendered="#{roleBean.canAccess('/DC_DSTemplate.xhtml')}">
+               rendered="#{roleBean.canAccess('/DC_DSTemplate.xhtml') or roleBean.canAccess('/NT_DSBaiViet.xhtml') or roleBean.canAccess('/NT_QlyFAQ.xhtml')}">
 
         <p:menuitem value="#{msg['nav.templates']}"
                     outcome="/DC_DSTemplate"
-                    icon="pi pi-envelope"/>
+                    icon="pi pi-envelope"
+                    rendered="#{roleBean.canAccess('/DC_DSTemplate.xhtml')}"/>
 
+        <p:menuitem value="#{msg['nav.articles']}" outcome="/NT_DSBaiViet" icon="pi pi-book"
+                    rendered="#{roleBean.canAccess('/NT_DSBaiViet.xhtml')}"/>
+        <p:menuitem value="#{msg['nav.faqModeration']}" outcome="/NT_QlyFAQ" icon="pi pi-comments"
+                    rendered="#{roleBean.canAccess('/NT_QlyFAQ.xhtml')}"/>
+        <p:menuitem value="#{msg['nav.articleReport']}" outcome="/NT_BaoCao" icon="pi pi-chart-bar"
+                    rendered="#{roleBean.canAccess('/NT_BaoCao.xhtml')}"/>
     </p:submenu>
 
 </ui:composition>

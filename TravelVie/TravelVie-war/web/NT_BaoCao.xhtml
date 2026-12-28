@@ -1,0 +1,128 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="http://primefaces.org/ui">
+    <!-- [BỔ SUNG CỦA LOAN - BÁO CÁO CẨM NANG]
+         Dashboard bài viết và kiểm duyệt dựa dữ liệu có sẵn. -->
+    <ui:define name="title">Báo cáo cẩm nang</ui:define>
+    <ui:define name="head">
+        <h:outputStylesheet name="css/content-report.css"/>
+    </ui:define>
+    <ui:define name="content">
+        <main class="content-report-page">
+            <h:form id="reportForm">
+                <p:growl id="reportAlerts" showDetail="true" life="3500"/>
+                <header class="content-report-hero">
+                    <div class="content-report-hero-copy">
+                        <p>BÁO CÁO &amp; THỐNG KÊ</p>
+                        <h1>Hiệu quả cẩm nang và kiểm duyệt</h1>
+                        <span>Số liệu tổng hợp từ bài viết, lượt xem, thẻ tour, bình luận và kho FAQ.</span>
+                    </div>
+                    <div class="content-report-actions">
+                        <p:commandButton value="Làm mới"
+                                         icon="pi pi-refresh"
+                                         action="#{contentReportController.refresh}"
+                                         process="@this"
+                                         update="@form"
+                                         styleClass="content-report-refresh"/>
+                        <p:commandButton value="Xuất PDF"
+                                         icon="pi pi-file-pdf"
+                                         action="#{contentReportController.exportPdf}"
+                                         ajax="false"
+                                         process="@this"
+                                         styleClass="content-report-export"/>
+                    </div>
+                </header>
+
+                <h:panelGroup rendered="#{not empty contentReportController.loadError}"
+                              layout="block" styleClass="content-report-error">
+                    #{contentReportController.loadError}
+                </h:panelGroup>
+
+                <h:panelGroup rendered="#{contentReportController.report != null}"
+                              layout="block">
+                    <section class="content-report-kpis">
+                        <article class="kpi-articles"><i class="pi pi-file-edit"/><div><strong>#{contentReportController.report.totalArticles}</strong><span>Tổng bài viết</span></div></article>
+                        <article class="kpi-views"><i class="pi pi-eye"/><div><strong>#{contentReportController.report.totalViews}</strong><span>Lượt xem</span></div></article>
+                        <article class="kpi-clicks"><i class="pi pi-external-link"/><div><strong>#{contentReportController.report.totalClicks}</strong><span>Lượt Đặt ngay</span></div></article>
+                        <article class="kpi-rate"><i class="pi pi-percentage"/><div><strong>#{contentReportController.report.clickViewRate} %</strong><span>Click / xem</span></div></article>
+                        <article class="kpi-comments"><i class="pi pi-comments"/><div><strong>#{contentReportController.report.visibleComments + contentReportController.report.hiddenComments + contentReportController.report.flaggedComments}</strong><span>Bình luận</span></div></article>
+                        <article class="kpi-flags"><i class="pi pi-ban"/><div><strong>#{contentReportController.report.flaggedComments}</strong><span>Bị gắn cờ</span></div></article>
+                    </section>
+
+                    <section class="content-report-grid">
+                        <article class="content-report-card">
+                            <div class="content-report-card-head">
+                                <h2>Bài viết theo trạng thái</h2>
+                                <span>#{contentReportController.report.totalArticles} bài</span>
+                            </div>
+                            <div class="content-status-list">
+                                <div><span>DRAFT</span><strong>#{contentReportController.report.draftCount}</strong></div>
+                                <div><span>PENDING</span><strong>#{contentReportController.report.pendingCount}</strong></div>
+                                <div><span>APPROVED</span><strong>#{contentReportController.report.approvedCount}</strong></div>
+                                <div><span>PUBLISHED</span><strong>#{contentReportController.report.publishedCount}</strong></div>
+                                <div><span>REJECTED</span><strong>#{contentReportController.report.rejectedCount}</strong></div>
+                            </div>
+                        </article>
+
+                        <article class="content-report-card">
+                            <div class="content-report-card-head">
+                                <h2>Kiểm duyệt bình luận</h2>
+                            </div>
+                            <div class="content-status-list">
+                                <div><span>Đang hiện</span><strong>#{contentReportController.report.visibleComments}</strong></div>
+                                <div><span>Đang ẩn</span><strong>#{contentReportController.report.hiddenComments}</strong></div>
+                                <div><span>Bị gắn cờ</span><strong>#{contentReportController.report.flaggedComments}</strong></div>
+                                <div><span>Câu hỏi gốc</span><strong>#{contentReportController.report.rootQuestions}</strong></div>
+                            </div>
+                        </article>
+
+                        <article class="content-report-card">
+                            <div class="content-report-card-head">
+                                <h2>FAQ và phản hồi</h2>
+                            </div>
+                            <div class="content-status-list">
+                                <div><span>FAQ đang bật</span><strong>#{contentReportController.report.activeFaqCount}</strong></div>
+                                <div><span>Từ khóa cấm</span><strong>#{contentReportController.report.bannedWordCount}</strong></div>
+                                <div><span>Auto-reply</span><strong>#{contentReportController.report.autoReplies}</strong></div>
+                                <div><span>Trả lời thủ công</span><strong>#{contentReportController.report.manualReplies}</strong></div>
+                                <div><span>Tỷ lệ auto-reply</span><strong>#{contentReportController.report.autoReplyRate} %</strong></div>
+                            </div>
+                        </article>
+                    </section>
+
+                    <section class="content-report-card content-report-table-card">
+                        <div class="content-report-card-head">
+                            <h2>Bài viết hiệu quả cao</h2>
+                            <span>Top 10 theo lượt xem</span>
+                        </div>
+                        <p:dataTable value="#{contentReportController.report.articles}"
+                                     var="row" rows="10" paginator="true"
+                                     emptyMessage="Chưa có dữ liệu bài viết."
+                                     styleClass="content-report-table">
+                            <p:column headerText="Bài viết">
+                                <strong>#{row.title}</strong>
+                            </p:column>
+                            <p:column headerText="Trạng thái" style="width:130px">
+                                #{row.status}
+                            </p:column>
+                            <p:column headerText="Lượt xem" style="width:130px;text-align:right">
+                                #{row.views}
+                            </p:column>
+                            <p:column headerText="Lượt Đặt ngay" style="width:150px;text-align:right">
+                                #{row.clicks}
+                            </p:column>
+                            <p:column headerText="Click / xem" style="width:130px;text-align:right">
+                                <h:outputText value="#{row.views eq 0 ? 0 : row.clicks * 100 / row.views}">
+                                    <f:convertNumber maxFractionDigits="1"/>
+                                </h:outputText> %
+                            </p:column>
+                        </p:dataTable>
+                    </section>
+                </h:panelGroup>
+            </h:form>
+        </main>
+    </ui:define>
+</ui:composition>

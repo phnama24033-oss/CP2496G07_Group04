@@ -201,11 +201,67 @@
 											process="@this"
 											update=":historyForm:detailDialog"
 											oncomplete="PF('historyDetailDialog').show()"/>
+									<p:commandButton value="Đánh giá tour"
+											icon="pi pi-star"
+											rendered="#{reviewController.reviewEnabled and row.booking.status eq 'CONFIRMED' and row.departureStatus eq 'FINISHED'}"
+											action="#{reviewController.openReview(row.booking.bookingId)}"
+											process="@this"
+											update="reviewDialog"
+											oncomplete="PF('tourReviewDialog').show()"/>
 								</div>
 							</div>
 						</article>
 					</p:column>
 				</p:dataTable>
+
+				<p:dialog id="reviewDialog" widgetVar="tourReviewDialog"
+						header="Đánh giá dịch vụ sau tour" modal="true"
+						responsive="true" fitViewport="true"
+						rendered="#{reviewController.reviewEnabled}"
+						styleClass="tour-review-dialog">
+					<h:panelGroup rendered="#{reviewController.bookingId != null}"
+							layout="block" styleClass="tour-review-form">
+						<p>Đánh giá 5 nhóm dịch vụ từ 1 đến 5 sao.</p>
+						<div class="tour-review-rating">
+							<p:outputLabel for="vehicleRating" value="Phương tiện"/>
+							<p:rating id="vehicleRating" value="#{reviewController.vehicleRating}"
+									stars="5" cancel="false"/>
+						</div>
+						<div class="tour-review-rating">
+							<p:outputLabel for="hotelRating" value="Khách sạn"/>
+							<p:rating id="hotelRating" value="#{reviewController.hotelRating}"
+									stars="5" cancel="false"/>
+						</div>
+						<div class="tour-review-rating">
+							<p:outputLabel for="programRating" value="Chương trình tour"/>
+							<p:rating id="programRating" value="#{reviewController.programRating}"
+									stars="5" cancel="false"/>
+						</div>
+						<div class="tour-review-rating">
+							<p:outputLabel for="guideRating" value="Hướng dẫn viên"/>
+							<p:rating id="guideRating" value="#{reviewController.guideRating}"
+									stars="5" cancel="false"/>
+						</div>
+						<div class="tour-review-rating">
+							<p:outputLabel for="priceRating" value="Giá cả"/>
+							<p:rating id="priceRating" value="#{reviewController.priceRating}"
+									stars="5" cancel="false"/>
+						</div>
+						<p:outputLabel for="reviewContent" value="Nhận xét thêm"/>
+						<p:inputTextarea id="reviewContent"
+								value="#{reviewController.content}"
+								rows="5" maxlength="2000"
+								placeholder="Chia sẻ cảm nhận chi tiết về chuyến đi"/>
+						<div class="tour-review-actions">
+							<p:commandButton value="Gửi đánh giá"
+									icon="pi pi-send"
+									action="#{reviewController.submit}"
+									process="@form"
+									update="historyTable growl messages"
+									oncomplete="PF('tourReviewDialog').hide()"/>
+						</div>
+					</h:panelGroup>
+				</p:dialog>
 
 				<p:dialog id="detailDialog" widgetVar="historyDetailDialog"
 						header="Chi tiết đơn đặt tour" modal="true"
