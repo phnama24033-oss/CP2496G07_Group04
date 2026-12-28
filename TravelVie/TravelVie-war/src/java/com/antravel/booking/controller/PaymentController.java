@@ -1,6 +1,8 @@
 package com.antravel.booking.controller;
 
 import com.antravel.booking.service.BookingService;
+import com.antravel.booking.service.TicketService;
+import com.antravel.booking.service.TicketView;
 import com.antravel.common.BaseController;
 import com.antravel.common.BusinessException;
 import com.antravel.common.IConstants;
@@ -12,6 +14,8 @@ import jakarta.ejb.EJB;
 import jakarta.faces.context.FacesContext;
 import jakarta.faces.view.ViewScoped;
 import jakarta.inject.Named;
+import jakarta.servlet.http.HttpServletRequest;
+import java.io.IOException;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
@@ -24,7 +28,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Điều khiển thanh toán, cổng demo, kết quả và lịch sử giao dịch.
+ * Điều khiển thanh toán VNPay/demo, kết quả và lịch sử giao dịch.
  */
 @Named
 @ViewScoped
@@ -43,6 +47,9 @@ public class PaymentController extends BaseController
 	@EJB
 	private PaymentService paymentService;
 
+	@EJB
+	private TicketService ticketService;
+
 	private Integer bookingId;
 	private Integer entryId;
 	private Integer invoiceBookingId;
@@ -57,6 +64,7 @@ public class PaymentController extends BaseController
 	private PaymentView.Transaction selectedTransaction;
 	private List<PaymentView.Transaction> transactions =
 			new ArrayList<>();
+	private TicketView ticket;
 	private BookingDocument invoice;
 	private String message;
 
@@ -85,6 +93,17 @@ public class PaymentController extends BaseController
 
 	public String startPayment() {
 		try {
+			if ("VNPAY".equals(payMethod)) {
+				HttpServletRequest request = (HttpServletRequest)
+						FacesContext.getCurrentInstance()
+								.getExternalContext().getRequest();
+				String paymentUrl = paymentService.startVnPayPayment(
+						bookingId, getCurrentUserId(),
+						request.getRemoteAddr());
+				FacesContext.getCurrentInstance().getExternalContext()
+						.redirect(paymentUrl);
+				return null;
+			}
 			PaymentView.Transaction started =
 					paymentService.startPayment(bookingId,
 							getCurrentUserId(), payMethod);
@@ -92,6 +111,10 @@ public class PaymentController extends BaseController
 					+ started.getReferenceCode();
 		} catch (BusinessException e) {
 			addError(e.getMessage());
+			return null;
+		} catch (IOException e) {
+			addError("Không thể chuyển tới cổng thanh toán VNPay. "
+					+ "Vui lòng thử lại.");
 			return null;
 		}
 	}
@@ -129,6 +152,7 @@ public class PaymentController extends BaseController
 	}
 
 	private void loadResult() {
+		ticket = null;
 		try {
 			transaction = paymentService.findCustomerTransaction(
 					referenceCode, getCurrentUserId());
@@ -139,11 +163,18 @@ public class PaymentController extends BaseController
 						+ "Điều hành xác nhận.";
 				invoice = paymentService.findCustomerInvoice(
 						transaction.getBookingId(), getCurrentUserId());
+				ticket = ticketService.findCustomerTicket(
+						transaction.getBookingId(), getCurrentUserId());
 			} else if (IConstants.CASH_STATUS_FAILED.equals(
 					transaction.getStatus())) {
 				message = "Thanh toán không thành công. Bạn có thể thử lại "
 						+ "trước " + formatDateTime(booking.getHoldUntil())
 						+ ".";
+			} else if (transaction.getNote() != null
+					&& transaction.getNote().startsWith("Lệch số tiền:")) {
+				message = "Số tiền cổng thanh toán báo chưa khớp với đơn. "
+						+ "Giao dịch đang được kiểm tra; vui lòng liên hệ "
+						+ "Kế toán nếu đã bị trừ tiền.";
 			} else {
 				message = "Giao dịch đang được xử lý. Vui lòng không thanh "
 						+ "toán lại.";
@@ -319,11 +350,36 @@ public class PaymentController extends BaseController
 						transaction.getStatus())
 				&& !IConstants.CASH_STATUS_PAID.equals(
 						transaction.getStatus()))
-				&& paymentService.isDemoEnabled();
+				&& (("VNPAY".equals(payMethod)
+						&& paymentService.isVnPayEnabled())
+				|| (!"VNPAY".equals(payMethod)
+						&& paymentService.isDemoEnabled()));
 	}
 
 	public boolean isDemoEnabled() {
 		return paymentService.isDemoEnabled();
+	}
+
+	public boolean isVnPayEnabled() {
+		return paymentService.isVnPayEnabled();
+	}
+
+	public boolean isTicketEnabled() {
+		return ticketService.isTicketEnabled();
+	}
+
+	public boolean isTicketAvailable() {
+		return ticket != null;
+	}
+
+	public String getTicketQrImageUrl() {
+		if (ticket == null) {
+			return "";
+		}
+		String contextPath = FacesContext.getCurrentInstance()
+				.getExternalContext().getRequestContextPath();
+		return contextPath + "/booking/ticket-qr?bookingId="
+				+ ticket.getBookingId();
 	}
 
 	public boolean isHoldExpired() {
@@ -387,6 +443,9 @@ public class PaymentController extends BaseController
 	}
 
 	public String getMethodLabel(String value) {
+		if ("VNPAY".equals(value)) {
+			return "VNPay";
+		}
 		if ("EWALLET".equals(value)) {
 			return "Ví điện tử";
 		}
@@ -492,5 +551,9 @@ public class PaymentController extends BaseController
 
 	public BookingDocument getInvoice() {
 		return invoice;
+	}
+
+	public TicketView getTicket() {
+		return ticket;
 	}
 }

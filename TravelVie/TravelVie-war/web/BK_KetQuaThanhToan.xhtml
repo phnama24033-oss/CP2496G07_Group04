@@ -54,6 +54,24 @@
 						</div>
 					</div>
 
+					<h:panelGroup layout="block" styleClass="payment-card"
+							rendered="#{paymentController.ticketAvailable}">
+						<div class="payment-card-heading">
+							<div>
+								<span class="payment-kicker">VÉ ĐIỆN TỬ</span>
+								<h2>Vé QR đơn ##{paymentController.ticket.bookingId}</h2>
+							</div>
+						</div>
+						<div style="text-align: center;">
+							<h:graphicImage value="#{paymentController.ticketQrImageUrl}"
+									alt="Mã QR xác minh vé cho đơn đặt tour"
+									width="320" height="320"
+									style="max-width: 100%; height: auto;"/>
+						</div>
+						<p>Đưa mã này cho nhân viên để xác minh đơn đã thanh toán.
+							Quét mã không tự động điểm danh hành khách.</p>
+					</h:panelGroup>
+
 					<p:poll interval="5"
 							listener="#{paymentController.refreshResult}"
 							update="resultPanel messages"
