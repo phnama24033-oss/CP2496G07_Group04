@@ -11,6 +11,10 @@
                 </library>
                 <library dirs="200">
                     <file>${file.reference.primefaces-15.0.6-jakarta.jar}</file>
+    <path-in-war>WEB-INF/lib</path-in-war>
+</library>
+<library dirs="200">
+                    <file>${file.reference.zxing-core-3.5.3.jar}</file>
                     <path-in-war>WEB-INF/lib</path-in-war>
                 </library>
             </web-module-libraries>

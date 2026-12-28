@@ -88,6 +88,7 @@ public final class RoleAccess {
 		rule("/BK_GiaoDichCuaToi", CUSTOMER);
 		rule("/PAY_Gateway", CUSTOMER);
 		rule("/BK_DSTheoChuyen", ADMIN, OPERATOR);
+		rule("/booking/ticket-qr", CUSTOMER);
 		rule("/BK_DonChoXuLy", OPERATOR);
 		rule("/BK_LichSu", CUSTOMER);
 
