@@ -35,7 +35,8 @@
 				</header>
 				<p:remoteCommand name="refreshTripPage" global="false"
 						action="#{tourStatController.loadRunningTrips}"
-						process="@this" update="dashboardPanel growl"/>
+						process="@this" update="dashboardPanel growl"
+						oncomplete="refreshOpenThread();"/>
 				<!-- Dự phòng khi mất kết nối và để tính lại cảnh báo quá giờ -->
 				<p:poll interval="60" global="false"
 						listener="#{tourStatController.loadRunningTrips}"
@@ -164,6 +165,52 @@
 												? 'Chưa nhận vị trí GPS từ hướng dẫn viên.'
 												: 'Vị trí gần nhất: '}#{tourStatController.latestLocation(row)}
 									</p>
+									<h:panelGroup styleClass="tour-muted"
+											rendered="#{empty row.guides}">#{msg['trip.guide.none']}</h:panelGroup>
+									<ui:repeat value="#{row.guides}" var="guide">
+										<div class="trip-guide">
+											<i class="pi pi-user" aria-hidden="true"/>
+											<div class="trip-guide-info">
+												<span>#{msg['trip.guide']}</span>
+												<strong>#{guide.fullName}</strong>
+												<h:outputText value="#{guide.phone}" styleClass="tour-num"
+														rendered="#{not empty guide.phone}"/>
+												<h:outputText value="#{guide.email}"
+														rendered="#{not empty guide.email}"/>
+											</div>
+											<div class="trip-guide-actions">
+												<span class="trip-message-button">
+													<p:commandButton value="#{msg['trip.guide.sms']}"
+															icon="pi pi-comments"
+															title="#{msg['trip.guide.sms']} #{guide.fullName}"
+															process="@this"
+															update=":messageForm:messageBox :runningForm:growl"
+															action="#{tripMessageController.actionOpen(row.departure.departureId, guide.userId, guide.fullName, row.tourName)}"
+															oncomplete="if (args.messageReady) PF('tripMessageDialog').show();"/>
+													<h:outputText value="#{guide.unreadCount}" styleClass="trip-unread"
+															title="#{msg['trip.chat.unread']}"
+															rendered="#{guide.unreadCount > 0}"/>
+												</span>
+												<ui:fragment rendered="#{not empty guide.phone}">
+													<a href="tel:#{guide.phone}" data-contact="phone"
+															data-value="#{guide.phone}"
+															data-title="#{msg['trip.guide.phoneCopied']}"
+															data-fallback="#{msg['trip.guide.phoneNumber']}"
+															data-text="#{msg['trip.guide.phoneHint']}"
+															title="#{msg['trip.guide.call']} #{guide.fullName}">
+														<i class="pi pi-phone" aria-hidden="true"/>#{msg['trip.guide.call']}
+													</a>
+												</ui:fragment>
+												<ui:fragment rendered="#{not empty guide.email}">
+													<a href="mailto:#{guide.email}" data-contact="email"
+															data-value="#{guide.email}"
+															title="#{msg['trip.guide.email']} #{guide.fullName}">
+														<i class="pi pi-envelope" aria-hidden="true"/>#{msg['trip.guide.email']}
+													</a>
+												</ui:fragment>
+											</div>
+										</div>
+									</ui:repeat>
 								</div>
 								<div class="tour-live-map" data-map="#{tourStatController.mapJson(row)}"
 										data-key="trip-#{row.departure.departureId}" role="img"
@@ -173,6 +220,50 @@
 					</ui:repeat>
 				</h:panelGroup>
 			</h:form>
+			<h:form id="messageForm">
+				<p:remoteCommand name="refreshTripMessages" global="false"
+						action="#{tripMessageController.refresh}"
+						process="@this" update="messageList"/>
+				<!-- Đóng khung thì tải lại số tin chưa đọc trên trang -->
+				<p:dialog id="messageDialog" widgetVar="tripMessageDialog"
+						header="#{msg['trip.chat.title']}" modal="true"
+						width="520" responsive="true" fitViewport="true"
+						draggable="false" resizable="false"
+						onHide="refreshTripPage();">
+					<h:panelGroup id="messageBox" layout="block">
+						<h:panelGroup rendered="#{not empty tripMessageController.departureId}">
+							<p class="trip-chat-head">
+								<strong>#{tripMessageController.guideName}</strong>
+								<span class="tour-muted">#{msg['stat.trip']} #{tripMessageController.departureId} · #{tripMessageController.tourName}</span>
+							</p>
+							<h:panelGroup id="messageList" layout="block">
+								<ui:include src="/WEB-INF/templates/UI_TR_TinNhan.xhtml">
+									<ui:param name="messages" value="#{tripMessageController.messages}"/>
+									<ui:param name="emptyText" value="#{msg['trip.chat.emptyGuide']}"/>
+								</ui:include>
+							</h:panelGroup>
+							<div class="trip-chat-input">
+								<p:inputTextarea id="messageContent" rows="2"
+										maxlength="1000" autoResize="false"
+										value="#{tripMessageController.content}"
+										placeholder="#{msg['trip.chat.placeholder']}"
+										title="#{msg['trip.chat.placeholder']}"/>
+								<p:commandButton value="#{msg['trip.chat.send']}"
+										icon="pi pi-send" process="@form"
+										update=":messageForm:messageBox :runningForm:growl"
+										action="#{tripMessageController.actionSend}"/>
+							</div>
+						</h:panelGroup>
+					</h:panelGroup>
+				</p:dialog>
+			</h:form>
+			<h:outputScript target="body">
+				function refreshOpenThread() {
+					if (PF("tripMessageDialog").isVisible()) {
+						refreshTripMessages();
+					}
+				}
+			</h:outputScript>
 			<div id="tripLive" hidden="hidden" data-context="#{request.contextPath}"></div>
 			<h:outputScript name="js/tour-live.js" target="body"/>
 			<ui:include src="/WEB-INF/templates/UI_TR_DangTai.xhtml"/>

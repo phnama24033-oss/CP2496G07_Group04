@@ -10,20 +10,21 @@
         <f:viewAction action="#{tourController.initializeList}"
                       onPostback="false"/>
     </f:metadata>
-    <ui:define name="title">#{roleBean.hasRole('ADMIN') ? 'Danh sách tour' : 'Tour của tôi'}</ui:define>
+    <ui:define name="title">#{roleBean.hasRole('ADMIN') ? 'Danh sách tour' : msg['nav.myTours']}</ui:define>
     <ui:define name="head">
         <h:outputStylesheet name="css/tour-manage.css"/>
+        <h:outputStylesheet name="css/tour.css"/>
         <h:outputStylesheet name="css/tour-stat.css"/>
     </ui:define>
     <ui:define name="content">
         <main class="tour-page">
             <h:form id="tourForm">
-                <p:growl id="growl" showDetail="false" life="4000"/>
+                <p:growl id="growl" showDetail="false" life="7000"/>
 
                 <header class="tour-hero">
                     <div>
                         <h1>
-                            <h:outputText value="#{roleBean.hasRole('ADMIN') ? 'Danh sách tour' : 'Tour của tôi'}"/>
+                            <h:outputText value="#{roleBean.hasRole('ADMIN') ? 'Danh sách tour' : msg['nav.myTours']}"/>
                         </h1>
                         <p class="tour-subtitle">
                             #{roleBean.hasRole('ADMIN')
@@ -110,6 +111,13 @@
                             style="width: 230px; text-align:right;">
                         <!-- Một nút chính cho trạng thái hiện tại, thao tác phụ nằm trong menu -->
                         <div class="tour-row-actions">
+                            <p:commandButton value="#{msg['tour.detail.open']}"
+                                             icon="pi pi-eye"
+                                             process="@this"
+                                             update=":tourForm:tourDetail :tourForm:growl"
+                                             action="#{tourController.openDetail(item)}"
+                                             oncomplete="if (args.found) PF('tourDetailDialog').show()"
+                                             rendered="#{roleBean.hasRole('ADMIN')}"/>
                             <p:commandButton value="Duyệt"
                                              icon="pi pi-check"
                                              process="@this"
@@ -181,12 +189,19 @@
                                           ariaLabel="#{msg['tour.moreActions']}: #{item.tourName}"
                                           buttonStyleClass="ui-button-icon-only"
                                           menuStyleClass="tour-row-menu"
-                                          rendered="#{empty item.pendingAction and (roleBean.hasRole('OPERATOR') or (item.status eq 'APPROVED' or item.status eq 'PAUSED'))}">
+                                          rendered="#{roleBean.hasRole('OPERATOR') or (empty item.pendingAction and (item.status eq 'APPROVED' or item.status eq 'PAUSED'))}">
+                                <p:menuitem value="#{msg['tour.detail.open']}"
+                                            icon="pi pi-eye"
+                                            process="@this"
+                                            update=":tourForm:tourDetail :tourForm:growl"
+                                            action="#{tourController.openDetail(item)}"
+                                            oncomplete="if (args.found) PF('tourDetailDialog').show()"
+                                            rendered="#{roleBean.hasRole('OPERATOR')}"/>
                                 <p:menuitem value="Sửa"
                                             icon="pi pi-pencil"
                                             ajax="false"
                                             action="#{tourController.openEdit(item)}"
-                                            rendered="#{roleBean.hasRole('OPERATOR') and empty item.pendingAction and (item.status eq 'DRAFT' or item.status eq 'PAUSED')}"/>
+                                            rendered="#{roleBean.hasRole('OPERATOR') and empty item.pendingAction and (item.status eq 'DRAFT' or item.status eq 'PAUSED' or item.status eq 'APPROVED')}"/>
                                 <p:menuitem value="Gửi duyệt"
                                             icon="pi pi-send"
                                             process="@this"
@@ -230,6 +245,8 @@
                         </div>
                     </p:column>
                 </p:dataTable>
+
+                <ui:include src="/WEB-INF/templates/UI_TR_ChiTietDuyet.xhtml"/>
 
                 <p:dialog id="reviewDialog"
                           widgetVar="tourReviewDialog"

@@ -123,8 +123,17 @@ public class TourServiceImpl extends AbstractService
 			check(savedTour != null, TourRules.ERROR_TOUR_NOT_FOUND);
 			check(actor.getUserId().equals(savedTour.getCreatorId()),
 					TourRules.ERROR_NOT_OWNER);
+			// Khóa chuyến trước khi đếm đơn để không có đơn mới chen vào
+			List<Departure> scheduled = lockOpenDepartures(
+					savedTour.getTourId(), TourRules.ERROR_EDIT_RUNNING);
 			checkEditable(savedTour);
 			validateTour(tour, actor.getUserId());
+			// Chuyến đã mở có ngày về tính theo số ngày của tour
+			check(scheduled.isEmpty()
+					|| tour.getDurationDays().equals(
+							savedTour.getDurationDays())
+					&& tour.getTourType().equals(savedTour.getTourType()),
+					TourRules.ERROR_EDIT_OPEN_DEPARTURE);
 			validateItinerary(tour, dayList, stopList, policyList);
 			oldDays = findDays(savedTour.getTourId());
 			oldStops = findStops(savedTour.getTourId());
@@ -329,7 +338,8 @@ public class TourServiceImpl extends AbstractService
 
 		boolean deleting = IConstants.TOUR_ACTION_DELETE.equals(action);
 		List<Departure> scheduled = deleting
-				? lockDeparturesForDelete(tourId) : List.of();
+				? lockOpenDepartures(tourId,
+						TourRules.ERROR_DELETE_RUNNING) : List.of();
 		String oldStatus = tour.getStatus();
 		String oldPendingAction = tour.getPendingAction();
 		String oldData = stateJson(tour, oldStatus, oldPendingAction);
@@ -387,7 +397,8 @@ public class TourServiceImpl extends AbstractService
 		boolean deleting = approved
 				&& IConstants.TOUR_ACTION_DELETE.equals(action);
 		List<Departure> scheduled = deleting
-				? lockDeparturesForDelete(tourId) : List.of();
+				? lockOpenDepartures(tourId,
+						TourRules.ERROR_DELETE_RUNNING) : List.of();
 		// Còn đơn thì phải hủy chuyến trước để khách được hoàn tiền
 		check(!deleting || !bookingService.hasActiveBookingsForTour(tourId),
 				TourRules.ERROR_DELETE_HAS_BOOKING);
@@ -596,6 +607,27 @@ public class TourServiceImpl extends AbstractService
 				TourRules.ERROR_NOT_EDITABLE);
 		checkEditable(tour);
 		return tour;
+	}
+
+	/**
+	 * Tìm tour để xem chi tiết trước khi xử lý.
+	 * @param tourId Mã tour
+	 * @param actorId Mã người xem, là quản trị viên hoặc người tạo tour
+	 * @return Tour ở mọi trạng thái
+	 */
+	@Override
+	public Tour findManagedTour(Integer tourId, Integer actorId) {
+		Tour tour = require(Tour.class, tourId,
+				TourRules.ERROR_TOUR_NOT_FOUND);
+		if (!actorIsOwner(tour, actorId)) {
+			requireAdmin(actorId);
+		}
+		return tour;
+	}
+
+	private boolean actorIsOwner(Tour tour, Integer actorId) {
+		return actorId != null && actorId.equals(tour.getCreatorId())
+				&& actorId.equals(requireTourCreator(actorId).getUserId());
 	}
 
 	/**
@@ -1036,12 +1068,14 @@ public class TourServiceImpl extends AbstractService
 	}
 
 	/**
-	 * Khóa các chuyến chưa kết thúc trước khi xóa tour, để không có đơn mới
-	 * chen vào và hướng dẫn viên không bắt đầu chuyến giữa chừng.
-	 * @param tourId Mã tour cần xóa
+	 * Khóa các chuyến chưa kết thúc trước khi sửa hoặc xóa tour, để không có
+	 * đơn mới chen vào và hướng dẫn viên không bắt đầu chuyến giữa chừng.
+	 * @param tourId Mã tour cần sửa hoặc xóa
+	 * @param runningMessage Thông báo khi tour đang có chuyến chạy
 	 * @return Các chuyến đang lên lịch
 	 */
-	private List<Departure> lockDeparturesForDelete(Integer tourId) {
+	private List<Departure> lockOpenDepartures(Integer tourId,
+			String runningMessage) {
 		List<Integer> departureIds = em.createQuery(
 				"SELECT d.departureId FROM Departure d "
 				+ "WHERE d.tourId = :tourId AND d.status IN :statuses "
@@ -1061,34 +1095,32 @@ public class TourServiceImpl extends AbstractService
 		}
 		check(departures.stream().noneMatch(departure ->
 				IConstants.DEPARTURE_RUNNING.equals(departure.getStatus())),
-				TourRules.ERROR_DELETE_RUNNING);
+				runningMessage);
 		return departures.stream().filter(departure ->
 				IConstants.DEPARTURE_SCHEDULED.equals(departure.getStatus()))
 				.toList();
 	}
 
 	/**
-	 * Kiểm tra tour có được phép sửa hay không. Tour tạm dừng hoặc bị đình chỉ
-	 * chỉ được sửa khi không còn chuyến sắp chạy, vì khách đã đặt theo lịch cũ.
+	 * Kiểm tra tour có được phép sửa hay không. Tour đã duyệt vẫn sửa được khi
+	 * chưa có khách đăng ký, vì khách đã đặt theo lịch trình cũ.
 	 * @param tour Tour cần sửa
 	 */
 	private void checkEditable(Tour tour) {
-		boolean neverOpened = IConstants.TOUR_DRAFT.equals(tour.getStatus())
-				|| IConstants.TOUR_REJECTED.equals(tour.getStatus());
-		check(neverOpened || IConstants.TOUR_PAUSED.equals(tour.getStatus())
-				|| IConstants.TOUR_SUSPENDED.equals(tour.getStatus()),
+		check(!IConstants.TOUR_PENDING.equals(tour.getStatus())
+				&& !IConstants.TOUR_DELETED.equals(tour.getStatus()),
 				TourRules.ERROR_TOUR_NOT_EDITABLE);
 		check(tour.getPendingAction() == null,
 				TourRules.ERROR_PENDING_ACTION);
-		Long openDepartures = em.createQuery("SELECT COUNT(d) FROM Departure d "
-				+ "WHERE d.tourId = :tourId AND d.status IN :statuses",
+		Long running = em.createQuery("SELECT COUNT(d) FROM Departure d "
+				+ "WHERE d.tourId = :tourId AND d.status = :running",
 				Long.class)
 				.setParameter("tourId", tour.getTourId())
-				.setParameter("statuses", List.of(
-						IConstants.DEPARTURE_SCHEDULED,
-						IConstants.DEPARTURE_RUNNING))
+				.setParameter("running", IConstants.DEPARTURE_RUNNING)
 				.getSingleResult();
-		check(openDepartures == 0, TourRules.ERROR_TOUR_HAS_OPEN_DEPARTURE);
+		check(running == 0, TourRules.ERROR_EDIT_RUNNING);
+		check(!bookingService.hasActiveBookingsForTour(tour.getTourId()),
+				TourRules.ERROR_EDIT_HAS_BOOKING);
 	}
 
 	/**

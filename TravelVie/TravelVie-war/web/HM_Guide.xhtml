@@ -4,6 +4,10 @@
 	xmlns:f="jakarta.faces.core"
 	xmlns:ui="jakarta.faces.facelets"
 	xmlns:p="http://primefaces.org/ui">
+	<f:metadata>
+		<f:viewAction action="#{rosterController.refreshReminders}"
+				onPostback="false"/>
+	</f:metadata>
 	<ui:define name="title">#{msg['home.guide.title']}</ui:define>
 	<ui:define name="head">
 		<h:outputStylesheet name="css/tour-manage.css"/>
@@ -15,8 +19,12 @@
 			<ui:param name="text" value="#{msg['home.guide.roleText']}"/>
 		</ui:include>
 		<div class="tour-page is-home">
+			<ui:include src="/WEB-INF/templates/UI_TR_NhacNho.xhtml"/>
 			<ui:include src="/WEB-INF/templates/UI_TR_ThoiKhoaBieu.xhtml"/>
+			<div id="tripLive" hidden="hidden" data-skip="LOCATION"
+					data-context="#{request.contextPath}"></div>
 		</div>
+		<h:outputScript name="js/tour-live.js" target="body"/>
 		<div class="hm-section-head">
 			<div>
 				<span>#{msg['home.workspace']}</span>

@@ -30,6 +30,7 @@ import jakarta.inject.Named;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * Backing bean cho chi tiết tour đã được duyệt.
@@ -81,7 +82,7 @@ public class TourDetailController extends BaseController
 					current.getImageUrl()));
 			category = categoryService.find(tour.getCategoryId());
 			dayList = buildDayViews(tourService.findDays(tourId),
-					tourService.findStops(tourId));
+					tourService.findStops(tourId), placeService::find);
 		}, null);
 	}
 
@@ -113,17 +114,19 @@ public class TourDetailController extends BaseController
 	 * Kết hợp ngày và điểm dừng thành dữ liệu hiển thị.
 	 * @param days Các ngày trong lịch trình
 	 * @param stops Các điểm dừng
+	 * @param placeFinder Hàm tìm địa điểm theo mã
 	 * @return Lịch trình theo ngày
 	 */
-	private List<DayView> buildDayViews(List<TourDay> days,
-			List<TourStop> stops) {
+	static List<DayView> buildDayViews(List<TourDay> days,
+			List<TourStop> stops, Function<Integer, DmPlace> placeFinder) {
 		List<DayView> result = new ArrayList<DayView>();
 		for (TourDay day : days) {
 			List<StopView> dayStops = new ArrayList<StopView>();
 			for (TourStop stop : stops) {
 				if (day.getDayNumber() != null
 						&& day.getDayNumber().equals(stop.getDayNumber())) {
-					DmPlace place = placeService.find(stop.getPlaceId());
+					DmPlace place = placeFinder.apply(
+							stop.getPlaceId());
 					dayStops.add(new StopView(stop, place));
 				}
 			}

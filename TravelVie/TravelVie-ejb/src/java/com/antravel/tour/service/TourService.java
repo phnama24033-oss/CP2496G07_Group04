@@ -165,6 +165,15 @@ public interface TourService {
 	Tour findEditableTour(Integer tourId, Integer creatorId);
 
 	/**
+	 * Tìm tour để xem chi tiết trước khi xử lý.
+	 * @author Project Team
+	 * @param tourId Mã tour
+	 * @param actorId Mã người xem, là quản trị viên hoặc người tạo tour
+	 * @return Tour ở mọi trạng thái
+	 */
+	Tour findManagedTour(Integer tourId, Integer actorId);
+
+	/**
 	 * Hành trình từng ngày
 	 * @author Project Team
 	 * @param tourId Mã tour

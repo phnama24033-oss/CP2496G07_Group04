@@ -17,10 +17,13 @@ import com.antravel.common.AbstractService;
 import com.antravel.common.IConstants;
 import com.antravel.entity.Departure;
 import com.antravel.entity.DmPlace;
+import com.antravel.entity.Notification;
 import com.antravel.entity.StopCheckin;
 import com.antravel.entity.TourStop;
 import com.antravel.entity.TripLocation;
 import com.antravel.entity.UserAccount;
+import com.antravel.support.service.NoticeService;
+import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.Query;
 import java.time.DayOfWeek;
@@ -49,6 +52,9 @@ public class TourStatServiceImpl extends AbstractService
 			" FROM Departure d, Tour t WHERE d.tourId = t.tourId";
 	private static final String ORDER_BY_START =
 			" ORDER BY d.startAt, d.departureId";
+
+	@EJB
+	private NoticeService noticeService;
 
 	// Methods ---------------------------------------------------
 
@@ -115,9 +121,35 @@ public class TourStatServiceImpl extends AbstractService
 					key -> new ArrayList<TripLocation>()).add(location);
 		}
 
+		List<TripStat> trips = queryTrips(where,
+				new HashMap<Integer, int[]>(), 0);
+		// Khóa "chuyến-hướng dẫn viên": số tin nhắn quản lý chưa đọc
+		Map<String, Integer> unread = new HashMap<String, Integer>();
+		for (Notification message : noticeService.findUnreadTripMessages(
+				trips.stream().map(trip ->
+						trip.getDeparture().getDepartureId()).toList())) {
+			unread.merge(message.getDepartureId() + "-"
+					+ message.getSenderId(), 1, Integer::sum);
+		}
+		Map<Integer, List<TripContact>> guides =
+				new HashMap<Integer, List<TripContact>>();
+		where.add("a.duty = ?", IConstants.DUTY_GUIDE);
+		for (Object[] row : rows(where.apply(em.createQuery(
+				"SELECT a.departureId, u.fullName, u.phone, u.email, u.userId "
+				+ "FROM TripAssignment a, UserAccount u, Departure d, Tour t "
+				+ "WHERE a.userId = u.userId "
+				+ "AND a.departureId = d.departureId "
+				+ "AND d.tourId = t.tourId" + where
+				+ " ORDER BY u.fullName, u.userId")))) {
+			guides.computeIfAbsent((Integer) row[0],
+					key -> new ArrayList<TripContact>()).add(new TripContact(
+							(Integer) row[4], (String) row[1],
+							(String) row[2], (String) row[3],
+							unread.getOrDefault(row[0] + "-" + row[4], 0)));
+		}
+
 		List<RunningTripStat> result = new ArrayList<RunningTripStat>();
-		for (TripStat trip : queryTrips(where,
-				new HashMap<Integer, int[]>(), 0)) {
+		for (TripStat trip : trips) {
 			Departure departure = trip.getDeparture();
 			Integer id = departure.getDepartureId();
 			result.add(new RunningTripStat(departure, trip.getTourName(),
@@ -125,7 +157,7 @@ public class TourStatServiceImpl extends AbstractService
 							departure.getTourId(), List.of()), places,
 							checkins.getOrDefault(id, List.of())),
 					tracks.getOrDefault(id, new ArrayList<TripLocation>()),
-					now));
+					guides.getOrDefault(id, List.of()), now));
 		}
 		result.sort(Comparator.comparingInt(RunningTripStat::getUrgency)
 				.thenComparing(Comparator.comparingLong(

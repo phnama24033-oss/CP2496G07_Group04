@@ -188,6 +188,60 @@ var TourLive = (function () {
 		}
 	}
 
+	return {start: start, toast: toast};
+}());
+
+/* Liên hệ hướng dẫn viên. Điện thoại mở thẳng ứng dụng gọi và mail; máy tính
+   thường không có ứng dụng đó nên sao chép số và mở trang soạn thư Gmail. */
+var TourContact = (function () {
+	"use strict";
+
+	function isPhone() {
+		return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+	}
+
+	// Không dùng navigator.clipboard: lệnh đó có thể treo chờ cấp quyền và
+	// không có khi mở trang qua http://địa-chỉ-LAN
+	function copy(text) {
+		var box = document.createElement("textarea");
+		var done = false;
+		box.value = text;
+		box.style.position = "fixed";
+		box.style.opacity = "0";
+		document.body.appendChild(box);
+		box.select();
+		try {
+			done = document.execCommand("copy");
+		} catch (error) {
+			done = false;
+		}
+		box.remove();
+		return done;
+	}
+
+	function onClick(event) {
+		var link = event.target.closest("a[data-contact]");
+		var value = null;
+
+		if (!link || isPhone()) {
+			return;
+		}
+		event.preventDefault();
+		value = link.getAttribute("data-value");
+		if (link.getAttribute("data-contact") === "email") {
+			window.open("https://mail.google.com/mail/?view=cm&fs=1&to="
+					+ encodeURIComponent(value), "_blank", "noopener");
+			return;
+		}
+		TourLive.toast(link.getAttribute(copy(value)
+				? "data-title" : "data-fallback") + ": " + value,
+				link.getAttribute("data-text"));
+	}
+
+	function start() {
+		document.addEventListener("click", onClick);
+	}
+
 	return {start: start};
 }());
 
@@ -326,5 +380,6 @@ var TourGps = (function () {
 
 document.addEventListener("DOMContentLoaded", function () {
 	TourLive.start();
+	TourContact.start();
 	TourGps.start();
 });

@@ -124,14 +124,6 @@ public class DepartureController extends BaseController
 	}
 
 	/**
-	 * Mở biểu mẫu tạo chuyến khởi hành.
-	 * @return Outcome của trang tạo chuyến
-	 */
-	public String openNew() {
-		return "UI_TR_CNChuyen?faces-redirect=true";
-	}
-
-	/**
 	 * Cập nhật giá người lớn và ngày kết thúc theo tour đang chọn.
 	 */
 	public void onTourChange() {

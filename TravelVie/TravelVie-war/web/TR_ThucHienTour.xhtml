@@ -256,7 +256,37 @@
 							</section>
 							</div>
 
-							<aside class="tour-content-card">
+							<aside>
+							<section class="tour-content-card">
+								<div class="tour-results-heading">
+									<div>
+										<h2>#{msg['trip.chat.manager']}</h2>
+										<p>#{msg['trip.chat.managerHint']}</p>
+									</div>
+								</div>
+								<h:panelGroup id="messagePanel" layout="block">
+									<ui:include src="/WEB-INF/templates/UI_TR_TinNhan.xhtml">
+										<ui:param name="messages" value="#{fieldController.messages}"/>
+										<ui:param name="emptyText" value="#{msg['trip.chat.emptyManager']}"/>
+									</ui:include>
+								</h:panelGroup>
+								<h:panelGroup id="messageInput" layout="block"
+										styleClass="trip-chat-input">
+									<p:inputTextarea id="messageContent" rows="2"
+											maxlength="1000" autoResize="false"
+											value="#{fieldController.messageContent}"
+											placeholder="#{msg['trip.chat.placeholder']}"
+											title="#{msg['trip.chat.placeholder']}"
+											disabled="#{not fieldController.running}"/>
+									<p:commandButton value="#{msg['trip.chat.send']}"
+											icon="pi pi-send"
+											process="@this messageContent"
+											update="messagePanel messageInput growl"
+											action="#{fieldController.actionSendMessage}"
+											disabled="#{not fieldController.running}"/>
+								</h:panelGroup>
+							</section>
+							<section class="tour-content-card">
 								<div class="tour-results-heading">
 									<div>
 										<h2>Bản đồ hành trình</h2>
@@ -302,6 +332,7 @@
 										action="#{fieldController.actionReportChange}"
 										disabled="#{not fieldController.running}"/>
 								</h:panelGroup>
+							</section>
 							</aside>
 						</div>
 					</h:panelGroup>
@@ -334,11 +365,11 @@
 						update="stop overduePanel stopPanel attendancePanel trackPanel growl"/>
 				<p:remoteCommand name="refreshTripPage" global="false"
 						action="#{fieldController.refreshField}"
-						process="@this" update="overduePanel growl"/>
+						process="@this" update="overduePanel messagePanel growl"/>
 				<!-- Tính lại số phút quá giờ khi không có sự kiện nào -->
 				<p:poll interval="60" global="false" process="@this"
 						listener="#{fieldController.refreshField}"
-						update="overduePanel"/>
+						update="overduePanel messagePanel"/>
 				<p:confirmDialog global="true" showEffect="fade"
 						hideEffect="fade" responsive="true" width="380">
 					<p:commandButton value="#{msg['common.cancel']}" type="button"

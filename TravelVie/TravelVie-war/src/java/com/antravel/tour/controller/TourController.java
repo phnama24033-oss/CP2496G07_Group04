@@ -13,6 +13,7 @@
 //  ChangedSign	:
 package com.antravel.tour.controller;
 
+import com.antravel.account.service.AccountService;
 import com.antravel.catalog.service.CategoryService;
 import com.antravel.catalog.service.PlaceService;
 import com.antravel.common.BaseController;
@@ -24,7 +25,11 @@ import com.antravel.entity.DmPlace;
 import com.antravel.entity.Tour;
 import com.antravel.entity.TourDay;
 import com.antravel.entity.TourStop;
+import com.antravel.entity.UserAccount;
 import com.antravel.tour.service.TourService;
+import com.antravel.tour.service.TourStatFilter;
+import com.antravel.tour.service.TourStatService;
+import com.antravel.tour.service.TripStat;
 import jakarta.ejb.EJB;
 import jakarta.faces.context.FacesContext;
 import jakarta.faces.view.ViewScoped;
@@ -34,6 +39,7 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import org.primefaces.PrimeFaces;
 import org.primefaces.event.FileUploadEvent;
 import org.primefaces.model.file.UploadedFile;
 
@@ -61,6 +67,12 @@ public class TourController extends BaseController
 	@EJB
 	private PlaceService placeService;
 
+	@EJB
+	private AccountService accountService;
+
+	@EJB
+	private TourStatService tourStatService;
+
 	private List<Tour> tourList = new ArrayList<Tour>();
 	private List<DmCategory> categoryList = new ArrayList<DmCategory>();
 	private List<DmPlace> placeList = new ArrayList<DmPlace>();
@@ -76,6 +88,12 @@ public class TourController extends BaseController
 	private String reviewMode;
 	private String reviewReason;
 	private boolean reviewDialogVisible;
+	private Tour detailTour;
+	private DmCategory detailCategory;
+	private UserAccount detailCreator;
+	private List<TourDetailController.DayView> detailDays;
+	private List<CancelPolicy> detailPolicies;
+	private List<TripStat> detailTrips;
 	// Bộ lọc trên đường dẫn, mở từ thẻ số liệu của trang tổng quan
 	private String filterStatus;
 	private String filterTourId;
@@ -163,6 +181,10 @@ public class TourController extends BaseController
 			addError("Không tìm thấy tour cần sửa.");
 			return null;
 		}
+		if (!runAction(() -> tourService.findEditableTour(tour.getTourId(),
+				getCurrentUserId()), null)) {
+			return null;
+		}
 		return "UI_TR_CNTour?faces-redirect=true&tourId="
 				+ tour.getTourId();
 	}
@@ -176,9 +198,11 @@ public class TourController extends BaseController
 			addError("Không thể lưu khi form tour chưa được tải hợp lệ.");
 			return null;
 		}
+		String message = isOnSale() ? TourText.get("tour.edit.onSale.saved")
+				: "Đã lưu tour.";
 		boolean saved = runAction(() -> current = tourService.saveTour(
 				getCurrentUserId(), current, dayList, stopList, policyList),
-				"Đã lưu tour.");
+				message);
 		if (!saved) {
 			return null;
 		}
@@ -273,8 +297,37 @@ public class TourController extends BaseController
 	public boolean canEdit(Tour tour) {
 		return tour.getPendingAction() == null && Arrays.asList(
 				IConstants.TOUR_DRAFT, IConstants.TOUR_REJECTED,
-				IConstants.TOUR_PAUSED, IConstants.TOUR_SUSPENDED)
-				.contains(tour.getStatus());
+				IConstants.TOUR_APPROVED, IConstants.TOUR_PAUSED,
+				IConstants.TOUR_SUSPENDED).contains(tour.getStatus());
+	}
+
+	/**
+	 * Tải nội dung tour để xem trước khi xử lý.
+	 * @param tour Tour được chọn
+	 */
+	public void openDetail(Tour tour) {
+		boolean found = tour != null && runAction(() -> {
+			Integer id = tour.getTourId();
+			detailTour = tourService.findManagedTour(id, getCurrentUserId());
+			detailTour.setImageUrl(TourImageStorage.normalizeImageUrl(
+					detailTour.getImageUrl()));
+			detailCategory = categoryService.find(detailTour.getCategoryId());
+			detailCreator = accountService.findUser(
+					detailTour.getCreatorId());
+			detailDays = TourDetailController.buildDayViews(
+					tourService.findDays(id), tourService.findStops(id),
+					placeService::find);
+			detailPolicies = tourService.findPolicies(id);
+			detailTrips = new ArrayList<TripStat>();
+			for (TripStat trip : tourStatService.findTripSeats(
+					getCurrentUserId(), TourStatFilter.ofTour(id))) {
+				if (!IConstants.DEPARTURE_FINISHED.equals(
+						trip.getDeparture().getStatus())) {
+					detailTrips.add(trip);
+				}
+			}
+		}, null);
+		PrimeFaces.current().ajax().addCallbackParam("found", found);
 	}
 
 	/**
@@ -672,6 +725,44 @@ public class TourController extends BaseController
 	}
 
 	// Getters and Setters ----------------------------------------
+
+	/**
+	 * @return true nếu đang sửa tour đã duyệt, lưu xong phải duyệt lại
+	 */
+	public boolean isOnSale() {
+		return current != null
+				&& IConstants.TOUR_APPROVED.equals(current.getStatus());
+	}
+
+	/**
+	 * @return Tour đang xem chi tiết
+	 */
+	public Tour getDetailTour() {
+		return detailTour;
+	}
+
+	public DmCategory getDetailCategory() {
+		return detailCategory;
+	}
+
+	public UserAccount getDetailCreator() {
+		return detailCreator;
+	}
+
+	public List<TourDetailController.DayView> getDetailDays() {
+		return detailDays;
+	}
+
+	public List<CancelPolicy> getDetailPolicies() {
+		return detailPolicies;
+	}
+
+	/**
+	 * @return Chuyến chưa kết thúc của tour đang xem
+	 */
+	public List<TripStat> getDetailTrips() {
+		return detailTrips;
+	}
 
 	/**
 	 * @return Danh sách tour của người dùng hiện tại

@@ -25,40 +25,7 @@
 					<p class="tour-subtitle">#{msg['work.subtitle']}</p>
 				</div>
 			</header>
-			<h:form id="reminderForm" rendered="#{roleBean.hasRole('GUIDE')}">
-				<p:remoteCommand name="refreshTripPage" global="false"
-						action="#{rosterController.refreshReminders}"
-						process="@this" update="reminderPanel"/>
-				<h:panelGroup id="reminderPanel" layout="block">
-					<h:panelGroup layout="block"
-							styleClass="tour-content-card tour-reminders"
-							rendered="#{not empty rosterController.reminders}">
-						<h2>#{msg['schedule.reminders']}</h2>
-						<ui:repeat value="#{rosterController.reminders}" var="reminder">
-							<div class="field-delay-banner is-overdue has-actions">
-								<i class="pi pi-clock" aria-hidden="true"/>
-								<div class="field-banner-text">
-									<strong>#{reminder.title}</strong>
-									<span>#{reminder.content}</span>
-								</div>
-								<div class="field-banner-actions">
-									<p:button value="#{msg['schedule.open']}"
-											icon="pi pi-play" outcome="TR_ThucHienTour">
-										<f:param name="departureId"
-												value="#{reminder.departureId}"/>
-									</p:button>
-									<p:commandButton value="#{msg['schedule.reminders.read']}"
-											icon="pi pi-check"
-											process="@this"
-											update=":reminderForm:reminderPanel"
-											action="#{rosterController.actionReadReminder(reminder)}"
-											styleClass="ui-button-secondary"/>
-								</div>
-							</div>
-						</ui:repeat>
-					</h:panelGroup>
-				</h:panelGroup>
-			</h:form>
+			<ui:include src="/WEB-INF/templates/UI_TR_NhacNho.xhtml"/>
 			<ui:include src="/WEB-INF/templates/UI_TR_ThoiKhoaBieu.xhtml"/>
 			<ui:fragment rendered="#{roleBean.hasRole('GUIDE')}">
 				<ui:include src="/WEB-INF/templates/UI_TR_ChuyenCuaToi.xhtml"/>
