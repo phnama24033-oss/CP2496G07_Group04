@@ -138,6 +138,12 @@
 											value="#{transaction.bookingId}"/>
 									<h:outputText value="Hóa đơn"/>
 								</h:link>
+								<h:link outcome="BK_KetQuaThanhToan"
+										rendered="#{paymentController.invoiceTransaction(transaction) and paymentController.ticketEnabled}">
+									<f:param name="ref"
+											value="#{transaction.referenceCode}"/>
+									<h:outputText value="Vé QR"/>
+								</h:link>
 							</p:column>
 						</p:dataTable>
 					</div>
@@ -182,6 +188,12 @@
 						<f:param name="invoiceBookingId"
 								value="#{paymentController.selectedTransaction.bookingId}"/>
 						<h:outputText value="Xem hóa đơn"/>
+					</h:link>
+					<h:link outcome="BK_KetQuaThanhToan"
+							rendered="#{paymentController.invoiceTransaction(paymentController.selectedTransaction) and paymentController.ticketEnabled}">
+						<f:param name="ref"
+								value="#{paymentController.selectedTransaction.referenceCode}"/>
+						<h:outputText value="Xem vé QR"/>
 					</h:link>
 				</h:panelGroup>
 
