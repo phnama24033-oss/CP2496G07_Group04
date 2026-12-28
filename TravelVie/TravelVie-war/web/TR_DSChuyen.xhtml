@@ -42,11 +42,10 @@
                     </div>
                     <h:panelGroup layout="block" styleClass="tour-hero-actions"
                             rendered="#{roleBean.hasRole('OPERATOR')}">
-                        <p:commandButton value="Tạo chuyến"
+                        <!-- Mở bằng liên kết để không gửi kèm ô lý do hủy bắt buộc -->
+                        <p:button value="Tạo chuyến"
                                 icon="pi pi-plus"
-                                process="@this"
-                                ajax="false"
-                                action="#{departureController.openNew}"
+                                outcome="/UI_TR_CNChuyen"
                                 disabled="#{empty departureController.availableTours}"/>
                     </h:panelGroup>
                 </header>

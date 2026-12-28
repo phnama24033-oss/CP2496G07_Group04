@@ -350,12 +350,15 @@ public class RosterController extends BaseController
 	}
 
 	private void loadReminders() {
-		reminders = noticeService.findOpenReminders(getCurrentUserId(),
-				IConstants.NOTICE_DELAY, MAX_REMINDERS);
+		reminders = new ArrayList<Notification>(
+				noticeService.findOpenReminders(getCurrentUserId(),
+						IConstants.NOTICE_CHAT, MAX_REMINDERS));
+		reminders.addAll(noticeService.findOpenReminders(getCurrentUserId(),
+				IConstants.NOTICE_DELAY, MAX_REMINDERS));
 	}
 
 	/**
-	 * @return Nhắc nhở check-in chưa đọc của các chuyến đang chạy
+	 * @return Tin nhắn và nhắc nhở check-in chưa đọc của các chuyến đang chạy
 	 */
 	public List<Notification> getReminders() {
 		return reminders;

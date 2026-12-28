@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Ghi nhận thanh toán ngoại tuyến, tạo giao dịch online và xử lý callback.
@@ -15,6 +16,9 @@ public interface PaymentService {
 
 	PaymentView.Transaction startPayment(Integer bookingId,
 			Integer customerId, String payMethod);
+
+	String startVnPayPayment(Integer bookingId, Integer customerId,
+			String ipAddress);
 
 	PaymentView.OfflineReceipt recordOfflinePayment(Integer bookingId,
 			Integer operatorId, String payMethod, BigDecimal receivedAmount,
@@ -44,10 +48,14 @@ public interface PaymentService {
 	String handleCallback(String referenceCode, String status,
 			String amount, String timestamp, String signature);
 
+	String handleVnPayCallback(Map<String, String> parameters);
+
 	PaymentView.Transaction simulateDemoCallback(String referenceCode,
 			String status, Integer customerId);
 
 	boolean isDemoEnabled();
+
+	boolean isVnPayEnabled();
 
 	PaymentView.ExceptionLists findExceptionTransactions(
 			Integer accountantId);

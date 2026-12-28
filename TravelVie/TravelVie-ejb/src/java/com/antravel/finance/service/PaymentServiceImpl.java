@@ -17,6 +17,7 @@ import jakarta.ejb.Stateless;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.NoResultException;
 import java.math.BigDecimal;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -29,7 +30,9 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
+import java.util.TreeMap;
 import java.util.logging.Logger;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -51,10 +54,25 @@ public class PaymentServiceImpl extends AbstractService
 	private static final String SECRET_PROPERTY = "antravel.payment.secret";
 	private static final String DEMO_ENV = "ANTRAVEL_PAYMENT_DEMO";
 	private static final String DEMO_PROPERTY = "antravel.payment.demo";
+	private static final String VNPAY_TMN_ENV = "ANTRAVEL_VNPAY_TMN_CODE";
+	private static final String VNPAY_TMN_PROPERTY = "antravel.vnpay.tmnCode";
+	private static final String VNPAY_SECRET_ENV = "ANTRAVEL_VNPAY_SECRET";
+	private static final String VNPAY_SECRET_PROPERTY = "antravel.vnpay.secret";
+	private static final String VNPAY_PAY_URL_ENV = "ANTRAVEL_VNPAY_PAY_URL";
+	private static final String VNPAY_PAY_URL_PROPERTY =
+			"antravel.vnpay.payUrl";
+	private static final String VNPAY_RETURN_URL_ENV =
+			"ANTRAVEL_VNPAY_RETURN_URL";
+	private static final String VNPAY_RETURN_URL_PROPERTY =
+			"antravel.vnpay.returnUrl";
+	private static final String VNPAY_SANDBOX_PAY_URL =
+			"https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
 	private static final String SYSTEM_USER_ENV = "ANTRAVEL_SYSTEM_USER_ID";
 	private static final String SYSTEM_USER_PROPERTY =
 			"antravel.systemUserId";
 	private static final SecureRandom RANDOM = new SecureRandom();
+	private static final DateTimeFormatter VNPAY_DATE_FORMAT =
+			DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
 
 	@EJB
 	private DocumentService documentService;
@@ -62,8 +80,26 @@ public class PaymentServiceImpl extends AbstractService
 	@Override
 	public PaymentView.Transaction startPayment(Integer bookingId,
 			Integer customerId, String payMethod) {
+		return createPendingPayment(bookingId, customerId, payMethod, false);
+	}
+
+	@Override
+	public String startVnPayPayment(Integer bookingId, Integer customerId,
+			String ipAddress) {
+		check(isVnPayEnabled(),
+				"Cổng thanh toán VNPay chưa được cấu hình.");
+		check(ipAddress != null && !ipAddress.trim().isEmpty()
+				&& ipAddress.length() <= 45,
+				"Không thể xác định địa chỉ IP để thanh toán.");
+		PaymentView.Transaction transaction = createPendingPayment(
+				bookingId, customerId, "VNPAY", true);
+		return createVnPayUrl(transaction, ipAddress.trim());
+	}
+
+	private PaymentView.Transaction createPendingPayment(Integer bookingId,
+			Integer customerId, String payMethod, boolean vnPay) {
 		requireCustomer(customerId);
-		check("CARD".equals(payMethod) || "EWALLET".equals(payMethod),
+		check(vnPay || "CARD".equals(payMethod) || "EWALLET".equals(payMethod),
 				"Vui lòng chọn phương thức thanh toán hợp lệ.");
 
 		Booking booking = bookingId == null ? null
@@ -94,8 +130,9 @@ public class PaymentServiceImpl extends AbstractService
 		check(booking.getTotalAmount() != null
 				&& booking.getTotalAmount().signum() > 0,
 				"Số tiền đơn đặt tour không hợp lệ.");
-		check(isDemoEnabled(),
-				"Cổng thanh toán giả lập hiện chưa được bật.");
+		check(vnPay ? isVnPayEnabled() : isDemoEnabled(),
+				vnPay ? "Cổng thanh toán VNPay chưa được cấu hình."
+						: "Cổng thanh toán giả lập hiện chưa được bật.");
 		requireSystemUserId();
 
 		TaxRate activeTaxRate = findActiveTaxRate();
@@ -483,6 +520,34 @@ public class PaymentServiceImpl extends AbstractService
 			rejectCallback("callback có số tiền âm");
 		}
 
+		return recordVerifiedCallback(referenceCode, status, reportedAmount,
+				null);
+	}
+
+	@Override
+	public String handleVnPayCallback(Map<String, String> parameters) {
+		if (!isVnPayEnabled() || !isValidVnPayCallback(parameters)) {
+			rejectCallback("callback VNPay không hợp lệ");
+		}
+		String referenceCode = parameters.get("vnp_TxnRef");
+		String gatewayAmount = parameters.get("vnp_Amount");
+		BigDecimal reportedAmount;
+		try {
+			reportedAmount = new BigDecimal(gatewayAmount)
+					.movePointLeft(2);
+		} catch (NumberFormatException e) {
+			rejectCallback("callback VNPay có số tiền không hợp lệ");
+			return "REJECTED";
+		}
+		String status = "00".equals(parameters.get("vnp_ResponseCode"))
+				&& "00".equals(parameters.get("vnp_TransactionStatus"))
+				? "SUCCESS" : "FAILED";
+		return recordVerifiedCallback(referenceCode, status, reportedAmount,
+				"VNPAY");
+	}
+
+	private String recordVerifiedCallback(String referenceCode, String status,
+			BigDecimal reportedAmount, String requiredPayMethod) {
 		CashEntry entry;
 		try {
 			entry = em.createQuery(
@@ -498,7 +563,9 @@ public class PaymentServiceImpl extends AbstractService
 		}
 		if (!IConstants.CASH_IN.equals(entry.getDirection())
 				|| !IConstants.ENTRY_BOOKING.equals(entry.getEntryType())
-				|| entry.getBookingId() == null) {
+				|| entry.getBookingId() == null
+				|| requiredPayMethod != null
+				&& !requiredPayMethod.equals(entry.getPayMethod())) {
 			rejectCallback("mã giao dịch không phải khoản thu đặt tour");
 		}
 
@@ -616,6 +683,16 @@ public class PaymentServiceImpl extends AbstractService
 		return "true".equalsIgnoreCase(configured)
 				&& getGatewaySecret() != null
 				&& systemUserId != null && !systemUserId.isEmpty();
+	}
+
+	@Override
+	public boolean isVnPayEnabled() {
+		String tmnCode = getVnPayTmnCode();
+		String secret = getVnPaySecret();
+		String returnUrl = getVnPayReturnUrl();
+		return tmnCode != null && !tmnCode.isEmpty()
+				&& secret != null && !secret.isEmpty()
+				&& returnUrl != null && !returnUrl.isEmpty();
 	}
 
 	private void requireAccountant(Integer accountantId) {
@@ -1051,6 +1128,124 @@ public class PaymentServiceImpl extends AbstractService
 		}
 		throw new IllegalStateException(
 				"Không thể tạo mã giao dịch duy nhất.");
+	}
+
+	private String createVnPayUrl(PaymentView.Transaction transaction,
+			String ipAddress) {
+		long amount;
+		try {
+			amount = transaction.getAmount()
+					.movePointRight(2).longValueExact();
+		} catch (ArithmeticException e) {
+			throw new BusinessException(
+					"Số tiền thanh toán không phù hợp với VNPay.");
+		}
+		LocalDateTime now = LocalDateTime.now(BUSINESS_ZONE);
+		Map<String, String> parameters = new TreeMap<>();
+		parameters.put("vnp_Version", "2.1.0");
+		parameters.put("vnp_Command", "pay");
+		parameters.put("vnp_TmnCode", getVnPayTmnCode());
+		parameters.put("vnp_Amount", String.valueOf(amount));
+		parameters.put("vnp_CurrCode", "VND");
+		parameters.put("vnp_TxnRef", transaction.getReferenceCode());
+		parameters.put("vnp_OrderInfo",
+				"Thanh toan don " + transaction.getReferenceCode());
+		parameters.put("vnp_OrderType", "other");
+		parameters.put("vnp_Locale", "vn");
+		parameters.put("vnp_ReturnUrl", getVnPayReturnUrl());
+		parameters.put("vnp_IpAddr", ipAddress);
+		parameters.put("vnp_CreateDate", now.format(VNPAY_DATE_FORMAT));
+		parameters.put("vnp_ExpireDate",
+				now.plusMinutes(15).format(VNPAY_DATE_FORMAT));
+		String query = buildVnPayQuery(parameters);
+		return getVnPayPayUrl() + "?" + query
+				+ "&vnp_SecureHash=" + signVnPay(query);
+	}
+
+	private String buildVnPayQuery(Map<String, String> parameters) {
+		return new TreeMap<>(parameters).entrySet().stream()
+				.filter(entry -> entry.getValue() != null
+						&& !entry.getValue().isEmpty())
+				.map(entry -> entry.getKey() + "="
+						+ URLEncoder.encode(entry.getValue(),
+								StandardCharsets.UTF_8))
+				.collect(java.util.stream.Collectors.joining("&"));
+	}
+
+	private boolean isValidVnPayCallback(Map<String, String> parameters) {
+		if (parameters == null) {
+			return false;
+		}
+		String referenceCode = parameters.get("vnp_TxnRef");
+		String amount = parameters.get("vnp_Amount");
+		String receivedHash = parameters.get("vnp_SecureHash");
+		if (!getVnPayTmnCode().equals(parameters.get("vnp_TmnCode"))
+				|| !"2.1.0".equals(parameters.get("vnp_Version"))
+				|| referenceCode == null || referenceCode.isEmpty()
+				|| referenceCode.length() > 100
+				|| amount == null || !amount.matches("[0-9]{1,18}")
+				|| parameters.get("vnp_ResponseCode") == null
+				|| !parameters.get("vnp_ResponseCode").matches("[0-9]{2}")
+				|| parameters.get("vnp_TransactionStatus") == null
+				|| !parameters.get("vnp_TransactionStatus")
+						.matches("[0-9]{2}")
+				|| receivedHash == null
+				|| !receivedHash.matches("[0-9a-fA-F]{128}")) {
+			return false;
+		}
+		Map<String, String> signedParameters = new TreeMap<>();
+		parameters.forEach((key, value) -> {
+			if (key.startsWith("vnp_")
+					&& !"vnp_SecureHash".equals(key)
+					&& !"vnp_SecureHashType".equals(key)
+					&& value != null && !value.isEmpty()) {
+				signedParameters.put(key, value);
+			}
+		});
+		byte[] expected = hmacVnPay(buildVnPayQuery(signedParameters));
+		byte[] received;
+		try {
+			received = HexFormat.of().parseHex(receivedHash);
+		} catch (IllegalArgumentException e) {
+			return false;
+		}
+		return MessageDigest.isEqual(expected, received);
+	}
+
+	private String signVnPay(String data) {
+		return HexFormat.of().formatHex(hmacVnPay(data));
+	}
+
+	private byte[] hmacVnPay(String data) {
+		try {
+			Mac mac = Mac.getInstance("HmacSHA512");
+			mac.init(new SecretKeySpec(getVnPaySecret()
+					.getBytes(StandardCharsets.UTF_8), "HmacSHA512"));
+			return mac.doFinal(data.getBytes(StandardCharsets.UTF_8));
+		} catch (java.security.GeneralSecurityException e) {
+			throw new IllegalStateException(
+					"Không thể xác thực giao dịch VNPay.", e);
+		}
+	}
+
+	private String getVnPayTmnCode() {
+		return getConfiguration(VNPAY_TMN_ENV, VNPAY_TMN_PROPERTY);
+	}
+
+	private String getVnPaySecret() {
+		return getConfiguration(VNPAY_SECRET_ENV, VNPAY_SECRET_PROPERTY);
+	}
+
+	private String getVnPayReturnUrl() {
+		return getConfiguration(VNPAY_RETURN_URL_ENV,
+				VNPAY_RETURN_URL_PROPERTY);
+	}
+
+	private String getVnPayPayUrl() {
+		String configured = getConfiguration(VNPAY_PAY_URL_ENV,
+				VNPAY_PAY_URL_PROPERTY);
+		return configured == null || configured.isEmpty()
+				? VNPAY_SANDBOX_PAY_URL : configured;
 	}
 
 	private String randomSuffix() {

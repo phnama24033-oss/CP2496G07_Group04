@@ -1,11 +1,21 @@
 <ui:composition template="/WEB-INF/templates/layout.xhtml"
 	xmlns="http://www.w3.org/1999/xhtml"
 	xmlns:h="jakarta.faces.html"
-	xmlns:ui="jakarta.faces.facelets">
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<f:metadata>
+		<!-- Nhắc nhở và danh sách chuyến chỉ có ở hướng dẫn viên -->
+		<f:viewAction action="#{rosterController.initializeSchedule}"
+				onPostback="false" rendered="#{roleBean.hasRole('GUIDE')}"/>
+	</f:metadata>
 	<ui:define name="title">#{msg['nav.workSchedule']}</ui:define>
 	<ui:define name="head">
 		<h:outputStylesheet name="css/tour-manage.css"/>
+		<h:outputStylesheet name="css/tour.css"/>
+		<h:outputStylesheet name="css/tour-stat.css"/>
 		<h:outputStylesheet name="css/work-schedule.css"/>
+		<h:outputScript name="js/tour-charts.js"/>
 	</ui:define>
 	<ui:define name="content">
 		<main class="tour-page">
@@ -15,7 +25,14 @@
 					<p class="tour-subtitle">#{msg['work.subtitle']}</p>
 				</div>
 			</header>
+			<ui:include src="/WEB-INF/templates/UI_TR_NhacNho.xhtml"/>
 			<ui:include src="/WEB-INF/templates/UI_TR_ThoiKhoaBieu.xhtml"/>
+			<ui:fragment rendered="#{roleBean.hasRole('GUIDE')}">
+				<ui:include src="/WEB-INF/templates/UI_TR_ChuyenCuaToi.xhtml"/>
+				<div id="tripLive" hidden="hidden" data-skip="LOCATION"
+						data-context="#{request.contextPath}"></div>
+			</ui:fragment>
+			<h:outputScript name="js/tour-live.js" target="body"/>
 			<ui:include src="/WEB-INF/templates/UI_TR_DangTai.xhtml"/>
 		</main>
 	</ui:define>

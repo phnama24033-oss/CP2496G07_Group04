@@ -33,6 +33,8 @@ import com.antravel.tour.service.FieldService;
 import com.antravel.tour.service.RosterService;
 import com.antravel.tour.service.TourService;
 import com.antravel.tour.service.TripItinerary;
+import com.antravel.tour.service.TripMessage;
+import com.antravel.tour.service.TripMessageService;
 import com.antravel.tour.service.TripStop;
 import jakarta.ejb.EJB;
 import jakarta.faces.context.FacesContext;
@@ -84,6 +86,9 @@ public class FieldController extends BaseController
 	@EJB
 	private NoticeService noticeService;
 
+	@EJB
+	private TripMessageService tripMessageService;
+
 	private List<DepartureOption> departureOptions =
 			new ArrayList<DepartureOption>();
 	private List<StopRow> stopRows = new ArrayList<StopRow>();
@@ -101,6 +106,8 @@ public class FieldController extends BaseController
 	private TripStop overdueStop;
 	private String selectedNoticeType = IConstants.NOTICE_DELAY;
 	private String noticeContent;
+	private List<TripMessage> messages = new ArrayList<TripMessage>();
+	private String messageContent;
 	private Integer selectedCustomerDepartureId;
 	private boolean fieldInitialized;
 	private boolean customerInitialized;
@@ -145,6 +152,7 @@ public class FieldController extends BaseController
 						.findFirst().orElse(departureOptions.get(0));
 				selectedDepartureId = running.getDepartureId();
 				loadFieldData();
+				loadMessages();
 			}
 		}, null);
 	}
@@ -164,7 +172,11 @@ public class FieldController extends BaseController
 	 * Tải dữ liệu khi hướng dẫn viên chọn chuyến khác.
 	 */
 	public void onDepartureChange() {
-		runAction(this::loadFieldData, null);
+		messageContent = null;
+		runAction(() -> {
+			loadFieldData();
+			loadMessages();
+		}, null);
 	}
 
 	/**
@@ -276,10 +288,25 @@ public class FieldController extends BaseController
 	}
 
 	/**
-	 * Tính lại cảnh báo khi có sự kiện mới của chuyến.
+	 * Tính lại cảnh báo và tải tin nhắn khi có sự kiện mới của chuyến.
 	 */
 	public void refreshField() {
-		runAction(this::loadFieldData, null);
+		runAction(() -> {
+			loadFieldData();
+			loadMessages();
+		}, null);
+	}
+
+	/**
+	 * Nhắn tin cho người quản lý chuyến, giữ nội dung nếu gửi không được.
+	 */
+	public void actionSendMessage() {
+		if (runAction(() -> tripMessageService.send(selectedDepartureId,
+				getCurrentUserId(), getCurrentUserId(), messageContent),
+				null)) {
+			messageContent = null;
+			runAction(this::loadMessages, null);
+		}
 	}
 
 	/**
@@ -353,6 +380,17 @@ public class FieldController extends BaseController
 					tour == null ? "Tour #" + departure.getTourId()
 							: tour.getTourName()));
 		}
+	}
+
+	/**
+	 * Tải tin nhắn với quản lý. Tách khỏi loadFieldData vì tải là đánh dấu đã
+	 * đọc, chỉ gọi ở những lần trang vẽ lại khung tin nhắn.
+	 */
+	private void loadMessages() {
+		messages = selectedDepartureId == null
+				? new ArrayList<TripMessage>()
+				: tripMessageService.openThread(selectedDepartureId,
+						getCurrentUserId(), getCurrentUserId());
 	}
 
 	/**
@@ -761,6 +799,18 @@ public class FieldController extends BaseController
 	/**
 	 * @return Nội dung thông báo
 	 */
+	public List<TripMessage> getMessages() {
+		return messages;
+	}
+
+	public String getMessageContent() {
+		return messageContent;
+	}
+
+	public void setMessageContent(String messageContent) {
+		this.messageContent = messageContent;
+	}
+
 	public String getNoticeContent() {
 		return noticeContent;
 	}

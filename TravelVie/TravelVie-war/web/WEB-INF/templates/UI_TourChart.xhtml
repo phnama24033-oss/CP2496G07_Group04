@@ -27,8 +27,9 @@
 					<table>
 						<thead>
 							<tr>
-								<ui:repeat value="#{chart.headers}" var="header">
-									<th scope="col">#{header}</th>
+								<!-- Không đặt tên "header" vì trùng biến có sẵn của JSF -->
+								<ui:repeat value="#{chart.headers}" var="heading">
+									<th scope="col">#{heading}</th>
 								</ui:repeat>
 							</tr>
 						</thead>

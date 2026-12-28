@@ -29,12 +29,6 @@
 		<p:menuitem value="#{msg['nav.runningTripsDashboard']}" outcome="/TR_ChuyenDangChay"
 				rendered="#{roleBean.hasRole('ADMIN,OPERATOR')
 				and roleBean.canAccess('/TR_ChuyenDangChay.xhtml')}"/>
-		<p:menuitem value="#{msg['nav.mySchedule']}" outcome="/TR_LichCaNhan"
-				rendered="#{roleBean.hasRole('GUIDE')
-				and roleBean.canAccess('/TR_LichCaNhan.xhtml')}"/>
-		<p:menuitem value="#{msg['nav.runTour']}" outcome="/TR_ThucHienTour"
-				rendered="#{roleBean.hasRole('GUIDE')
-				and roleBean.canAccess('/TR_ThucHienTour.xhtml')}"/>
 		<p:menuitem value="#{msg['nav.guideHistory']}" outcome="/TR_LichSuDanTour"
 				rendered="#{roleBean.hasRole('GUIDE')
 				and roleBean.canAccess('/TR_LichSuDanTour.xhtml')}"/>

@@ -67,6 +67,8 @@ public class AuthFilter implements Filter {
 			"/guest-chat", "/ws/chat",
 			// @webpush: tệp PWA không chứa dữ liệu người dùng
 			"/pushWorker.js", "/manifest.webmanifest",
+			"/payment/vnpay-return", "/payment/vnpay-ipn",
+			"/booking/ticket-verify",
 			SHARED_TRIP_PATH, TRIP_SOCKET_PATH);
 	private static final String RESOURCE_PATH = "/jakarta.faces.resource/";
 

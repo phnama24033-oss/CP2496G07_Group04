@@ -32,6 +32,15 @@
                         </div>
                     </header>
 
+                    <h:panelGroup layout="block"
+                                  styleClass="tour-prerequisite-notice"
+                                  rendered="#{tourController.onSale}">
+                        <div>
+                            <strong>#{msg['tour.edit.onSale']}</strong>
+                            <p>#{msg['tour.edit.onSale.text']}</p>
+                        </div>
+                    </h:panelGroup>
+
                     <section class="tour-content-card tour-form-section">
                         <div class="tour-results-heading">
                             <div>

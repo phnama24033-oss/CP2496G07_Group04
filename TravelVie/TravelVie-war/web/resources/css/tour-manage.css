@@ -1219,8 +1219,9 @@ body .tour-hero-actions .ui-button:not(:disabled):hover {
 	box-sizing: border-box;
 }
 
+/* fitViewport của PrimeFaces gắn max-height trực tiếp trên thẻ, lớn hơn khung nên che mất nút cuối */
 .tour-page .ui-dialog .ui-dialog-content {
-	max-height: calc(100vh - 110px);
+	max-height: calc(100vh - 110px) !important;
 	box-sizing: border-box;
 	overflow-y: auto;
 }
@@ -1507,4 +1508,223 @@ body .tour-hero-actions .ui-button:not(:disabled):hover {
 	white-space: normal;
 	font-weight: 600;
 	overflow-wrap: anywhere;
+}
+
+/* ---------- Hộp thoại chi tiết tour trước khi duyệt ---------- */
+.tour-page.is-dialog {
+	min-height: 0;
+	padding: 0;
+	background: none;
+}
+
+.tour-page.is-dialog h2 {
+	margin: 0;
+	font-size: 1.3rem;
+	overflow-wrap: anywhere;
+}
+
+.tour-page.is-dialog h3 {
+	margin: 24px 0 10px;
+	font-size: 1.05rem;
+}
+
+.tour-page.is-dialog h4 {
+	margin: 0 0 6px;
+	font-size: 1rem;
+}
+
+.tour-page.is-dialog .tour-description,
+.tour-page.is-dialog .tour-day-text {
+	display: block;
+	margin: 0 0 8px;
+	white-space: pre-line;
+	overflow-wrap: anywhere;
+}
+
+.tour-detail-photo {
+	display: block;
+	width: 100%;
+	height: 220px;
+	margin-bottom: 16px;
+	border-radius: 14px;
+	object-fit: cover;
+}
+
+.tour-detail-list {
+	margin: 0;
+	padding-left: 20px;
+	line-height: 1.8;
+}
+
+.tour-detail-dialog.ui-dialog .ui-dialog-content {
+	padding-bottom: 0;
+}
+
+.tour-detail-actions {
+	position: sticky;
+	z-index: 1;
+	bottom: 0;
+	padding: 14px 0;
+	border-top: 1px solid var(--tour-border, #e4e1d8);
+	background: #ffffff;
+}
+
+/* Nút trò chuyện nổi nằm ở góc phải màn hình điện thoại nên hàng nút canh trái */
+@media (max-width: 640px) {
+	.tour-page .tour-detail-actions {
+		flex-wrap: wrap;
+		justify-content: flex-start;
+	}
+}
+
+/* ---------- Liên hệ hướng dẫn viên ---------- */
+.trip-guide {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+	margin-top: 14px;
+	padding: 14px 16px;
+	border: 1px solid var(--tour-border);
+	border-radius: 14px;
+}
+
+.trip-guide > .pi {
+	color: var(--tour-primary);
+	font-size: 1.2rem;
+}
+
+.trip-guide-info {
+	display: grid;
+	flex: 1 1 160px;
+	min-width: 0;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+}
+
+.trip-guide-info > span:first-child {
+	color: var(--tour-muted);
+	font-size: .84rem;
+}
+
+.trip-guide-actions {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.trip-guide-actions a {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 44px;
+	padding: 0 11px;
+	border: 1px solid var(--tour-border);
+	border-radius: 12px;
+	color: var(--tour-ink);
+	font-weight: 650;
+	text-decoration: none;
+}
+
+.trip-guide-actions a:hover {
+	border-color: var(--tour-primary);
+	background: var(--tour-primary-soft);
+}
+
+.trip-message-button {
+	position: relative;
+	display: inline-flex;
+}
+
+.trip-unread {
+	position: absolute;
+	top: -9px;
+	right: -7px;
+	min-width: 24px;
+	padding: 2px 7px;
+	border-radius: 999px;
+	background: #b3261e;
+	color: #ffffff;
+	font-size: .8rem;
+	font-weight: 700;
+	text-align: center;
+}
+
+/* ---------- Tin nhắn giữa quản lý và hướng dẫn viên ---------- */
+.trip-chat-head {
+	margin: 0 0 12px;
+	overflow-wrap: anywhere;
+}
+
+.trip-chat-head strong,
+.trip-chat-head span {
+	display: block;
+}
+
+.trip-chat {
+	display: flex;
+	flex-direction: column-reverse;
+	min-height: 150px;
+	max-height: 340px;
+	padding: 12px;
+	border: 1px solid var(--tour-border);
+	border-radius: 14px;
+	background: #f7f8f6;
+	overflow-y: auto;
+}
+
+.trip-chat-log {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin-bottom: auto;
+}
+
+.trip-chat-item {
+	align-self: flex-start;
+	max-width: 85%;
+	padding: 8px 12px;
+	border: 1px solid var(--tour-border);
+	border-radius: 14px 14px 14px 4px;
+	background: #ffffff;
+}
+
+.trip-chat-item.is-mine {
+	align-self: flex-end;
+	border-color: transparent;
+	border-radius: 14px 14px 4px 14px;
+	background: var(--tour-primary-soft);
+}
+
+.trip-chat-item small {
+	color: var(--tour-muted);
+}
+
+.trip-chat-item p {
+	margin: 2px 0 0;
+	color: var(--tour-ink);
+	overflow-wrap: anywhere;
+	white-space: pre-line;
+}
+
+.trip-chat-input {
+	display: flex;
+	align-items: flex-end;
+	gap: 10px;
+	margin-top: 12px;
+}
+
+.trip-chat-input .ui-inputfield {
+	flex: 1 1 auto;
+	min-width: 0;
+	resize: vertical;
+}
+
+.trip-chat-input .ui-button {
+	flex: 0 0 auto;
+}
+
+.field-work-grid > aside > .tour-content-card + .tour-content-card {
+	margin-top: 24px;
 }

@@ -68,6 +68,15 @@ public final class TourStatFilter implements Serializable {
 	}
 
 	/**
+	 * Mọi chuyến chưa hủy của một tour.
+	 * @param tourId Mã tour
+	 * @return Điều kiện lọc
+	 */
+	public static TourStatFilter ofTour(Integer tourId) {
+		return new TourStatFilter(tourId, null, null, null, true, false);
+	}
+
+	/**
 	 * Chuyến khởi hành trong khoảng ngày, tính cả hai đầu.
 	 * @param tourId Mã tour, null nếu lấy mọi tour
 	 * @param fromDate Từ ngày

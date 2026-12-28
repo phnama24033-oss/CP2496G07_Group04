@@ -82,17 +82,21 @@
 					<div class="payment-method-options">
 						<p:selectOneRadio id="payMethod"
 								value="#{paymentController.payMethod}"
-								layout="grid" columns="2">
+								layout="grid" columns="3">
 							<f:selectItem itemLabel="Thẻ ngân hàng"
-									itemValue="CARD"/>
+									itemValue="CARD"
+									itemDisabled="#{not paymentController.demoEnabled}"/>
 							<f:selectItem itemLabel="Ví điện tử"
-									itemValue="EWALLET"/>
+									itemValue="EWALLET"
+									itemDisabled="#{not paymentController.demoEnabled}"/>
+							<f:selectItem itemLabel="VNPay"
+									itemValue="VNPAY"
+									itemDisabled="#{not paymentController.vnPayEnabled}"/>
 						</p:selectOneRadio>
 					</div>
-
 					<h:panelGroup layout="block" styleClass="payment-alert"
-							rendered="#{not paymentController.demoEnabled}">
-						Cổng thanh toán giả lập hiện chưa được bật. Vui lòng liên hệ quản trị viên.
+							rendered="#{not paymentController.demoEnabled and not paymentController.vnPayEnabled}">
+						Cổng thanh toán hiện chưa được cấu hình. Vui lòng liên hệ quản trị viên.
 					</h:panelGroup>
 					<h:panelGroup layout="block" styleClass="payment-alert"
 							rendered="#{paymentController.holdExpired}">
@@ -132,7 +136,8 @@
 								value="Quay lại"/>
 					</div>
 					<p class="payment-security-note">
-						Đây là cổng demo nội bộ; không nhập thông tin thẻ hoặc mật khẩu thật.
+						Thanh toán VNPay sẽ chuyển bạn tới cổng thanh toán bảo mật.
+						Các phương thức thẻ/ví còn lại chỉ dùng cho demo nội bộ.
 					</p>
 				</h:panelGroup>
 			</h:form>

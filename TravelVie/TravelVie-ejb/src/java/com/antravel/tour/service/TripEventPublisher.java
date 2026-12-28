@@ -77,8 +77,15 @@ public class TripEventPublisher extends AbstractService {
 	 */
 	public void publishAfterCommit(String type, Integer departureId,
 			String title, String content) {
-		TripEvent event = new TripEvent(type, departureId, title, content,
-				findAudience(departureId));
+		publishAfterCommit(new TripEvent(type, departureId, title, content,
+				findAudience(departureId)));
+	}
+
+	/**
+	 * Phát sự kiện đã chọn sẵn người nhận khi giao dịch lưu thành công.
+	 * @param event Sự kiện
+	 */
+	public void publishAfterCommit(TripEvent event) {
 		registry.registerInterposedSynchronization(new Synchronization() {
 			@Override
 			public void beforeCompletion() {

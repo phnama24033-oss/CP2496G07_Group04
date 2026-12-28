@@ -31,6 +31,7 @@ import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -310,6 +311,75 @@ public class NoticeServiceImpl extends AbstractService
 		em.persist(notice);
 		em.flush();
 		PushMemory.addEventLink(notice.getNotificationId(), linkPath);
+	}
+
+	@Override
+	public void sendTripMessage(Integer departureId, Integer senderId,
+			Integer receiverId, String title, String content,
+			String linkPath) {
+		check(departureId != null && senderId != null && receiverId != null,
+				"Thiếu chuyến hoặc người nhận tin nhắn.");
+		Notification notice = new Notification();
+		notice.setDepartureId(departureId);
+		notice.setUserId(receiverId);
+		notice.setSenderId(senderId);
+		notice.setNoticeType(IConstants.NOTICE_CHAT);
+		notice.setTitle(title);
+		notice.setContent(content);
+		notice.setCreatedAt(LocalDateTime.now(BUSINESS_ZONE));
+		em.persist(notice);
+		em.flush();
+		// Trang mặc định của loại CHAT là khung chat với khách, không phải đây
+		PushMemory.addEventLink(notice.getNotificationId(), linkPath);
+	}
+
+	@Override
+	public List<Notification> findTripMessages(Integer departureId,
+			Integer guideId, int limit) {
+		validateLimit(limit);
+		List<Notification> result = new ArrayList<Notification>(
+				em.createQuery("SELECT n FROM Notification n "
+				+ "WHERE n.departureId = :departureId "
+				+ "AND n.noticeType = :chat AND n.senderId IS NOT NULL "
+				+ "AND (n.senderId = :guideId OR n.userId = :guideId) "
+				+ "ORDER BY n.notificationId DESC", Notification.class)
+				.setParameter("departureId", departureId)
+				.setParameter("chat", IConstants.NOTICE_CHAT)
+				.setParameter("guideId", guideId)
+				.setMaxResults(limit)
+				.getResultList());
+		Collections.reverse(result);
+		return result;
+	}
+
+	@Override
+	public void readTripMessages(Integer departureId, Integer guideId,
+			boolean byGuide) {
+		em.createQuery("UPDATE Notification n SET n.readAt = :now "
+				+ "WHERE n.departureId = :departureId "
+				+ "AND n.noticeType = :chat AND n.senderId IS NOT NULL "
+				+ "AND n.readAt IS NULL AND "
+				+ (byGuide ? "n.userId" : "n.senderId") + " = :guideId")
+				.setParameter("now", LocalDateTime.now(BUSINESS_ZONE))
+				.setParameter("departureId", departureId)
+				.setParameter("chat", IConstants.NOTICE_CHAT)
+				.setParameter("guideId", guideId)
+				.executeUpdate();
+	}
+
+	@Override
+	public List<Notification> findUnreadTripMessages(
+			List<Integer> departureIds) {
+		if (departureIds.isEmpty()) {
+			return new ArrayList<Notification>();
+		}
+		return em.createQuery("SELECT n FROM Notification n "
+				+ "WHERE n.departureId IN :departureIds "
+				+ "AND n.noticeType = :chat AND n.senderId IS NOT NULL "
+				+ "AND n.readAt IS NULL", Notification.class)
+				.setParameter("departureIds", departureIds)
+				.setParameter("chat", IConstants.NOTICE_CHAT)
+				.getResultList();
 	}
 
 	private List<PushSubscription> findDevices(String endpoint) {

@@ -71,10 +71,15 @@ final class TourRules {
 	static final String ERROR_NOT_EDITABLE =
 			"Không tìm thấy tour có thể sửa của bạn.";
 	static final String ERROR_TOUR_NOT_EDITABLE =
-			"Không thể sửa tour đang chờ duyệt, đang mở bán hoặc đã xóa. "
-			+ "Hãy tạm dừng tour trước khi sửa.";
-	static final String ERROR_TOUR_HAS_OPEN_DEPARTURE =
-			"Tour còn chuyến đang lên lịch hoặc đang chạy nên chưa thể sửa.";
+			"Không thể sửa tour đang chờ duyệt hoặc đã xóa.";
+	static final String ERROR_EDIT_RUNNING =
+			"Tour đang có chuyến chạy nên chưa thể sửa.";
+	static final String ERROR_EDIT_HAS_BOOKING =
+			"Tour đang có khách đăng ký nên chưa thể sửa. Hãy đợi các chuyến "
+			+ "này kết thúc hoặc hủy chuyến trước.";
+	static final String ERROR_EDIT_OPEN_DEPARTURE =
+			"Tour còn chuyến đang mở nên không đổi được số ngày và loại tour. "
+			+ "Hãy hủy các chuyến đó trước.";
 	static final String ERROR_STOP_HAS_HISTORY =
 			"Không thể xóa điểm dừng đã có lịch sử check-in hoặc điểm danh.";
 	static final String ERROR_NO_PENDING_ACTION =

@@ -43,22 +43,25 @@ public final class RunningTripStat implements Serializable {
 	private final List<TripLocation> track;
 	private final long overdueMinutes;
 	private final boolean gpsLost;
+	private final List<TripContact> guides;
 
 	/**
 	 * @param departure Chuyến
 	 * @param tourName Tên tour
 	 * @param itinerary Hành trình
 	 * @param track Vị trí GPS theo thời gian
+	 * @param guides Hướng dẫn viên của chuyến
 	 * @param now Thời điểm tính
 	 */
 	RunningTripStat(Departure departure, String tourName,
 			TripItinerary itinerary, List<TripLocation> track,
-			LocalDateTime now) {
+			List<TripContact> guides, LocalDateTime now) {
 		TripStop next = itinerary.getNextStop();
 		this.departure = departure;
 		this.tourName = tourName;
 		this.itinerary = itinerary;
 		this.track = track;
+		this.guides = guides;
 		this.overdueMinutes = next == null ? 0 : next.getOverdueMinutes(now);
 		this.gpsLost = track.isEmpty() || track.get(track.size() - 1)
 				.getRecordedAt().isBefore(
@@ -79,6 +82,13 @@ public final class RunningTripStat implements Serializable {
 
 	public List<TripLocation> getTrack() {
 		return track;
+	}
+
+	/**
+	 * @return Hướng dẫn viên của chuyến, rỗng nếu chưa phân công
+	 */
+	public List<TripContact> getGuides() {
+		return guides;
 	}
 
 	/**

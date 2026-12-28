@@ -181,4 +181,44 @@ public interface NoticeService {
 	 */
 	void notifyWithLink(Integer userId, String noticeType, String title,
 			String content, String linkPath);
+
+	/**
+	 * Lưu một tin nhắn giữa hướng dẫn viên và người quản lý chuyến. Người gọi
+	 * phải kiểm tra quyền của hai bên trước.
+	 * @param departureId Mã chuyến
+	 * @param senderId Người gửi
+	 * @param receiverId Người nhận
+	 * @param title Tiêu đề
+	 * @param content Nội dung
+	 * @param linkPath Trang mở khi người nhận nhấn vào thông báo đẩy
+	 */
+	void sendTripMessage(Integer departureId, Integer senderId,
+			Integer receiverId, String title, String content,
+			String linkPath);
+
+	/**
+	 * Tin nhắn của một hướng dẫn viên trong một chuyến.
+	 * @param departureId Mã chuyến
+	 * @param guideId Mã hướng dẫn viên
+	 * @param limit Số tin mới nhất cần lấy
+	 * @return Danh sách theo thứ tự gửi
+	 */
+	List<Notification> findTripMessages(Integer departureId, Integer guideId,
+			int limit);
+
+	/**
+	 * Đánh dấu đã đọc các tin gửi đến một phía của cuộc trò chuyện.
+	 * @param departureId Mã chuyến
+	 * @param guideId Mã hướng dẫn viên
+	 * @param byGuide true nếu hướng dẫn viên đọc, false nếu người quản lý đọc
+	 */
+	void readTripMessages(Integer departureId, Integer guideId,
+			boolean byGuide);
+
+	/**
+	 * Tin nhắn chưa đọc của các chuyến, gồm cả hai chiều.
+	 * @param departureIds Mã các chuyến
+	 * @return Danh sách tin nhắn
+	 */
+	List<Notification> findUnreadTripMessages(List<Integer> departureIds);
 }
