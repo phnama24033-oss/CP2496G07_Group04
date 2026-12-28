@@ -32,14 +32,14 @@ public final class TourChartJson implements Serializable {
 	private static final long serialVersionUID = 1L;
 
 	/** Màu chủ đạo cho biểu đồ một dãy số. */
-	static final String COLOR_MAIN = "#287166";
+	public static final String COLOR_MAIN = "#287166";
 	/** Phần còn lại của một tổng, ví dụ chỗ chưa bán. */
 	static final String COLOR_REST = "#b9d6ce";
 	// Màu trạng thái, trùng với --tour-mark-* trong tour-manage.css
-	static final String COLOR_GOOD = "#2e9a63";
-	static final String COLOR_WARNING = "#e0a020";
-	static final String COLOR_DANGER = "#c43c35";
-	static final String COLOR_NEUTRAL = "#a3ada8";
+	public static final String COLOR_GOOD = "#2e9a63";
+	public static final String COLOR_WARNING = "#e0a020";
+	public static final String COLOR_DANGER = "#c43c35";
+	public static final String COLOR_NEUTRAL = "#a3ada8";
 	static final String COLOR_UPCOMING = "#3f8fd2";
 	/** Màu theo thứ tự: lên lịch, đang chạy, kết thúc, đã hủy. */
 	static final List<String> COLORS_DEPARTURE = List.of(COLOR_UPCOMING,
@@ -77,7 +77,7 @@ public final class TourChartJson implements Serializable {
 	 * @param labelHeader Tên cột nhãn trong bảng số liệu
 	 * @return Biểu đồ
 	 */
-	static TourChartJson columns(String labelHeader) {
+	public static TourChartJson columns(String labelHeader) {
 		return new TourChartJson("bar", false, labelHeader);
 	}
 
@@ -104,7 +104,7 @@ public final class TourChartJson implements Serializable {
 	 * @param labelHeader Tên cột nhãn trong bảng số liệu
 	 * @return Biểu đồ
 	 */
-	static TourChartJson doughnut(String labelHeader) {
+	public static TourChartJson doughnut(String labelHeader) {
 		return new TourChartJson("doughnut", false, labelHeader);
 	}
 
@@ -114,7 +114,7 @@ public final class TourChartJson implements Serializable {
 	 * @param title Tên đầy đủ trong tooltip và bảng số liệu
 	 * @return Chính biểu đồ này
 	 */
-	TourChartJson label(String label, String title) {
+	public TourChartJson label(String label, String title) {
 		labels.add(label);
 		titles.add(title);
 		return this;
@@ -127,7 +127,7 @@ public final class TourChartJson implements Serializable {
 	 * @param colors Một màu cho cả dãy, hoặc mỗi giá trị một màu
 	 * @return Chính biểu đồ này
 	 */
-	TourChartJson series(String name, List<? extends Number> values,
+	public TourChartJson series(String name, List<? extends Number> values,
 			String... colors) {
 		seriesList.add(new Series(name, new ArrayList<Number>(values),
 				List.of(colors)));
@@ -144,7 +144,7 @@ public final class TourChartJson implements Serializable {
 	 * @param value Tên đơn vị
 	 * @return Chính biểu đồ này
 	 */
-	TourChartJson measure(String value) {
+	public TourChartJson measure(String value) {
 		this.measure = value;
 		return this;
 	}

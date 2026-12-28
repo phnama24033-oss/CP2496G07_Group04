@@ -527,6 +527,26 @@ body:has(.content-admin-page) .app-main {
     gap: 6px;
 }
 
+.content-admin-page .faq-comment-actions {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 4px;
+}
+
+.content-admin-page .faq-comment-actions .ui-button {
+    flex: 0 0 auto;
+    min-width: 0;
+    min-height: 34px;
+    padding: 0 6px !important;
+    border-radius: 8px;
+    font-size: 12px !important;
+    white-space: nowrap;
+}
+
+.content-admin-page .faq-comment-actions .ui-button .ui-button-text {
+    padding: .4em .45em .4em 1.9em !important;
+}
+
 .content-admin-subheading {
     margin: 26px 0 12px;
     padding-top: 20px;
@@ -620,5 +640,11 @@ body:has(.content-admin-page) .app-main {
     .content-admin-table tbody td {
         border: 0;
         padding: 8px 10px !important;
+    }
+
+    .content-admin-page .faq-comment-actions {
+        display: grid;
+        grid-template-columns: repeat(2, max-content);
+        justify-content: start;
     }
 }

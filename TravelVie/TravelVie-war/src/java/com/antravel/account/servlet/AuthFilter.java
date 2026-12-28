@@ -58,7 +58,8 @@ public class AuthFilter implements Filter {
 	// TripEndpoint tự kiểm tra tài khoản hoặc mã link của từng kết nối
 	private static final String TRIP_SOCKET_PATH = "/ws/trip";
 	private static final Set<String> PUBLIC_PATH_SET = Set.of(
-			"/", "/index.xhtml", "/AC_Login.xhtml", "/AC_Register.xhtml",
+			"/", "/index.xhtml", "/NT_CamNang.xhtml",
+			"/AC_Login.xhtml", "/AC_Register.xhtml",
 			// @regotp
 			"/AC_VerifyEmail.xhtml",
 			"/AC_ForgotPassword.xhtml", "/AC_ResetOtp.xhtml",
@@ -96,7 +97,9 @@ public class AuthFilter implements Filter {
 				|| path.startsWith("/resources/")
 				// Ảnh bài viết cẩm nang công khai
 				|| path.equals("/article-image")
-				|| path.startsWith("/article-image/")) {
+				|| path.startsWith("/article-image/")
+				// Servlet tự xác thực quyền xem ảnh bình luận
+				|| path.equals("/comment-image")) {
 			chain.doFilter(request, response);
 			return;
 		}

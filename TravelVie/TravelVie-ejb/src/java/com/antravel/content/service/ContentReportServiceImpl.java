@@ -2,7 +2,6 @@ package com.antravel.content.service;
 
 import com.antravel.common.AbstractService;
 import com.antravel.entity.Article;
-import com.antravel.entity.ArticleTour;
 import com.antravel.entity.ArticleComment;
 import jakarta.ejb.Stateless;
 import java.util.ArrayList;
@@ -23,21 +22,13 @@ public class ContentReportServiceImpl extends AbstractService
         report.setRejectedCount(countArticleStatus("REJECTED"));
         report.setPublishedCount(countArticleStatus("PUBLISHED"));
 
-        Object viewsObject = em.createQuery(
-                "SELECT SUM(a.viewCount) FROM Article a").getSingleResult();
-        Number views = viewsObject instanceof Number
-                ? (Number) viewsObject : null;
-        report.setTotalViews(views == null ? 0 : views.longValue());
-
-        Object clicksObject = em.createQuery(
-                "SELECT SUM(t.clickCount) FROM ArticleTour t").getSingleResult();
-        Number clicks = clicksObject instanceof Number
-                ? (Number) clicksObject : null;
-        report.setTotalClicks(clicks == null ? 0 : clicks.longValue());
-
         report.setVisibleComments(countCommentStatus("VISIBLE"));
         report.setHiddenComments(countCommentStatus("HIDDEN"));
         report.setFlaggedComments(countCommentStatus("FLAGGED"));
+        report.setPendingImageReviewCount(countImageVisibility("PENDING_REVIEW"));
+        report.setStaffOnlyImageCount(countImageVisibility("STAFF_ONLY"));
+        report.setApprovedImageCount(countImageVisibility("APPROVED"));
+        report.setRejectedImageCount(countImageVisibility("REJECTED"));
 
         report.setRootQuestions(count(
                 "SELECT COUNT(c) FROM ArticleComment c "
@@ -53,10 +44,13 @@ public class ContentReportServiceImpl extends AbstractService
                 "SELECT COUNT(f) FROM Faq f WHERE f.isActive = TRUE"));
         report.setBannedWordCount(count(
                 "SELECT COUNT(w) FROM BannedWord w"));
+        report.setTotalTemplates(count(
+                "SELECT COUNT(t) FROM FormTemplate t"));
+        report.setActiveTemplates(count(
+                "SELECT COUNT(t) FROM FormTemplate t WHERE t.isActive = TRUE"));
 
         List<Article> articles = em.createQuery(
-                "SELECT a FROM Article a ORDER BY "
-                + "COALESCE(a.viewCount,0) DESC, a.createdAt DESC",
+                "SELECT a FROM Article a ORDER BY a.createdAt DESC, a.articleId DESC",
                 Article.class).setMaxResults(10).getResultList();
         List<ContentReportView.ArticleRow> rows = new ArrayList<>();
         for (Article article : articles) {
@@ -65,16 +59,7 @@ public class ContentReportServiceImpl extends AbstractService
             row.setArticleId(article.getArticleId());
             row.setTitle(article.getTitle());
             row.setStatus(article.getStatus());
-            row.setViews(article.getViewCount() == null
-                    ? 0 : article.getViewCount());
-            Object articleClicksObject = em.createQuery(
-                    "SELECT SUM(t.clickCount) FROM ArticleTour t "
-                    + "WHERE t.articleId = :article")
-                    .setParameter("article", article.getArticleId())
-                    .getSingleResult();
-            Number articleClicks = articleClicksObject instanceof Number
-                    ? (Number) articleClicksObject : null;
-            row.setClicks(articleClicks == null ? 0 : articleClicks.longValue());
+            row.setCreatedAt(article.getCreatedAt());
             rows.add(row);
         }
         report.setArticles(rows);
@@ -92,6 +77,14 @@ public class ContentReportServiceImpl extends AbstractService
         Number n = (Number) em.createQuery(
                 "SELECT COUNT(c) FROM ArticleComment c WHERE c.status = :status")
                 .setParameter("status", status).getSingleResult();
+        return n == null ? 0 : n.longValue();
+    }
+
+    private long countImageVisibility(String visibility) {
+        Number n = (Number) em.createQuery(
+                "SELECT COUNT(i) FROM ArticleCommentImage i "
+                + "WHERE i.visibility = :visibility")
+                .setParameter("visibility", visibility).getSingleResult();
         return n == null ? 0 : n.longValue();
     }
 

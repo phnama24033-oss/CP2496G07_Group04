@@ -5,7 +5,7 @@
 
     <p:submenu label="#{msg['nav.content']}"
                icon="pi pi-file-edit"
-               rendered="#{roleBean.canAccess('/DC_DSTemplate.xhtml') or roleBean.canAccess('/NT_DSBaiViet.xhtml') or roleBean.canAccess('/NT_QlyFAQ.xhtml')}">
+               rendered="#{roleBean.canAccess('/DC_DSTemplate.xhtml') or roleBean.canAccess('/NT_DSBaiViet.xhtml') or roleBean.canAccess('/NT_QlyFAQ.xhtml') or roleBean.canAccess('/NT_AnhBinhLuan.xhtml')}">
 
         <p:menuitem value="#{msg['nav.templates']}"
                     outcome="/DC_DSTemplate"
@@ -16,6 +16,9 @@
                     rendered="#{roleBean.canAccess('/NT_DSBaiViet.xhtml')}"/>
         <p:menuitem value="#{msg['nav.faqModeration']}" outcome="/NT_QlyFAQ" icon="pi pi-comments"
                     rendered="#{roleBean.canAccess('/NT_QlyFAQ.xhtml')}"/>
+        <p:menuitem value="#{msg['nav.commentImages']}" outcome="/NT_AnhBinhLuan"
+                    icon="pi pi-images"
+                    rendered="#{roleBean.canAccess('/NT_AnhBinhLuan.xhtml') and not roleBean.canAccess('/NT_QlyFAQ.xhtml')}"/>
         <p:menuitem value="#{msg['nav.articleReport']}" outcome="/NT_BaoCao" icon="pi pi-chart-bar"
                     rendered="#{roleBean.canAccess('/NT_BaoCao.xhtml')}"/>
     </p:submenu>

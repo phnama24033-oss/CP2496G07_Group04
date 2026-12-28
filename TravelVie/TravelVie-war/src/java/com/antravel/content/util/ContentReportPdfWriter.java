@@ -5,6 +5,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,36 +16,46 @@ public final class ContentReportPdfWriter {
 
     public static byte[] toPdf(ContentReportView report) {
         List<String> lines = new ArrayList<>();
-        lines.add("BAO CAO CAM NANG VA KIEM DUYET");
+        lines.add("TONG QUAN NOI DUNG");
+        lines.add("");
+        lines.add("Bieu mau hop dong/email dang bat: "
+                + report.getActiveTemplates() + " / " + report.getTotalTemplates());
         lines.add("");
         lines.add("Tong bai viet: " + report.getTotalArticles());
-        lines.add("Tong luot xem: " + report.getTotalViews());
-        lines.add("Tong luot Dat ngay: " + report.getTotalClicks());
-        lines.add("Ty le click/xem: " + format(report.getClickViewRate()) + " %");
+        lines.add("Da xuat ban: " + report.getPublishedCount()
+                + " | Cho duyet: " + report.getPendingCount());
+        lines.add("Ban nhap: " + report.getDraftCount()
+                + " | Da duyet: " + report.getApprovedCount()
+                + " | Tu choi: " + report.getRejectedCount());
         lines.add("");
-        lines.add("BAI VIET THEO TRANG THAI");
-        lines.add("DRAFT: " + report.getDraftCount()
-                + " | PENDING: " + report.getPendingCount()
-                + " | APPROVED: " + report.getApprovedCount());
-        lines.add("PUBLISHED: " + report.getPublishedCount()
-                + " | REJECTED: " + report.getRejectedCount());
-        lines.add("");
-        lines.add("KIEM DUYET BINH LUAN");
-        lines.add("Dang hien: " + report.getVisibleComments()
+        lines.add("Tong binh luan: " + report.getTotalComments()
+                + " | Dang hien: " + report.getVisibleComments()
                 + " | Dang an: " + report.getHiddenComments()
                 + " | Gan co: " + report.getFlaggedComments());
+        lines.add("Cau hoi goc: " + report.getRootQuestions());
         lines.add("");
-        lines.add("FAQ VA PHAN HOI");
+        lines.add("KIEM DUYET ANH BINH LUAN");
+        lines.add("Cho duyet: " + report.getPendingImageReviewCount()
+                + " | Anh khach an danh: " + report.getStaffOnlyImageCount());
+        lines.add("Da duyet: " + report.getApprovedImageCount()
+                + " | Tu choi: " + report.getRejectedImageCount());
+        lines.add("");
+        lines.add("FAQ VA TU KHOA");
         lines.add("FAQ dang bat: " + report.getActiveFaqCount()
                 + " | Tu khoa cam: " + report.getBannedWordCount());
+        lines.add("");
+        lines.add("PHAN HOI");
         lines.add("Auto-reply: " + report.getAutoReplies()
                 + " | Tra loi thu cong: " + report.getManualReplies()
                 + " | Ty le auto-reply: " + format(report.getAutoReplyRate()) + " %");
         lines.add("");
-        lines.add("TOP BAI VIET THEO LUOT XEM");
+        lines.add("10 BAI VIET MOI TAO");
         for (ContentReportView.ArticleRow row : report.getArticles()) {
-            lines.add(nullSafe(row.getTitle()) + " | " + row.getStatus()
-                    + " | xem " + row.getViews() + " | dat ngay " + row.getClicks());
+            String createdAt = row.getCreatedAt() == null ? ""
+                    : DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+                            .format(row.getCreatedAt());
+            lines.add(nullSafe(row.getTitle()) + " | "
+                    + row.getStatus() + " | " + createdAt);
         }
 
         List<List<String>> pages = paginate(lines, 52);

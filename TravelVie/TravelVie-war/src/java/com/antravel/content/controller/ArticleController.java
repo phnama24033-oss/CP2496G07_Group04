@@ -14,12 +14,17 @@ import com.antravel.content.service.ArticleService;
 import com.antravel.content.service.CommentService;
 import com.antravel.content.service.FaqService;
 import com.antravel.content.servlet.ArticleImageServlet;
+import com.antravel.content.util.ArticleContentPresenter;
+import com.antravel.entity.ArticleEvent;
 import com.antravel.entity.Article;
 import com.antravel.entity.ArticleComment;
 import com.antravel.entity.ArticleTour;
 import com.antravel.entity.Faq;
 import com.antravel.entity.Tour;
 import com.antravel.entity.UserAccount;
+import com.antravel.event.service.EventArticleOption;
+import com.antravel.event.service.EventService;
+import com.antravel.i18n.UiMessageLocalizer;
 import com.antravel.tour.service.TourService;
 import jakarta.annotation.PostConstruct;
 import jakarta.ejb.EJB;
@@ -36,8 +41,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.primefaces.PrimeFaces;
 import org.primefaces.event.FileUploadEvent;
 import org.primefaces.model.file.UploadedFile;
@@ -48,14 +51,14 @@ public class ArticleController extends BaseController implements Serializable {
 
 	private static final long serialVersionUID = 1L;
 	private static final long MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-	private static final Pattern IMG_TAG_PATTERN = Pattern.compile(
-			"(?is)<p>\\s*<img[^>]*src=[\"']([^\"']+)[\"'][^>]*>\\s*</p>|<img[^>]*src=[\"']([^\"']+)[\"'][^>]*>");
-
 	@EJB
 	private ArticleService articleService;
 
 	@EJB
 	private TourService tourService;
+
+	@EJB
+	private EventService eventService;
 
 	// [BỔ SUNG CỦA LOAN - BÀI VIẾT CẨM NANG]
 	// Tham chiếu sang CommentService/FaqService/AccountService của các module
@@ -71,8 +74,12 @@ public class ArticleController extends BaseController implements Serializable {
 
 	private List<Article> articleList = new ArrayList<>();
 	private List<Tour> availableTours = new ArrayList<>();
+	private List<EventArticleOption> availableEvents = new ArrayList<>();
 	private List<Faq> faqs = new ArrayList<>();
 	private List<ArticleTour> tags = new ArrayList<>();
+	private List<ArticleEvent> eventTags = new ArrayList<>();
+	private final Set<Integer> pendingTourIds = new LinkedHashSet<>();
+	private final Set<Integer> pendingEventIds = new LinkedHashSet<>();
 	private List<String> articleImages = new ArrayList<>();
 	private List<String> detailImages = new ArrayList<>();
 	private List<ArticleComment> articleComments = new ArrayList<>();
@@ -81,6 +88,7 @@ public class ArticleController extends BaseController implements Serializable {
 	private String detailText = "";
 	private boolean showEdit;
 	private Integer selectedTourId;
+	private Integer selectedEventId;
 	private String reviewReason;
 	private String viewMode = "PUBLIC";
 	private String uploadedImageUrl;
@@ -98,13 +106,23 @@ public class ArticleController extends BaseController implements Serializable {
 			viewMode = "PUBLIC";
 		}
 		loadAvailableTours();
+		loadAvailableEvents();
 		faqs = faqService.findFaqs(true);
 		loadList();
 	}
 
 	private void loadAvailableTours() {
-		if (isCreator()) {
-			availableTours = tourService.findToursOf(getCurrentUserId());
+		availableTours = new ArrayList<>();
+		if (isCreator() || isAdmin()) {
+			availableTours = articleService.findBookableToursForArticles();
+		}
+	}
+
+	private void loadAvailableEvents() {
+		availableEvents = new ArrayList<>();
+		if (isCreator() || isAdmin()) {
+			availableEvents = eventService.findEventsForArticle(
+					getCurrentUserId());
 		}
 	}
 
@@ -141,15 +159,18 @@ public class ArticleController extends BaseController implements Serializable {
 		}
 		selected = article;
 		refreshTags();
+		refreshEventTags();
+		pendingTourIds.clear();
+		pendingEventIds.clear();
 		current = new Article();
 		current.setArticleId(article.getArticleId());
 		current.setAuthorId(article.getAuthorId());
 		current.setTitle(article.getTitle());
 		current.setStatus(article.getStatus());
 		current.setReviewNote(article.getReviewNote());
-		List<String> extracted = new ArrayList<>();
-		current.setContent(extractImagesFromContent(article.getContent(), extracted));
-		articleImages = extracted;
+		articleImages = ArticleContentPresenter.imageUrls(article.getContent());
+		current.setContent(ArticleContentPresenter.withoutImages(
+				article.getContent()));
 		uploadedImageUrl = articleImages.isEmpty() ? null : articleImages.get(articleImages.size() - 1);
 		showEdit = true;
 	}
@@ -167,6 +188,18 @@ public class ArticleController extends BaseController implements Serializable {
 					? articleService.saveArticle(toSave, getCurrentUserId())
 					: articleService.saveArticle(toSave);
 			current = saved;
+			selected = saved;
+			for (Integer tourId : pendingTourIds) {
+				articleService.tagTour(saved.getArticleId(), tourId);
+			}
+			for (Integer eventId : pendingEventIds) {
+				articleService.tagEvent(saved.getArticleId(), eventId,
+						getCurrentUserId());
+			}
+			pendingTourIds.clear();
+			pendingEventIds.clear();
+			refreshTags();
+			refreshEventTags();
 		}, "Đã lưu bài viết.")) {
 			showEdit = false;
 			loadList();
@@ -231,6 +264,8 @@ public class ArticleController extends BaseController implements Serializable {
 		selected = article;
 		reviewReason = null;
 		prepareDetailPresentation(article);
+		refreshTags();
+		refreshEventTags();
 	}
 
 	public void openForReview(Article article) {
@@ -239,6 +274,7 @@ public class ArticleController extends BaseController implements Serializable {
 				article.getArticleId(), getCurrentUserId()), null)) {
 			prepareDetailPresentation(selected);
 			refreshTags();
+			refreshEventTags();
 		}
 	}
 
@@ -352,20 +388,74 @@ public class ArticleController extends BaseController implements Serializable {
 	}
 
 	public void actionTagTour() {
-		if (selected == null || selectedTourId == null) {
+		if (selectedTourId == null) {
 			addError("Hãy chọn tour cần gắn.");
 			return;
 		}
-		if (runAction(() -> articleService.tagTour(
-				selected.getArticleId(), selectedTourId),
-				"Đã gắn tour vào bài viết.")) refreshTags();
+		Integer articleId = current.getArticleId();
+		if (articleId == null) {
+			boolean isAvailable = availableTours.stream().anyMatch(
+					tour -> selectedTourId.equals(tour.getTourId()));
+			if (!isAvailable) {
+				addError("Tour không còn đủ điều kiện để gắn vào bài viết.");
+				return;
+			}
+			pendingTourIds.add(selectedTourId);
+			selectedTourId = null;
+			addInfo("Đã chọn tour; tour sẽ được gắn khi lưu bài viết.");
+			return;
+		}
+		Integer tourId = selectedTourId;
+		if (runAction(() -> articleService.tagTour(articleId, tourId),
+				"Đã gắn tour vào bài viết.")) {
+			selectedTourId = null;
+			refreshTags();
+		}
 	}
 
 	public void actionUntagTour(Integer tourId) {
-		if (selected == null) return;
-		if (runAction(() -> articleService.untagTour(
-				selected.getArticleId(), tourId),
+		if (pendingTourIds.remove(tourId)) {
+			return;
+		}
+		Integer articleId = current.getArticleId();
+		if (articleId == null || tourId == null) return;
+		if (runAction(() -> articleService.untagTour(articleId, tourId),
 				"Đã gỡ tour khỏi bài viết.")) refreshTags();
+	}
+
+	public void actionTagEvent() {
+		if (selectedEventId == null) {
+			addError("Hãy chọn sự kiện cần gắn.");
+			return;
+		}
+		EventArticleOption option = findAvailableEvent(selectedEventId);
+		if (option == null || !option.isLinkable()) {
+			addError("Sự kiện đã hủy hoặc không còn khả dụng.");
+			return;
+		}
+		Integer articleId = current.getArticleId();
+		if (articleId == null) {
+			pendingEventIds.add(selectedEventId);
+			selectedEventId = null;
+			addInfo("Đã chọn sự kiện; sự kiện sẽ được gắn khi lưu bài viết.");
+			return;
+		}
+		Integer eventId = selectedEventId;
+		if (runAction(() -> articleService.tagEvent(articleId, eventId,
+				getCurrentUserId()), "Đã gắn sự kiện vào bài viết.")) {
+			selectedEventId = null;
+			refreshEventTags();
+		}
+	}
+
+	public void actionUntagEvent(Integer eventId) {
+		if (pendingEventIds.remove(eventId)) {
+			return;
+		}
+		Integer articleId = current.getArticleId();
+		if (articleId == null || eventId == null) return;
+		if (runAction(() -> articleService.untagEvent(articleId, eventId),
+				"Đã gỡ sự kiện khỏi bài viết.")) refreshEventTags();
 	}
 
 	public String actionCountClick(Integer tourId) {
@@ -396,9 +486,28 @@ public class ArticleController extends BaseController implements Serializable {
 	}
 
 	private void refreshTags() {
-		tags = selected == null
+		Integer articleId = selected != null ? selected.getArticleId()
+				: current.getArticleId();
+		tags = articleId == null
 				? new ArrayList<>()
-				: articleService.findTags(selected.getArticleId());
+				: articleService.findTags(articleId);
+	}
+
+	private void refreshEventTags() {
+		Integer articleId = selected != null ? selected.getArticleId()
+				: current.getArticleId();
+		eventTags = articleId == null
+				? new ArrayList<>()
+				: articleService.findEventTags(articleId);
+	}
+
+	private EventArticleOption findAvailableEvent(Integer eventId) {
+		for (EventArticleOption option : availableEvents) {
+			if (eventId.equals(option.getEventId())) {
+				return option;
+			}
+		}
+		return null;
 	}
 
 	private void resetSelection() {
@@ -406,8 +515,12 @@ public class ArticleController extends BaseController implements Serializable {
 		detailText = "";
 		detailImages = new ArrayList<>();
 		tags = new ArrayList<>();
+		eventTags = new ArrayList<>();
+		pendingTourIds.clear();
+		pendingEventIds.clear();
 		reviewReason = null;
 		selectedTourId = null;
+		selectedEventId = null;
 	}
 
 	private void prepareDetailPresentation(Article article) {
@@ -416,24 +529,8 @@ public class ArticleController extends BaseController implements Serializable {
 			detailImages = new ArrayList<>();
 			return;
 		}
-		List<String> images = new ArrayList<>();
-		detailText = extractImagesFromContent(article.getContent(), images);
-		detailImages = images;
-	}
-
-	private String extractImagesFromContent(String rawContent, List<String> outImages) {
-		Set<String> unique = new LinkedHashSet<>();
-		if (rawContent == null || rawContent.isEmpty()) return "";
-		Matcher matcher = IMG_TAG_PATTERN.matcher(rawContent);
-		StringBuffer result = new StringBuffer();
-		while (matcher.find()) {
-			String src = matcher.group(1) != null ? matcher.group(1) : matcher.group(2);
-			if (src != null && !src.isBlank()) unique.add(src.trim());
-			matcher.appendReplacement(result, "");
-		}
-		matcher.appendTail(result);
-		outImages.addAll(unique);
-		return result.toString().replaceAll("(?m)^[ \\t]*\\r?\\n", "").trim();
+		detailText = ArticleContentPresenter.withoutImages(article.getContent());
+		detailImages = ArticleContentPresenter.imageUrls(article.getContent());
 	}
 
 	private String composeContentWithImages(String plainContent, List<String> images) {
@@ -457,35 +554,38 @@ public class ArticleController extends BaseController implements Serializable {
 	public String statusLabel(String status) {
 		if (status == null) return "";
 		switch (status) {
-			case "DRAFT": return "Đang soạn";
-			case "PENDING": return "Chờ duyệt";
+			case "DRAFT": return UiMessageLocalizer.localize("Đang soạn");
+			case "PENDING": return UiMessageLocalizer.localize("Chờ duyệt");
 			case "APPROVED":
-			case "PUBLISHED": return "Đã xuất bản";
-			case "REJECTED": return "Bị từ chối";
+			case "PUBLISHED": return UiMessageLocalizer.localize("Đã xuất bản");
+			case "REJECTED": return UiMessageLocalizer.localize("Bị từ chối");
 			default: return status;
 		}
 	}
 
-	public String getArticleCover(Article article) {
-		if (article == null || article.getContent() == null) return null;
-		Matcher matcher = IMG_TAG_PATTERN.matcher(article.getContent());
-		if (matcher.find()) {
-			String src = matcher.group(1) != null ? matcher.group(1) : matcher.group(2);
-			return src == null || src.isBlank() ? null : src.trim();
+	public String eventStatusLabel(String status) {
+		if (status == null) return "";
+		switch (status) {
+			case "DRAFT": return UiMessageLocalizer.localize("Bản nháp");
+			case "PENDING": return UiMessageLocalizer.localize("Chờ duyệt");
+			case "APPROVED": return UiMessageLocalizer.localize("Đã duyệt");
+			case "REJECTED": return UiMessageLocalizer.localize("Bị từ chối");
+			case "PREPARING": return UiMessageLocalizer.localize("Đang chuẩn bị");
+			case "RUNNING": return UiMessageLocalizer.localize("Đang diễn ra");
+			case "COMPLETED": return UiMessageLocalizer.localize("Đã hoàn thành");
+			case "CANCELLED": return UiMessageLocalizer.localize("Đã hủy");
+			default: return UiMessageLocalizer.localize("Đang cập nhật");
 		}
-		return null;
+	}
+
+	public String getArticleCover(Article article) {
+		return article == null ? null
+				: ArticleContentPresenter.cover(article.getContent());
 	}
 
 	public String getArticleExcerpt(Article article) {
-		if (article == null) return "";
-		String text = article.getContent() == null ? "" : article.getContent();
-		text = text.replaceAll("(?is)<img[^>]*>", "")
-				.replaceAll("(?is)<[^>]+>", " ")
-				.replaceAll("&nbsp;", " ")
-				.replaceAll("\\s+", " ")
-				.trim();
-		return text.length() <= 150 ? text
-				: text.substring(0, 147).trim() + "...";
+		return article == null ? ""
+				: ArticleContentPresenter.excerpt(article.getContent());
 	}
 
 	public String getArticleDate(Article article) {
@@ -566,10 +666,52 @@ public class ArticleController extends BaseController implements Serializable {
 		return tourId == null ? null : tourService.findTour(tourId);
 	}
 
+	public List<Tour> getLinkedTours() {
+		List<Tour> linked = new ArrayList<>();
+		for (ArticleTour tag : tags) {
+			Tour tour = tourInfo(tag.getTourId());
+			if (tour != null) linked.add(tour);
+		}
+		for (Integer tourId : pendingTourIds) {
+			boolean alreadyLinked = linked.stream().anyMatch(
+					tour -> tourId.equals(tour.getTourId()));
+			if (!alreadyLinked) {
+				for (Tour tour : availableTours) {
+					if (tourId.equals(tour.getTourId())) {
+						linked.add(tour);
+						break;
+					}
+				}
+			}
+		}
+		return linked;
+	}
+
+	public List<EventArticleOption> getLinkedEvents() {
+		List<EventArticleOption> linked = new ArrayList<>();
+		for (ArticleEvent tag : eventTags) {
+			EventArticleOption option = findAvailableEvent(tag.getEventId());
+			if (option != null) linked.add(option);
+		}
+		for (Integer eventId : pendingEventIds) {
+			boolean alreadyLinked = linked.stream().anyMatch(
+					option -> eventId.equals(option.getEventId()));
+			EventArticleOption option = findAvailableEvent(eventId);
+			if (!alreadyLinked && option != null) linked.add(option);
+		}
+		return linked;
+	}
+
+	public List<EventArticleOption> getAvailableEvents() { return availableEvents; }
+	public Integer getSelectedEventId() { return selectedEventId; }
+	public void setSelectedEventId(Integer selectedEventId) {
+		this.selectedEventId = selectedEventId;
+	}
+
 	public String tourPrice(Integer tourId) {
 		Tour tour = tourInfo(tourId);
 		if (tour == null || tour.getBasePrice() == null) {
-			return "Liên hệ";
+			return UiMessageLocalizer.localize("Liên hệ");
 		}
 		return java.text.NumberFormat.getCurrencyInstance(
 				java.util.Locale.forLanguageTag("vi-VN"))
@@ -591,12 +733,18 @@ public class ArticleController extends BaseController implements Serializable {
 	}
 
 	public String commentUserName(ArticleComment comment) {
-		if (comment == null || comment.getUserId() == null) {
-			return "Hệ thống";
+		if (comment == null) {
+			return UiMessageLocalizer.localize("Khách ẩn danh");
+		}
+		if (comment.getUserId() == null) {
+			return comment.getParentId() == null
+					? UiMessageLocalizer.localize("Khách ẩn danh")
+					: UiMessageLocalizer.localize("Trả lời tự động");
 		}
 		UserAccount user = accountService.findUser(comment.getUserId());
 		return user == null || user.getFullName() == null
-				? "Người dùng #" + comment.getUserId()
+				? UiMessageLocalizer.localize("Người dùng") + " #"
+						+ comment.getUserId()
 				: user.getFullName();
 	}
 

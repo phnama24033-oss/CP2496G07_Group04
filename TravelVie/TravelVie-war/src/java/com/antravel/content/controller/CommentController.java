@@ -25,6 +25,7 @@ import com.antravel.content.service.CommentService;
 import com.antravel.entity.ArticleComment;
 import com.antravel.entity.Faq;
 import com.antravel.entity.UserAccount;
+import com.antravel.i18n.UiMessageLocalizer;
 import jakarta.annotation.PostConstruct;
 import jakarta.ejb.EJB;
 import jakarta.faces.view.ViewScoped;
@@ -136,18 +137,32 @@ public class CommentController extends BaseController
 	}
 
 	private void bulkModerate(String status) {
+		if (!IConstants.ROLE_ADMIN.equals(getCurrentRole())) {
+			addError("Chỉ quản trị viên được kiểm duyệt.");
+			return;
+		}
 		if (selectedCommentIds.isEmpty()) {
 			addError("Hãy chọn ít nhất một bình luận.");
 			return;
 		}
-		for (Integer id : new LinkedHashSet<>(selectedCommentIds)) {
-			ArticleComment comment = allComments.stream()
-					.filter(c -> id.equals(c.getCommentId()))
-					.findFirst().orElse(null);
-			if (comment != null) moderate(comment, status);
+		List<Integer> ids = new ArrayList<>();
+		for (Integer id : selectedCommentIds) {
+			boolean exists = allComments.stream()
+					.anyMatch(comment -> id.equals(comment.getCommentId()));
+			if (exists) {
+				ids.add(id);
+			}
 		}
-		clearSelectedComments();
-		load();
+		if (ids.isEmpty()) {
+			addError("Hãy chọn ít nhất một bình luận.");
+			return;
+		}
+		if (runAction(() -> ids.forEach(id -> commentService.moderate(
+				id, getCurrentUserId(), status)),
+				"Đã cập nhật trạng thái.")) {
+			clearSelectedComments();
+			load();
+		}
 	}
 
 	public long getVisibleCount() {
@@ -165,13 +180,34 @@ public class CommentController extends BaseController
 	}
 
 	public String commentUserName(ArticleComment comment) {
-		if (comment == null || comment.getUserId() == null) {
-			return "Hệ thống";
+		if (comment == null) {
+			return UiMessageLocalizer.localize("Khách ẩn danh");
 		}
+		if (comment.getUserId() == null) {
+			return comment.getParentId() == null
+					? UiMessageLocalizer.localize("Khách ẩn danh")
+					: UiMessageLocalizer.localize("Trả lời tự động");
+		}
+
 		UserAccount user = accountService.findUser(comment.getUserId());
 		return user == null || user.getFullName() == null
-				? "Người dùng #" + comment.getUserId()
+				? UiMessageLocalizer.localize("Người dùng") + " #"
+						+ comment.getUserId()
 				: user.getFullName();
+	}
+
+	public String statusLabel(String status) {
+		if (status == null) return "";
+		switch (status) {
+			case "VISIBLE":
+				return UiMessageLocalizer.localize("Đang hiện");
+			case "HIDDEN":
+				return UiMessageLocalizer.localize("Đang ẩn");
+			case "FLAGGED":
+				return UiMessageLocalizer.localize("Bị gắn cờ");
+			default:
+				return status;
+		}
 	}
 
 	public void deleteComment(ArticleComment comment) {

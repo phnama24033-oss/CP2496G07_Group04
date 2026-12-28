@@ -228,4 +228,8 @@ public interface EventService {
 	 * @return EventPlan tương ứng
 	 */
 	EventPlan findEvent(Integer eventId);
+
+	List<EventArticleOption> findEventsForArticle(Integer actorId);
+
+	EventArticleOption findEventForArticle(Integer eventId, Integer actorId);
 }

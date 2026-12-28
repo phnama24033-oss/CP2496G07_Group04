@@ -591,6 +591,43 @@ public class EventServiceImpl extends AbstractEventService
 		return requireEvent(eventId);
 	}
 
+	@Override
+	public List<EventArticleOption> findEventsForArticle(Integer actorId) {
+		requireArticleEditor(actorId);
+		List<Object[]> rows = em.createQuery(
+				"SELECT e.eventId, e.eventName, e.eventType, e.startAt, "
+				+ "e.status FROM EventPlan e "
+				+ "ORDER BY e.eventId DESC",
+				Object[].class).getResultList();
+		List<EventArticleOption> options =
+				new ArrayList<EventArticleOption>();
+		for (Object[] row : rows) {
+			options.add(new EventArticleOption((Integer) row[0],
+					(String) row[1], (String) row[2],
+					(LocalDateTime) row[3], (String) row[4]));
+		}
+		return options;
+	}
+
+	@Override
+	public EventArticleOption findEventForArticle(Integer eventId,
+			Integer actorId) {
+		requireArticleEditor(actorId);
+		EventPlan event = requireEvent(eventId);
+		return new EventArticleOption(event.getEventId(), event.getEventName(),
+				event.getEventType(), event.getStartAt(), event.getStatus());
+	}
+
+	private void requireArticleEditor(Integer actorId) {
+		UserAccount actor = actorId == null
+				? null : accountService.findUser(actorId);
+		check(actor != null
+				&& (IConstants.ROLE_ADMIN.equals(actor.getRoleName())
+						|| IConstants.ROLE_OPERATOR.equals(
+								actor.getRoleName())),
+				"Chỉ điều hành hoặc quản trị viên được gắn sự kiện vào bài viết.");
+	}
+
 
 	// Private methods -------------------------------------------
 

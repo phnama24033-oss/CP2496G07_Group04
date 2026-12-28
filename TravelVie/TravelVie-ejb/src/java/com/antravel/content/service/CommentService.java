@@ -14,6 +14,7 @@
 package com.antravel.content.service;
 
 import com.antravel.entity.ArticleComment;
+import com.antravel.entity.ArticleCommentImage;
 import jakarta.ejb.Local;
 import java.util.List;
 
@@ -31,14 +32,18 @@ public interface CommentService {
 	 * Gửi bình luận: lọc từ cấm, tự trả lời theo FAQ
 	 * @author Project Team
 	 * @param articleId Mã bài viết
-	 * @param userId Mã người dùng
+	 * @param userId Mã người dùng, null nếu khách chưa đăng nhập
 	 * @param parentId Bình luận cha
-	 * @param rating Điểm từ 1 đến 5
+	 * @param rating Điểm từ 1 đến 5; khách chưa đăng nhập không được chấm sao
 	 * @param content Nội dung
 	 * @return ArticleComment tương ứng
 	 */
 	ArticleComment addComment(Integer articleId, Integer userId,
 			Integer parentId, Integer rating, String content);
+
+	ArticleComment addComment(Integer articleId, Integer userId,
+			Integer parentId, Integer rating, String content,
+			List<String> imageNames);
 
 	/**
 	 * Bình luận của một bài
@@ -84,4 +89,12 @@ public interface CommentService {
 
 	/** [BỔ SUNG CỦA LOAN] Admin xóa bình luận. */
 	void deleteComment(Integer commentId, Integer adminId);
+
+	List<ArticleCommentImage> findPublicImages(Integer articleId);
+
+	List<ArticleCommentImage> findImagesForReview(Integer viewerId);
+
+	boolean canViewImage(String fileName, Integer viewerId);
+
+	void reviewImage(Integer imageId, Integer reviewerId, String visibility);
 }

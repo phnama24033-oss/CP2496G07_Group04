@@ -20,15 +20,20 @@ package com.antravel.content.service;
 import com.antravel.common.AbstractService;
 import com.antravel.entity.Article;
 import com.antravel.entity.ArticleComment;
+import com.antravel.entity.ArticleCommentImage;
 import com.antravel.entity.Faq;
 import com.antravel.entity.Notification;
 import com.antravel.entity.UserAccount;
 import com.antravel.common.IConstants;
 import com.antravel.account.service.AccountService;
+import com.antravel.content.util.CommentImageStorage;
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Cài đặt CommentService. Người phụ trách module content viết code trong file
@@ -38,6 +43,12 @@ import java.util.List;
 @Stateless
 public class CommentServiceImpl extends AbstractService
 		implements CommentService {
+
+	private static final int MAX_IMAGES_PER_COMMENT = 3;
+	private static final String STAFF_ONLY = "STAFF_ONLY";
+	private static final String PENDING_REVIEW = "PENDING_REVIEW";
+	private static final String APPROVED = "APPROVED";
+	private static final String REJECTED = "REJECTED";
 
 	@EJB
 	private FaqService faqService;
@@ -54,8 +65,38 @@ public class CommentServiceImpl extends AbstractService
 	@Override
 	public ArticleComment addComment(Integer articleId, Integer userId,
 			Integer parentId, Integer rating, String content) {
+		return addComment(articleId, userId, parentId, rating, content,
+				List.of());
+	}
+
+	@Override
+	public ArticleComment addComment(Integer articleId, Integer userId,
+			Integer parentId, Integer rating, String content,
+			List<String> imageNames) {
 		check(articleId != null, "Thiếu bài viết.");
-		check(userId != null, "Hãy đăng nhập để bình luận.");
+		List<String> safeImageNames = imageNames == null
+				? List.of() : new ArrayList<>(imageNames);
+		check(safeImageNames.size() <= MAX_IMAGES_PER_COMMENT,
+				"Mỗi bình luận được gửi tối đa 3 ảnh.");
+		check(parentId == null || safeImageNames.isEmpty(),
+				"Không thể đính kèm ảnh khi trả lời bình luận.");
+		Set<String> uniqueNames = new HashSet<>();
+		for (String fileName : safeImageNames) {
+			check(CommentImageStorage.isValidFileName(fileName)
+					&& CommentImageStorage.resolveExisting(fileName) != null,
+					"Ảnh đính kèm không hợp lệ hoặc không còn tồn tại.");
+			check(uniqueNames.add(fileName),
+					"Ảnh đính kèm bị trùng.");
+		}
+		if (userId == null) {
+			check(parentId == null && rating == null,
+					"Khách chưa đăng nhập chỉ có thể gửi bình luận, không thể trả lời hoặc chấm sao.");
+			Article article = require(Article.class, articleId,
+					"Không tìm thấy bài viết.");
+			check("APPROVED".equals(article.getStatus())
+					|| "PUBLISHED".equals(article.getStatus()),
+					"Bài viết chưa được xuất bản.");
+		}
 		check(content != null && content.trim().length() >= 3
 				&& content.trim().length() <= 1000,
 				"Nội dung bình luận phải từ 3 đến 1000 ký tự.");
@@ -86,15 +127,18 @@ public class CommentServiceImpl extends AbstractService
 		comment.setRating(rating == null ? null : rating.shortValue());
 		comment.setContent(content.trim());
 
+		if (newComment) em.persist(comment);
+		em.flush();
+		saveImages(comment, userId, safeImageNames);
+
 		if (filterService.containsBanned(content)) {
 			comment.setStatus("FLAGGED");
-			if (newComment) em.persist(comment);
 			em.flush();
+			notifyComment(articleId, userId, comment);
 			return comment;
 		}
 
 		comment.setStatus("VISIBLE");
-		if (newComment) em.persist(comment);
 		em.flush();
 
 		Faq faq = parentId == null ? faqService.matchQuestion(content) : null;
@@ -110,6 +154,19 @@ public class CommentServiceImpl extends AbstractService
 		}
 		notifyComment(articleId, userId, comment);
 		return comment;
+	}
+
+	private void saveImages(ArticleComment comment, Integer userId,
+			List<String> imageNames) {
+		for (String fileName : imageNames) {
+			ArticleCommentImage image = new ArticleCommentImage();
+			image.setComment(comment);
+			image.setFileName(fileName);
+			image.setVisibility(userId == null ? STAFF_ONLY : PENDING_REVIEW);
+			image.setCreatedAt(LocalDateTime.now());
+			em.persist(image);
+		}
+		em.flush();
 	}
 
 	private void notifyComment(Integer articleId, Integer senderId,
@@ -229,7 +286,8 @@ public class CommentServiceImpl extends AbstractService
 	public List<ArticleComment> findAllComments() {
 		// [BỔ SUNG CỦA LOAN] Trang quản trị cần cả bình luận visible/hidden/flagged.
 		return em.createQuery("SELECT c FROM ArticleComment c "
-				+ "ORDER BY c.createdAt DESC",
+				+ "ORDER BY c.articleId ASC, c.createdAt DESC, "
+				+ "c.commentId DESC",
 				ArticleComment.class).getResultList();
 	}
 
@@ -241,11 +299,108 @@ public class CommentServiceImpl extends AbstractService
 				"Chỉ quản trị viên được xóa bình luận.");
 		ArticleComment comment = require(ArticleComment.class, commentId,
 				"Không tìm thấy bình luận.");
+		List<ArticleCommentImage> images = em.createQuery(
+				"SELECT i FROM ArticleCommentImage i "
+				+ "WHERE i.comment.commentId = :comment "
+				+ "OR i.comment.parentId = :comment",
+				ArticleCommentImage.class)
+				.setParameter("comment", commentId)
+				.getResultList();
+		for (ArticleCommentImage image : images) {
+			CommentImageStorage.delete(image.getFileName());
+			em.remove(image);
+		}
 		em.createQuery("DELETE FROM ArticleComment r "
 				+ "WHERE r.parentId = :comment")
 				.setParameter("comment", commentId)
 				.executeUpdate();
 		em.remove(comment);
 		em.flush();
+	}
+
+	@Override
+	public List<ArticleCommentImage> findPublicImages(Integer articleId) {
+		if (articleId == null) {
+			return List.of();
+		}
+		return em.createQuery("SELECT i FROM ArticleCommentImage i "
+				+ "JOIN FETCH i.comment c "
+				+ "WHERE c.articleId = :articleId "
+				+ "AND i.visibility = :visibility "
+				+ "AND c.status = 'VISIBLE' "
+				+ "ORDER BY i.createdAt ASC",
+				ArticleCommentImage.class)
+				.setParameter("articleId", articleId)
+				.setParameter("visibility", APPROVED)
+				.getResultList();
+	}
+
+	@Override
+	public List<ArticleCommentImage> findImagesForReview(Integer viewerId) {
+		requireImageReviewer(viewerId);
+		return em.createQuery("SELECT i FROM ArticleCommentImage i "
+				+ "JOIN FETCH i.comment c "
+				+ "WHERE i.visibility IN :visibilities "
+				+ "ORDER BY i.createdAt DESC",
+				ArticleCommentImage.class)
+				.setParameter("visibilities", List.of(STAFF_ONLY, PENDING_REVIEW))
+				.getResultList();
+	}
+
+	@Override
+	public boolean canViewImage(String fileName, Integer viewerId) {
+		List<ArticleCommentImage> matches = em.createQuery(
+				"SELECT i FROM ArticleCommentImage i "
+				+ "JOIN FETCH i.comment c WHERE i.fileName = :fileName",
+				ArticleCommentImage.class)
+				.setParameter("fileName", fileName)
+				.setMaxResults(1)
+				.getResultList();
+		if (matches.isEmpty()) {
+			return false;
+		}
+		ArticleCommentImage image = matches.get(0);
+		if (isImageReviewer(viewerId)) {
+			return true;
+		}
+		if (!APPROVED.equals(image.getVisibility())
+				|| !"VISIBLE".equals(image.getComment().getStatus())) {
+			return false;
+		}
+		Article article = em.find(Article.class,
+				image.getComment().getArticleId());
+		return article != null
+				&& ("APPROVED".equals(article.getStatus())
+						|| "PUBLISHED".equals(article.getStatus()));
+	}
+
+	@Override
+	public void reviewImage(Integer imageId, Integer reviewerId,
+			String visibility) {
+		requireImageReviewer(reviewerId);
+		check(APPROVED.equals(visibility) || REJECTED.equals(visibility),
+				"Trạng thái kiểm duyệt ảnh không hợp lệ.");
+		ArticleCommentImage image = require(ArticleCommentImage.class,
+				imageId, "Không tìm thấy ảnh bình luận.");
+		check(PENDING_REVIEW.equals(image.getVisibility()),
+				"Chỉ ảnh thành viên đang chờ duyệt mới được duyệt hoặc từ chối.");
+		image.setVisibility(visibility);
+		image.setReviewedByUserId(reviewerId);
+		image.setReviewedAt(LocalDateTime.now());
+		em.flush();
+	}
+
+	private void requireImageReviewer(Integer userId) {
+		check(isImageReviewer(userId),
+				"Chỉ Admin hoặc nhân viên điều hành được xem ảnh bình luận.");
+	}
+
+	private boolean isImageReviewer(Integer userId) {
+		if (userId == null) {
+			return false;
+		}
+		UserAccount user = accountService.findUser(userId);
+		return user != null && (IConstants.ROLE_ADMIN.equals(user.getRoleName())
+				|| IConstants.ROLE_OPERATOR.equals(user.getRoleName()));
 	}
 }

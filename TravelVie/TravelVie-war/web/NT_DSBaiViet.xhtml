@@ -14,7 +14,7 @@
                 xmlns:f="jakarta.faces.core"
                 xmlns:ui="jakarta.faces.facelets"
                 xmlns:p="http://primefaces.org/ui">
-    <ui:define name="title">Bài viết cẩm nang</ui:define>
+    <ui:define name="title">#{msg['guide.title']}</ui:define>
     <ui:define name="head">
         <h:outputStylesheet name="css/article.css"/>
     </ui:define>
@@ -25,11 +25,11 @@
 
                 <header class="article-hero">
                     <div>
-                        <p class="article-eyebrow">CẨM NANG DU LỊCH</p>
-                        <h1>Bài viết cẩm nang</h1>
-                        <p>Soạn, duyệt và đọc các bài hướng dẫn du lịch.</p>
+                        <p class="article-eyebrow">#{msg['guide.eyebrow']}</p>
+                        <h1>#{msg['guide.title']}</h1>
+                        <p>#{msg['guide.subtitle']}</p>
                     </div>
-                    <p:commandButton value="Viết bài mới" icon="pi pi-plus"
+                    <p:commandButton value="#{msg['guide.create']}" icon="pi pi-plus"
                                      rendered="#{articleController.creator or articleController.admin}"
                                      action="#{articleController.preAdd}"
                                      process="@this" update="@form"/>
@@ -39,14 +39,14 @@
                               rendered="#{articleController.creator or articleController.admin}"
                               layout="block" styleClass="article-tabs">
                     <p:selectOneButton value="#{articleController.viewMode}">
-                        <f:selectItem itemLabel="Tất cả"
+                        <f:selectItem itemLabel="#{msg['common.all']}"
                                       itemValue="ALL"
                                       rendered="#{articleController.admin or articleController.operator}"/>
-                        <f:selectItem itemLabel="Bài của tôi"
+                        <f:selectItem itemLabel="#{msg['guide.tab.mine']}"
                                       itemValue="MY" rendered="#{articleController.creator}"/>
-                        <f:selectItem itemLabel="Chờ duyệt"
+                        <f:selectItem itemLabel="#{msg['guide.tab.pending']}"
                                       itemValue="PENDING" rendered="#{articleController.admin}"/>
-                        <f:selectItem itemLabel="Đã xuất bản" itemValue="PUBLIC"/>
+                        <f:selectItem itemLabel="#{msg['guide.tab.published']}" itemValue="PUBLIC"/>
                         <p:ajax listener="#{articleController.loadList}"
                                 update="articleTable articleFeedWrap articleDetailWrap approveGrowl"/>
                     </p:selectOneButton>
@@ -56,7 +56,7 @@
                 <h:panelGroup rendered="#{articleController.showEdit}" layout="block"
                               styleClass="article-editor">
                     <div class="article-editor-head">
-                        <h2>Soạn bài viết</h2>
+                        <h2>#{articleController.current.articleId == null ? msg['guide.editor.new'] : msg['guide.editor.edit']}</h2>
                         <span class="article-status #{articleController.current.status}">
                             #{articleController.statusLabel(articleController.current.status)}
                         </span>
@@ -65,32 +65,32 @@
                     <h:panelGroup layout="block" styleClass="article-reject-note"
                                   rendered="#{articleController.current.status eq 'REJECTED' and not empty articleController.current.reviewNote}">
                         <i class="pi pi-info-circle"/>
-                        <strong>Lý do từ chối (chỉ đọc):</strong> #{articleController.current.reviewNote}
+                        <strong>#{msg['guide.editor.rejectionReason']}</strong> #{articleController.current.reviewNote}
                     </h:panelGroup>
 
                     <div class="article-field">
-                        <p:outputLabel for="title" value="Tiêu đề"/>
+                        <p:outputLabel for="title" value="#{msg['guide.field.title']}"/>
                         <p:inputText id="title" value="#{articleController.current.title}"
-                                     maxlength="200" placeholder="Nhập tiêu đề bài viết..."/>
+                                     maxlength="200" placeholder="#{msg['guide.field.titlePlaceholder']}"/>
                     </div>
 
                     <h:panelGroup id="articleImageMessage" layout="block"
                                   styleClass="article-field">
                         <!-- [BỔ SUNG CỦA LOAN - BÀI VIẾT CẨM NANG]
                              Component luôn tồn tại để lần upload đầu tiên cũng được cập nhật. -->
-                        <p:outputLabel value="Ảnh đã chèn"
+                        <p:outputLabel value="#{msg['guide.images.inserted']}"
                                        rendered="#{not empty articleController.articleImages}"/>
                         <h:panelGroup layout="block"
                                       rendered="#{not empty articleController.articleImages}"
                                       styleClass="article-upload-note article-gallery-grid">
                             <ui:repeat value="#{articleController.articleImages}" var="imgUrl">
                                 <div class="article-thumb-card">
-                                    <h:graphicImage value="#{imgUrl}"
-                                                    alt="Ảnh bài viết cẩm nang"
-                                                    styleClass="article-thumb-img"/>
+                                    <img src="#{imgUrl}"
+                                         alt="#{msg['guide.images.alt']}"
+                                         class="article-thumb-img"/>
                                     <p:commandButton icon="pi pi-times"
                                                      styleClass="ui-button-danger ui-button-sm article-thumb-remove"
-                                                     title="Gỡ ảnh"
+                                                     title="#{msg['guide.images.remove']}"
                                                      action="#{articleController.removeArticleImage(imgUrl)}"
                                                      process="@this"
                                                      update=":articleForm:articleImageMessage :articleForm:approveGrowl"/>
@@ -99,23 +99,23 @@
                         </h:panelGroup>
                         <h:panelGroup rendered="#{empty articleController.articleImages}"
                                       styleClass="article-upload-empty">
-                            <span>Chưa có ảnh được chèn.</span>
+                            <span>#{msg['guide.images.empty']}</span>
                         </h:panelGroup>
                     </h:panelGroup>
 
                     <div class="article-field">
-                        <p:outputLabel for="content" value="Nội dung"/>
+                        <p:outputLabel for="content" value="#{msg['guide.field.content']}"/>
                         <p:inputTextarea id="content"
                                          value="#{articleController.current.content}" rows="16"
                                          autoResize="true"
-                                         placeholder="Viết nội dung bài viết cẩm nang tại đây..."/>
+                                         placeholder="#{msg['guide.field.contentPlaceholder']}"/>
                     </div>
 
                     <div class="article-field">
-                        <p:outputLabel value="Chèn hình ảnh"/>
+                        <p:outputLabel value="#{msg['guide.images.add']}"/>
                         <p:fileUpload mode="advanced" auto="true"
                                       multiple="false"
-                                      label="Chọn và chèn ảnh"
+                                      label="#{msg['guide.images.choose']}"
                                       accept="image/jpeg,image/png,image/gif,image/webp"
                                       listener="#{articleController.handleImageUpload}"
                                       process="@this"
@@ -123,35 +123,79 @@
                     </div>
 
                     <div class="article-editor-actions">
-                        <p:commandButton value="Lưu nháp" icon="pi pi-save"
+                        <p:commandButton value="#{articleController.current.articleId == null ? msg['guide.action.saveDraft'] : msg['guide.action.saveChanges']}" icon="pi pi-save"
                                          action="#{articleController.actionSave}"
                                          process="@form" update="@form"/>
-                        <p:commandButton value="Hủy" styleClass="ui-button-secondary"
+                        <p:commandButton value="#{msg['common.cancel']}" styleClass="ui-button-secondary"
                                          action="#{articleController.actionCancel}"
                                          process="@this" update="@form"/>
                     </div>
 
-                    <h:panelGroup rendered="#{articleController.selected != null}" layout="block"
+                    <h:panelGroup rendered="#{articleController.showEdit}" layout="block"
                                   styleClass="article-tag-box">
-                        <h3>Tour liên quan</h3>
+                        <h3>#{msg['guide.tours.title']}</h3>
+                        <p class="article-upload-note">
+                            #{msg['guide.tours.note']}
+                        </p>
                         <div class="article-tag-add">
                             <p:selectOneMenu id="selectedTour" value="#{articleController.selectedTourId}">
-                                <f:selectItem itemLabel="-- Chọn tour --" itemValue="#{null}"/>
+                                <f:selectItem itemLabel="#{msg['guide.tours.choose']}" itemValue="#{null}"/>
                                 <f:selectItems value="#{articleController.availableTours}"
                                                var="tour" itemLabel="#{tour.tourName}"
                                                itemValue="#{tour.tourId}"/>
                             </p:selectOneMenu>
-                            <p:commandButton value="Gắn tour" icon="pi pi-link"
+                            <p:commandButton value="#{msg['guide.tours.attach']}" icon="pi pi-link"
                                              action="#{articleController.actionTagTour}"
-                                             process="@this selectedTour" update="tagList approveGrowl"/>
+                                             process="@this selectedTour"
+                                             update="selectedTour tagList eventTagList approveGrowl"/>
                         </div>
+                        <h:panelGroup rendered="#{empty articleController.availableTours}"
+                                      layout="block" styleClass="article-upload-note">
+                            #{msg['guide.tours.empty']}
+                        </h:panelGroup>
                         <h:panelGroup id="tagList" layout="block">
-                            <ui:repeat value="#{articleController.tags}" var="tag">
+                            <ui:repeat value="#{articleController.linkedTours}" var="tour">
                                 <span class="article-tag">
-                                    #{articleController.tourInfo(tag.tourId).tourName}
+                                    #{tour.tourName}
                                     <p:commandLink value="×"
-                                                   action="#{articleController.actionUntagTour(tag.tourId)}"
-                                                   process="@this" update="tagList approveGrowl"/>
+                                                   action="#{articleController.actionUntagTour(tour.tourId)}"
+                                                   process="@this" update="tagList approveGrowl"
+                                                   title="#{msg['guide.tours.remove']}"/>
+                                </span>
+                            </ui:repeat>
+                        </h:panelGroup>
+                        <h3>#{msg['guide.events.title']}</h3>
+                        <div class="article-tag-add">
+                            <p:selectOneMenu id="selectedEvent"
+                                             value="#{articleController.selectedEventId}">
+                                <f:selectItem itemLabel="#{msg['guide.events.choose']}"
+                                              itemValue="#{null}"/>
+                                <f:selectItems value="#{articleController.availableEvents}"
+                                               var="event"
+                                               itemLabel="#{event.eventName} — #{event.eventType} — #{articleController.eventStatusLabel(event.status)}"
+                                               itemValue="#{event.eventId}"
+                                               itemDisabled="#{not event.linkable}"/>
+                            </p:selectOneMenu>
+                            <p:commandButton value="#{msg['guide.events.attach']}"
+                                             icon="pi pi-calendar-plus"
+                                             action="#{articleController.actionTagEvent}"
+                                             process="@this selectedEvent"
+                                             update="selectedEvent eventTagList approveGrowl"/>
+                        </div>
+                        <h:panelGroup rendered="#{empty articleController.availableEvents}"
+                                      layout="block" styleClass="article-upload-note">
+                            #{msg['guide.events.empty']}
+                        </h:panelGroup>
+                        <h:panelGroup id="eventTagList" layout="block">
+                            <ui:repeat value="#{articleController.linkedEvents}"
+                                       var="event">
+                                <span class="article-tag">
+                                    #{event.eventName} — #{articleController.eventStatusLabel(event.status)}
+                                    <p:commandLink value="×"
+                                                   action="#{articleController.actionUntagEvent(event.eventId)}"
+                                                   process="@this"
+                                                   update="eventTagList approveGrowl"
+                                                   title="#{msg['guide.events.remove']}"/>
                                 </span>
                             </ui:repeat>
                         </h:panelGroup>
@@ -164,11 +208,11 @@
                     <section class="article-magazine">
                         <div class="article-section-heading">
                             <div>
-                                <p class="article-section-kicker">KHÁM PHÁ &amp; CHIA SẺ</p>
-                                <h2>Tin tức du lịch mới nhất</h2>
+                                <p class="article-section-kicker">#{msg['guide.feed.kicker']}</p>
+                                <h2>#{msg['guide.feed.title']}</h2>
                             </div>
                             <span class="article-section-count">
-                                #{articleController.articleList.size()} bài viết
+                                #{articleController.articleList.size()} #{msg['guide.feed.count']}
                             </span>
                         </div>
 
@@ -176,24 +220,25 @@
                                       rendered="#{empty articleController.articleList}"
                                       styleClass="article-empty">
                             <i class="pi pi-compass"/>
-                            <h3>Chưa có bài viết được xuất bản</h3>
-                            <p>Hãy quay lại sau để khám phá thêm kinh nghiệm du lịch.</p>
+                            <h3>#{msg['guide.feed.emptyTitle']}</h3>
+                            <p>#{msg['guide.feed.emptyText']}</p>
                         </h:panelGroup>
 
                         <div class="article-feed-grid">
                         <ui:repeat value="#{articleController.articleList}" var="item" varStatus="loop">
                             <article class="article-card #{loop.index == 0 ? 'article-card-featured' : ''}">
                                 <p:commandButton icon="#{articleController.isFavorite(item) ? 'pi pi-heart-fill' : 'pi pi-heart'}"
-                                                 title="#{articleController.isFavorite(item) ? 'Bỏ yêu thích' : 'Yêu thích'}"
+                                                 title="#{articleController.isFavorite(item) ? msg['guide.favorite.remove'] : msg['guide.favorite.add']}"
                                                  styleClass="article-favorite-button #{articleController.isFavorite(item) ? 'is-favorite' : ''}"
                                                  action="#{articleController.toggleFavorite(item)}"
                                                  process="@this"
                                                  update="@this :articleForm:approveGrowl"/>
                                 <div class="article-card-media">
-                                    <h:graphicImage rendered="#{not empty articleController.getArticleCover(item)}"
-                                                    value="#{articleController.getArticleCover(item)}"
-                                                    alt=""
-                                                    styleClass="article-card-cover"/>
+                                                     <ui:fragment rendered="#{not empty articleController.getArticleCover(item)}">
+                                                         <img src="#{articleController.getArticleCover(item)}"
+                                                              alt=""
+                                                              class="article-card-cover"/>
+                                                     </ui:fragment>
                                     <h:panelGroup rendered="#{empty articleController.getArticleCover(item)}"
                                                   layout="block"
                                                   styleClass="article-card-cover article-card-placeholder">
@@ -202,9 +247,9 @@
                                 </div>
                                 <div class="article-card-body">
                                     <div class="article-card-meta">
-                                        <span class="article-category">Cẩm nang du lịch</span>
+                                        <span class="article-category">#{msg['guide.category']}</span>
                                         <span class="article-views">
-                                            <i class="pi pi-eye"/> #{item.viewCount} lượt xem
+                                            <i class="pi pi-eye"/> #{item.viewCount} #{msg['guide.views']}
                                         </span>
                                     </div>
                                     <h3 class="article-card-title">#{item.title}</h3>
@@ -213,7 +258,7 @@
                                     </p>
                                     <div class="article-card-actions">
                                         <span class="article-card-date">#{articleController.getArticleDate(item)}</span>
-                                        <p:commandButton value="Đọc tiếp" icon="pi pi-arrow-right"
+                                        <p:commandButton value="#{msg['guide.action.readMore']}" icon="pi pi-arrow-right"
                                                          action="#{articleController.openArticle(item)}"
                                                          process="@this"
                                                          update=":articleForm:articleDetailWrap :articleForm:approveGrowl"
@@ -230,59 +275,59 @@
                 <p:dataTable id="articleTable" var="item"
                              rendered="#{articleController.creator or articleController.admin}"
                              value="#{articleController.articleList}"
-                             emptyMessage="Chưa có bài viết nào."
+                             emptyMessage="#{msg['guide.table.empty']}"
                              styleClass="article-table">
-                    <p:column headerText="Tiêu đề">
+                    <p:column headerText="#{msg['guide.table.title']}">
                         <strong>#{item.title}</strong>
                         <h:panelGroup layout="block" styleClass="article-reject-note"
                                       rendered="#{item.status eq 'REJECTED' and not empty item.reviewNote}">
-                            <i class="pi pi-info-circle"/> Lý do từ chối: #{item.reviewNote}
+                            <i class="pi pi-info-circle"/> #{msg['guide.editor.rejectionReason']}: #{item.reviewNote}
                         </h:panelGroup>
                     </p:column>
-                    <p:column headerText="Trạng thái" style="width:140px">
+                    <p:column headerText="#{msg['common.status']}" style="width:140px">
                         <span class="article-status #{item.status}">
                             #{articleController.statusLabel(item.status)}
                         </span>
                     </p:column>
-                    <p:column headerText="Lượt xem" style="width:110px">
+                    <p:column headerText="#{msg['guide.views']}" style="width:110px">
                         #{item.viewCount}
                     </p:column>
-                    <p:column headerText="Thao tác" style="width:460px">
-                        <p:commandButton value="Xem" icon="pi pi-eye"
+                    <p:column headerText="#{msg['common.actions']}" style="width:460px">
+                        <p:commandButton value="#{msg['guide.action.view']}" icon="pi pi-eye"
                                          rendered="#{articleController.isPublished(item)}"
                                          action="#{articleController.openArticle(item)}"
                                          process="@this"
                                          update=":articleForm:articleDetailWrap :articleForm:approveGrowl"
                                          oncomplete="document.getElementById('articleDetailWrap')?.scrollIntoView({behavior:'smooth', block:'start'});"/>
-                        <p:commandButton value="Sửa" icon="pi pi-pencil"
+                        <p:commandButton value="#{msg['common.edit']}" icon="pi pi-pencil"
                                          rendered="#{articleController.canEditArticle(item)}"
                                          action="#{articleController.preEdit(item)}"
                                          process="@this" update="@form"/>
-                        <p:commandButton value="Xem để duyệt" icon="pi pi-search"
+                        <p:commandButton value="#{msg['guide.action.review']}" icon="pi pi-search"
                                          rendered="#{articleController.admin and item.status eq 'PENDING'}"
                                          action="#{articleController.openForReview(item)}"
                                          process="@this"
                                          update=":articleForm:articleDetailWrap :articleForm:approveGrowl"
                                          oncomplete="document.getElementById('articleDetailWrap')?.scrollIntoView({behavior:'smooth', block:'start'});"/>
-                        <p:commandButton value="Gửi duyệt" icon="pi pi-send"
+                        <p:commandButton value="#{msg['guide.action.submit']}" icon="pi pi-send"
                                          rendered="#{articleController.creator and (item.status eq 'DRAFT' or item.status eq 'REJECTED')}"
                                          action="#{articleController.actionSubmit(item)}"
                                          process="@this" update="@form"/>
-                        <p:commandButton value="Duyệt" icon="pi pi-check"
+                        <p:commandButton value="#{msg['guide.action.approve']}" icon="pi pi-check"
                                          styleClass="ui-button-success"
                                          rendered="#{articleController.admin and item.status eq 'PENDING'}"
                                          action="#{articleController.selectArticle(item)}"
                                          process="@this"
                                          update=":articleForm:approveDialog"
                                          oncomplete="PF('approveArticleDialog').show();"/>
-                        <p:commandButton value="Từ chối" icon="pi pi-times"
+                        <p:commandButton value="#{msg['common.reject']}" icon="pi pi-times"
                                          styleClass="ui-button-danger"
                                          rendered="#{articleController.admin and item.status eq 'PENDING'}"
                                          action="#{articleController.selectArticle(item)}"
                                          process="@this"
                                          update=":articleForm:rejectDialog"
                                          oncomplete="PF('rejectArticleDialog').show();"/>
-                        <p:commandButton value="Xóa" icon="pi pi-trash"
+                        <p:commandButton value="#{msg['common.delete']}" icon="pi pi-trash"
                                          styleClass="ui-button-danger"
                                          rendered="#{articleController.canDeleteArticle(item)}"
                                          action="#{articleController.selectArticle(item)}"
@@ -297,7 +342,7 @@
                     <h:panelGroup rendered="#{articleController.selected != null and not articleController.showEdit}"
                                   layout="block" styleClass="article-detail">
                         <div class="article-detail-toolbar">
-                            <p:commandButton value="Quay lại danh sách" icon="pi pi-arrow-left"
+                            <p:commandButton value="#{msg['guide.action.back']}" icon="pi pi-arrow-left"
                                              rendered="#{not articleController.admin}"
                                              styleClass="ui-button-secondary"
                                              action="#{articleController.closeArticle}"
@@ -305,7 +350,7 @@
                                              update=":articleForm:articleFeedWrap :articleForm:articleDetailWrap"
                                              oncomplete="document.querySelector('.article-magazine')?.scrollIntoView({behavior:'smooth'});"/>
                             <p:commandButton icon="#{articleController.isFavorite(articleController.selected) ? 'pi pi-heart-fill' : 'pi pi-heart'}"
-                                             title="Yêu thích"
+                                             title="#{articleController.isFavorite(articleController.selected) ? msg['guide.favorite.remove'] : msg['guide.favorite.add']}"
                                              rendered="#{not articleController.creator and not articleController.admin}"
                                              styleClass="article-detail-heart #{articleController.isFavorite(articleController.selected) ? 'is-favorite' : ''}"
                                              action="#{articleController.toggleFavorite(articleController.selected)}"
@@ -315,15 +360,15 @@
                         <h:panelGroup layout="block" styleClass="article-review-bar"
                                       rendered="#{articleController.admin and articleController.selected.status eq 'PENDING'}">
                             <span>
-                                <strong>Bài đang chờ duyệt</strong> - chưa hiển thị với khách hàng.
+                                <strong>#{msg['guide.review.pendingTitle']}</strong> - #{msg['guide.review.pendingText']}
                             </span>
-                            <p:commandButton value="Duyệt bài" icon="pi pi-check"
+                            <p:commandButton value="#{msg['guide.action.approve']}" icon="pi pi-check"
                                              styleClass="ui-button-success"
                                              action="#{articleController.selectArticle(articleController.selected)}"
                                              process="@this"
                                              update=":articleForm:approveDialog"
                                              oncomplete="PF('approveArticleDialog').show();"/>
-                            <p:commandButton value="Từ chối" icon="pi pi-times"
+                            <p:commandButton value="#{msg['common.reject']}" icon="pi pi-times"
                                              styleClass="ui-button-danger"
                                              action="#{articleController.selectArticle(articleController.selected)}"
                                              process="@this"
@@ -332,9 +377,9 @@
                         </h:panelGroup>
 
                         <nav class="article-breadcrumb">
-                            <h:link outcome="HM_Customer" value="Trang chủ"/>
+                            <h:link outcome="HM_Customer" value="#{msg['nav.home']}"/>
                             <i class="pi pi-angle-right"/>
-                            <p:commandLink value="Cẩm nang du lịch"
+                            <p:commandLink value="#{msg['guide.category']}"
                                             action="#{articleController.closeArticle}"
                                             process="@this"
                                             update=":articleForm:articleDetailWrap :articleForm:articleFeedWrap"/>
@@ -345,18 +390,19 @@
                         <div class="article-detail-layout">
                             <main class="article-detail-main">
                                 <header class="article-detail-header">
-                                    <p class="article-detail-category">CẨM NANG DU LỊCH</p>
+                                    <p class="article-detail-category">#{msg['guide.eyebrow']}</p>
                                     <h1>#{articleController.selected.title}</h1>
                                     <div class="article-detail-meta">
                                         <span><i class="pi pi-calendar"/> #{articleController.getArticleDate(articleController.selected)}</span>
-                                        <span><i class="pi pi-eye"/> #{articleController.selected.viewCount} lượt xem</span>
+                                        <span><i class="pi pi-eye"/> #{articleController.selected.viewCount} #{msg['guide.views']}</span>
                                     </div>
                                 </header>
 
-                                <h:graphicImage rendered="#{not empty articleController.detailImages}"
-                                                value="#{articleController.detailImages[0]}"
-                                                alt="#{articleController.selected.title}"
-                                                styleClass="article-detail-cover"/>
+                                <ui:fragment rendered="#{not empty articleController.detailImages}">
+                                    <img src="#{articleController.detailImages[0]}"
+                                         alt="#{articleController.selected.title}"
+                                         class="article-detail-cover"/>
+                                </ui:fragment>
 
                                 <h:panelGroup layout="block" styleClass="article-detail-content">
                                     <ui:repeat value="#{articleController.detailSections}" var="section">
@@ -367,24 +413,24 @@
                                 <h:panelGroup rendered="#{empty articleController.tags}" layout="block"
                                               styleClass="article-tour-empty">
                                     <i class="pi pi-info-circle"/>
-                                    Bài viết hiện chưa có tour đang mở bán phù hợp.
+                                    #{msg['guide.tours.noneBookable']}
                                 </h:panelGroup>
 
                                 <h:panelGroup rendered="#{not empty articleController.tags}" layout="block"
                                               styleClass="article-booking-cta">
                                     <div>
-                                        <span>CẦN Ý TƯỞNG CHO CHUYẾN ĐI?</span>
-                                        <h2>Đặt tour và bắt đầu hành trình ngay hôm nay</h2>
+                                        <span>#{msg['guide.booking.kicker']}</span>
+                                        <h2>#{msg['guide.booking.title']}</h2>
                                     </div>
                                     <div class="article-tour-card-grid">
                                         <ui:repeat value="#{articleController.tags}" var="tag">
                                             <article class="article-tour-card">
                                                 <div>
-                                                    <span class="article-tour-status">Đang mở bán</span>
+                                                    <span class="article-tour-status">#{msg['guide.tours.open']}</span>
                                                     <h3>#{articleController.tourInfo(tag.tourId).tourName}</h3>
                                                     <strong>#{articleController.tourPrice(tag.tourId)}</strong>
                                                 </div>
-                                                <p:commandButton value="Đặt ngay"
+                                                <p:commandButton value="#{msg['guide.booking.bookNow']}"
                                                                  icon="pi pi-calendar-plus"
                                                                  action="#{articleController.actionCountClick(tag.tourId)}"
                                                                  ajax="false"
@@ -395,7 +441,7 @@
                                 </h:panelGroup>
 
                                 <section class="article-faq-section">
-                                    <h2>Câu hỏi thường gặp</h2>
+                                    <h2>#{msg['guide.faq.title']}</h2>
                                     <ui:repeat value="#{articleController.faqs}" var="faq">
                                         <details>
                                             <summary>#{faq.question}</summary>
@@ -403,15 +449,15 @@
                                         </details>
                                     </ui:repeat>
                                     <h:panelGroup rendered="#{empty articleController.faqs}">
-                                        <p>Chưa có câu hỏi thường gặp.</p>
+                                        <p>#{msg['guide.faq.empty']}</p>
                                     </h:panelGroup>
                                 </section>
 
                                 <section class="article-review-section">
                                     <div class="article-review-heading">
                                         <div>
-                                            <p class="article-detail-category">ĐÁNH GIÁ BÀI VIẾT</p>
-                                            <h2>Chia sẻ trải nghiệm của bạn</h2>
+                                            <p class="article-detail-category">#{msg['guide.review.category']}</p>
+                                            <h2>#{msg['guide.review.share']}</h2>
                                         </div>
                                         <strong class="article-average-rating">
                                             #{articleController.averageRating}<i class="pi pi-star-fill"/>
@@ -420,16 +466,16 @@
 
                                     <h:panelGroup rendered="#{roleBean.loggedIn}" layout="block"
                                                   styleClass="article-rating-form">
-                                        <p:outputLabel for="articleRating" value="Chấm điểm"/>
+                                        <p:outputLabel for="articleRating" value="#{msg['guide.review.rate']}"/>
                                         <p:rating id="articleRating"
                                                   value="#{articleController.selectedRating}"
                                                   stars="5" cancel="false"/>
-                                        <p:outputLabel for="articleComment" value="Nhận xét"/>
+                                        <p:outputLabel for="articleComment" value="#{msg['guide.review.comment']}"/>
                                         <p:inputTextarea id="articleComment"
                                                          value="#{articleController.commentContent}"
                                                          rows="4" maxlength="1000"
-                                                         placeholder="Bạn thấy bài viết này hữu ích như thế nào?"/>
-                                        <p:commandButton value="#{articleController.hasMyReview ? 'Cập nhật đánh giá' : 'Gửi đánh giá'}"
+                                                         placeholder="#{msg['guide.review.commentPlaceholder']}"/>
+                                        <p:commandButton value="#{articleController.hasMyReview ? msg['guide.review.update'] : msg['guide.review.submit']}"
                                                          icon="pi pi-send"
                                                          action="#{articleController.actionAddComment}"
                                                          process="@form"
@@ -438,12 +484,12 @@
 
                                     <h:panelGroup rendered="#{not roleBean.loggedIn}" layout="block"
                                                   styleClass="article-rating-login">
-                                        <i class="pi pi-lock"/> Hãy đăng nhập để chấm điểm và viết nhận xét.
+                                        <i class="pi pi-lock"/> #{msg['guide.review.login']}
                                     </h:panelGroup>
 
                                     <h:panelGroup rendered="#{empty articleController.articleComments}"
                                                   layout="block" styleClass="article-no-review">
-                                        Chưa có đánh giá nào cho bài viết.
+                                        #{msg['guide.review.empty']}
                                     </h:panelGroup>
 
                                     <div class="article-review-list">
@@ -468,7 +514,7 @@
 
                             <aside class="article-detail-sidebar">
                                 <h:panelGroup layout="block" styleClass="article-toc">
-                                    <h3>Nội dung bài viết</h3>
+                                    <h3>#{msg['guide.sidebar.contents']}</h3>
                                     <ui:repeat value="#{articleController.detailSections}" var="section" varStatus="sectionLoop">
                                         <h:panelGroup rendered="#{sectionLoop.index lt 6}">
                                             <a href="#article-section-#{sectionLoop.index}">
@@ -480,17 +526,18 @@
 
                                 <h:panelGroup rendered="#{not empty articleController.relatedArticles}"
                                               layout="block" styleClass="article-related">
-                                    <h3>Bài viết liên quan</h3>
+                                    <h3>#{msg['guide.related.title']}</h3>
                                     <ui:repeat value="#{articleController.relatedArticles}" var="related">
                                         <p:commandLink styleClass="article-related-item"
                                                        action="#{articleController.openArticle(related)}"
                                                        process="@this"
                                                        update=":articleForm:articleDetailWrap :articleForm:approveGrowl"
                                                        oncomplete="document.getElementById('articleDetailWrap')?.scrollIntoView({behavior:'smooth', block:'start'});">
-                                            <h:graphicImage rendered="#{not empty articleController.getArticleCover(related)}"
-                                                            value="#{articleController.getArticleCover(related)}"
-                                                            alt="#{related.title}"
-                                                            styleClass="article-related-thumb"/>
+                                            <ui:fragment rendered="#{not empty articleController.getArticleCover(related)}">
+                                                <img src="#{articleController.getArticleCover(related)}"
+                                                     alt="#{related.title}"
+                                                     class="article-related-thumb"/>
+                                            </ui:fragment>
                                             <span>#{related.title}</span>
                                         </p:commandLink>
                                     </ui:repeat>
@@ -502,18 +549,18 @@
 
                 <p:dialog id="deleteDialog" widgetVar="deleteArticleDialog"
                           rendered="#{articleController.admin or articleController.operator}"
-                          header="Xóa bài viết" modal="true" width="420"
+                          header="#{msg['guide.delete.title']}" modal="true" width="420"
                           resizable="false" dynamic="true" appendTo="@(body)">
-                    <p>Bạn có chắc muốn xóa bài viết <strong>#{articleController.selected.title}</strong> không?</p>
-                    <p class="article-delete-warning">Hành động này không thể hoàn tác.</p>
+                    <p>#{msg['guide.delete.confirm']} <strong>#{articleController.selected.title}</strong>?</p>
+                    <p class="article-delete-warning">#{msg['guide.delete.warning']}</p>
                     <div class="article-editor-actions">
-                        <p:commandButton value="Xóa bài viết" icon="pi pi-trash"
+                        <p:commandButton value="#{msg['guide.delete.action']}" icon="pi pi-trash"
                                          styleClass="ui-button-danger"
                                          action="#{articleController.actionDelete(articleController.selected)}"
                                          process="@this"
                                          update=":articleForm:articleTabs :articleForm:articleTable :articleForm:articleDetailWrap :articleForm:approveGrowl"
                                          oncomplete="PF('deleteArticleDialog').hide();"/>
-                        <p:commandButton value="Hủy" type="button"
+                        <p:commandButton value="#{msg['common.cancel']}" type="button"
                                          styleClass="ui-button-secondary"
                                          onclick="PF('deleteArticleDialog').hide();"/>
                     </div>
@@ -522,17 +569,17 @@
                 <!-- Dialog Duyệt -->
                 <p:dialog id="approveDialog" widgetVar="approveArticleDialog"
                           rendered="#{articleController.admin}"
-                          header="Xác nhận duyệt bài" modal="true" width="400"
+                          header="#{msg['guide.approve.title']}" modal="true" width="400"
                           resizable="false" dynamic="true" appendTo="@(body)">
-                    <p>Duyệt và xuất bản bài <strong>#{articleController.selected.title}</strong> cho khách hàng đọc?</p>
+                    <p>#{msg['guide.approve.confirm']} <strong>#{articleController.selected.title}</strong>?</p>
                     <div class="article-editor-actions">
-                        <p:commandButton value="Duyệt" icon="pi pi-check"
+                        <p:commandButton value="#{msg['guide.action.approve']}" icon="pi pi-check"
                                          styleClass="ui-button-success"
                                          action="#{articleController.actionApprove(articleController.selected)}"
                                          process="@this"
                                          update=":articleForm:articleTabs :articleForm:articleTable :articleForm:articleDetailWrap :articleForm:approveGrowl"
                                          oncomplete="PF('approveArticleDialog').hide();"/>
-                        <p:commandButton value="Hủy" type="button"
+                        <p:commandButton value="#{msg['common.cancel']}" type="button"
                                          styleClass="ui-button-secondary"
                                          onclick="PF('approveArticleDialog').hide();"/>
                     </div>
@@ -541,26 +588,26 @@
                 <!-- Dialog Từ chối -->
                 <p:dialog id="rejectDialog" widgetVar="rejectArticleDialog"
                           rendered="#{articleController.admin}"
-                          header="Từ chối bài viết" modal="true" width="440"
+                          header="#{msg['guide.reject.title']}" modal="true" width="440"
                           resizable="false" dynamic="true" appendTo="@(body)">
                     <p:messages id="rejectMessages" closable="true"/>
-                    <p>Bài viết: <strong>#{articleController.selected.title}</strong></p>
+                    <p>#{msg['guide.reject.item']} <strong>#{articleController.selected.title}</strong></p>
                     <div class="article-field">
-                        <p:outputLabel for="rejectReason" value="Lý do từ chối"/>
+                        <p:outputLabel for="rejectReason" value="#{msg['guide.reject.reason']}"/>
                         <p:inputTextarea id="rejectReason"
                                          value="#{articleController.reviewReason}" rows="4"
                                          maxlength="500" counter="rejectCount"
-                                         counterTemplate="Còn {0} ký tự"/>
+                                         counterTemplate="#{msg['guide.reject.counter']}"/>
                         <h:outputText id="rejectCount" styleClass="article-upload-note"/>
                     </div>
                     <div class="article-editor-actions">
-                        <p:commandButton value="Xác nhận từ chối" icon="pi pi-times"
+                        <p:commandButton value="#{msg['guide.reject.confirm']}" icon="pi pi-times"
                                          styleClass="ui-button-danger"
                                          action="#{articleController.actionReject(articleController.selected)}"
                                          process="@form"
                                          update=":articleForm:rejectMessages :articleForm:articleTabs :articleForm:articleTable :articleForm:articleDetailWrap :articleForm:approveGrowl"
                                          oncomplete="if (args &amp;&amp; args.rejected) { PF('rejectArticleDialog').hide(); }"/>
-                        <p:commandButton value="Hủy" type="button"
+                        <p:commandButton value="#{msg['common.cancel']}" type="button"
                                          styleClass="ui-button-secondary"
                                          onclick="PF('rejectArticleDialog').hide();"/>
                     </div>

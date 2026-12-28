@@ -166,6 +166,7 @@ public final class RoleAccess {
 		// Bài viết cẩm nang, FAQ, báo cáo nội dung và khách sạn ----
 		rule("/NT_DSBaiViet", ADMIN, OPERATOR, CUSTOMER);
 		rule("/NT_QlyFAQ", ADMIN);
+		rule("/NT_AnhBinhLuan", ADMIN, OPERATOR);
 		rule("/NT_BaoCao", ADMIN);
 		rule("/DM_DSKhachSan", ADMIN);
 

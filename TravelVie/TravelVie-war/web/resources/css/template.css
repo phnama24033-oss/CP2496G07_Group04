@@ -143,6 +143,31 @@
     color: #065f67;
 }
 
+.tpl-editor-header h2 {
+    margin: 4px 0 0;
+    color: #0d3640;
+    font-size: 1.25rem;
+}
+
+.tpl-editor-header > div > span {
+    color: #648087;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.tpl-editor-header > i {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border-radius: 12px;
+    background: #e6f4f5;
+    color: #087c86;
+    font-size: 20px;
+}
+
 .tpl-stepper {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -284,6 +309,22 @@
     border-top: 1px solid #e6eff0;
 }
 
+.tpl-editor-actions .ui-button {
+    min-height: 40px;
+    border-radius: 9px;
+    font-weight: 700;
+}
+
+.tpl-page .tpl-save-button.ui-button {
+    border-color: #087c86;
+    background: #087c86;
+}
+
+.tpl-page .tpl-save-button.ui-button:hover {
+    border-color: #06636b;
+    background: #06636b;
+}
+
 /* ===== 5. KHỐI XEM TRƯỚC ===== */
 .tpl-preview-card {
     margin-bottom: 18px;
@@ -403,6 +444,17 @@
 
 .tpl-actions .tpl-btn-edit.ui-button:hover {
     background: #e6f4f5 !important;
+}
+
+.tpl-actions .tpl-btn-preview.ui-button {
+    border: 1px solid #087c86 !important;
+    background: #087c86 !important;
+    color: #fff !important;
+}
+
+.tpl-actions .tpl-btn-preview.ui-button:hover {
+    border-color: #06636b !important;
+    background: #06636b !important;
 }
 
 .tpl-table-card .ui-paginator {

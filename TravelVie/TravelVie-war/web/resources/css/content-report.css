@@ -6,6 +6,12 @@
     padding: 0 24px 48px;
     box-sizing: border-box;
     color: #17333a;
+    --tour-ink: #17333a;
+    --tour-muted: #64748b;
+    --tour-primary: #087c86;
+    --tour-primary-dark: #06323d;
+    --tour-primary-soft: #e3f3f4;
+    --tour-border: #dfeaec;
 }
 
 .content-report-hero {
@@ -96,77 +102,9 @@
     background: #fef2f2;
 }
 
-.content-report-kpis {
+.content-report-charts {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 12px;
-    margin-bottom: 18px;
-}
-
-.content-report-kpis article {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 86px;
-    padding: 15px;
-    overflow: hidden;
-    border: 1px solid #e1eaec;
-    border-radius: 14px;
-    background: #fff;
-    box-shadow: 0 5px 18px rgba(15,46,53,.055);
-}
-
-.content-report-kpis article::after {
-    content: "";
-    position: absolute;
-    right: -18px;
-    bottom: -28px;
-    width: 70px;
-    height: 70px;
-    border-radius: 50%;
-    background: currentColor;
-    opacity: .055;
-}
-
-.content-report-kpis i {
-    display: grid;
-    place-items: center;
-    width: 43px;
-    height: 43px;
-    flex: 0 0 43px;
-    border-radius: 12px;
-    color: #087c86;
-    background: #e3f3f4;
-    font-size: 21px;
-}
-
-.content-report-kpis article div {
-    display: grid;
-    min-width: 0;
-}
-
-.content-report-kpis strong {
-    color: #17333a;
-    font-size: 22px;
-    line-height: 1.05;
-}
-
-.content-report-kpis span {
-    margin-top: 5px;
-    color: #64748b;
-    font-size: 12px;
-    line-height: 1.2;
-}
-
-.content-report-kpis .kpi-clicks i { color: #7c3aed; background: #ede9fe; }
-.content-report-kpis .kpi-rate i { color: #d97706; background: #ffedd5; }
-.content-report-kpis .kpi-comments i { color: #2563eb; background: #dbeafe; }
-.content-report-kpis .kpi-flags i { color: #dc2626; background: #fee2e2; }
-
-.content-report-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
     margin-bottom: 18px;
 }
@@ -201,30 +139,112 @@
     font-size: 12px;
 }
 
-.content-status-list {
-    padding: 7px 18px 12px;
+.content-report-quick-links {
+    margin: 20px 0;
 }
 
-.content-status-list div {
+.content-report-section-heading {
     display: flex;
+    align-items: end;
     justify-content: space-between;
     gap: 12px;
-    padding: 9px 0;
-    border-bottom: 1px dashed #e7edef;
+    margin: 0 0 12px;
 }
 
-.content-status-list div:last-child {
-    border-bottom: 0;
-}
-
-.content-status-list span {
-    color: #64748b;
-}
-
-.content-status-list strong {
-    min-width: 28px;
-    text-align: right;
+.content-report-section-heading p {
+    margin: 0 0 4px;
     color: #087c86;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .14em;
+}
+
+.content-report-section-heading h2 {
+    margin: 0;
+    color: #17333a;
+    font-size: 20px;
+}
+
+.content-report-section-heading > span {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.content-report-link-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.content-report-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid #dfeaec;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 5px 18px rgba(15,46,53,.05);
+    color: inherit;
+    text-decoration: none;
+    transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+}
+
+.content-report-link:hover {
+    transform: translateY(-2px);
+    border-color: #9dcbd0;
+    box-shadow: 0 10px 24px rgba(15,46,53,.09);
+    color: #075e67;
+}
+
+.content-report-link-icon {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    border-radius: 12px;
+    background: #e3f3f4;
+    color: #087c86;
+    font-size: 19px;
+}
+
+.content-report-link-icon.is-blue {
+    color: #2563eb;
+    background: #dbeafe;
+}
+
+.content-report-link-icon.is-orange {
+    color: #b45309;
+    background: #ffedd5;
+}
+
+.content-report-link-icon.is-violet {
+    color: #7c3aed;
+    background: #ede9fe;
+}
+
+.content-report-link-copy {
+    display: grid;
+    min-width: 0;
+    gap: 4px;
+}
+
+.content-report-link-copy strong {
+    color: #17333a;
+    font-size: 14px;
+}
+
+.content-report-link-copy small {
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+.content-report-link-arrow {
+    margin-left: auto;
+    color: #8aa0a5;
 }
 
 .content-report-table-card {
@@ -245,7 +265,7 @@
 }
 
 .content-report-table table {
-    min-width: 760px;
+    min-width: 620px;
 }
 
 .content-report-table .ui-datatable-thead th {
@@ -259,14 +279,41 @@
     border-bottom: 1px solid #edf2f3 !important;
 }
 
+.content-report-status {
+    display: inline-flex;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: #eef2f4;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.content-report-status.PENDING {
+    background: #fff7ed;
+    color: #c2410c;
+}
+
+.content-report-status.APPROVED,
+.content-report-status.PUBLISHED {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.content-report-status.REJECTED {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
 @media (max-width: 1200px) {
-    .content-report-kpis {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+    .content-report-link-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
-@media (max-width: 950px) {
-    .content-report-grid {
+@media (max-width: 760px) {
+    .content-report-charts {
         grid-template-columns: 1fr;
     }
 }
@@ -291,17 +338,13 @@
         flex: 1;
     }
 
-    .content-report-kpis {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+    .content-report-section-heading {
+        align-items: flex-start;
+        flex-direction: column;
     }
 
-    .content-report-kpis article {
-        min-height: 78px;
-    }
-}
-
-@media (max-width: 420px) {
-    .content-report-kpis {
+    .content-report-link-grid {
         grid-template-columns: 1fr;
     }
+
 }

@@ -294,15 +294,17 @@
     white-space: nowrap;
 }
 
-.place-map-link {
+.place-page .place-map-link.ui-button {
+    padding: 5px 8px;
+    border: 0;
+    background: transparent;
     color: var(--catalog-primary-dark);
     font-weight: 700;
-    text-decoration: none;
 }
 
-.place-map-link:hover {
+.place-page .place-map-link.ui-button:hover {
+    background: var(--catalog-primary-soft);
     color: var(--catalog-primary);
-    text-decoration: underline;
 }
 
 .place-capacity,
@@ -378,6 +380,67 @@
     overflow: hidden;
 }
 
+.place-location-dialog.ui-dialog {
+    width: min(760px, calc(100vw - 32px)) !important;
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+.place-location-dialog .ui-dialog-titlebar {
+    border: 0;
+    background: linear-gradient(120deg, #07323b, #0d6874);
+    color: #fff;
+}
+
+.place-location-dialog .ui-dialog-titlebar .ui-dialog-titlebar-icon {
+    color: #fff;
+}
+
+.place-location-dialog .ui-dialog-content {
+    padding: 0 !important;
+}
+
+.place-location-map {
+    width: 100%;
+    height: min(48vh, 380px);
+    min-height: 300px;
+    background: #e8eff0;
+}
+
+.place-location-actions {
+    display: grid;
+    justify-items: start;
+    gap: 10px;
+    padding: 16px 18px 12px;
+}
+
+.place-page .place-directions-button.ui-button {
+    min-height: 38px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--catalog-primary);
+}
+
+.place-page .place-directions-button.ui-button:hover {
+    background: var(--catalog-primary-dark);
+}
+
+.place-location-note,
+.place-location-credit,
+.place-location-status {
+    margin: 0;
+    color: var(--catalog-muted);
+    font-size: .88rem;
+}
+
+.place-location-credit a {
+    color: var(--catalog-primary-dark);
+}
+
+.place-location-status:empty {
+    display: none;
+}
+
 @media (max-width: 700px) {
     .place-toolbar {
         grid-template-columns: minmax(0, 1fr);
@@ -398,6 +461,15 @@
 
     .place-map-canvas {
         min-height: 280px;
+    }
+
+    .place-location-map {
+        height: 42vh;
+        min-height: 250px;
+    }
+
+    .place-location-actions {
+        padding: 14px;
     }
 }
 

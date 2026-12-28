@@ -69,6 +69,48 @@
             </div>
         </section>
 
+        <section class="lp-guides">
+            <div class="lp-section-heading">
+                <div>
+                    <span class="section-eyebrow">#{msg['landing.guidesEyebrow']}</span>
+                    <h2>#{msg['landing.guidesTitle']}</h2>
+                </div>
+                <p>#{msg['landing.guidesText']}</p>
+            </div>
+            <div class="lp-guide-grid">
+                <ui:repeat value="#{publicArticleController.latestArticles}" var="guide">
+                    <article class="lp-guide-card">
+                        <h:link outcome="/NT_CamNang" styleClass="lp-guide-link">
+                            <f:param name="articleId" value="#{guide.articleId}"/>
+                            <h:panelGroup layout="block" styleClass="lp-guide-cover"
+                                          rendered="#{not empty publicArticleController.getArticleCover(guide)}">
+                                <img src="#{publicArticleController.getArticleCover(guide)}"
+                                     alt="#{guide.title}"/>
+                            </h:panelGroup>
+                            <h:panelGroup layout="block" styleClass="lp-guide-cover lp-guide-placeholder"
+                                          rendered="#{empty publicArticleController.getArticleCover(guide)}">
+                                <i class="pi pi-map"/>
+                            </h:panelGroup>
+                            <div class="lp-guide-copy">
+                                <span class="lp-guide-date">#{publicArticleController.articleDate(guide)}</span>
+                                <h3>#{publicArticleController.articleTitle(guide)}</h3>
+                                <p>#{publicArticleController.getArticleExcerpt(guide)}</p>
+                                <span class="lp-guide-more">#{msg['landing.guideRead']} <i class="pi pi-arrow-right"/></span>
+                            </div>
+                        </h:link>
+                    </article>
+                </ui:repeat>
+                <h:panelGroup layout="block" styleClass="lp-guide-empty"
+                              rendered="#{empty publicArticleController.latestArticles}">
+                    #{msg['landing.guideEmpty']}
+                </h:panelGroup>
+            </div>
+            <div class="lp-guide-all">
+                <h:link value="#{msg['landing.guideViewAll']}" outcome="/NT_CamNang"
+                        styleClass="lp-btn primary"/>
+            </div>
+        </section>
+
         <section class="lp-bottom">
             <span class="lp-bottom-icon"><i class="pi pi-heart"></i></span>
             <div><strong>#{msg['landing.footerTitle']}</strong><p>#{msg['landing.footerText']}</p></div>

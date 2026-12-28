@@ -14,6 +14,7 @@
 package com.antravel.content.service;
 
 import com.antravel.entity.Article;
+import com.antravel.entity.ArticleEvent;
 import com.antravel.entity.ArticleTour;
 import com.antravel.entity.Tour;
 import jakarta.ejb.Local;
@@ -116,6 +117,14 @@ public interface ArticleService {
 	 * @return Danh sách ArticleTour
 	 */
 	List<ArticleTour> findTags(Integer articleId);
+
+	List<Tour> findBookableToursForArticles();
+
+	void tagEvent(Integer articleId, Integer eventId, Integer actorId);
+
+	void untagEvent(Integer articleId, Integer eventId);
+
+	List<ArticleEvent> findEventTags(Integer articleId);
 
 	/**
 	 * Ghi một lượt bấm Đặt ngay từ bài

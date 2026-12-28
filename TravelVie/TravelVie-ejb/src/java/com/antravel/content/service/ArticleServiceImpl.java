@@ -17,22 +17,26 @@ package com.antravel.content.service;
 // Chỉ cho gắn/đếm lượt bấm tour đã duyệt và còn chuyến mở bán.
 
 // [BỔ SUNG CỦA LOAN - BÀI VIẾT CẨM NANG]
-// Chỉ trả tối đa 3 tour còn chuyến mở bán/còn chỗ;
+// Chỉ trả tour đoàn đã duyệt, còn chuyến mở bán/còn chỗ;
 // kiểm tra lại điều kiện đặt chỗ khi gắn tour và bấm Đặt ngay.
 
 import com.antravel.common.AbstractService;
 import com.antravel.account.service.AccountService;
 import com.antravel.common.IConstants;
 import com.antravel.entity.Article;
+import com.antravel.entity.ArticleEvent;
+import com.antravel.entity.ArticleEventPK;
 import com.antravel.entity.ArticleTour;
 import com.antravel.entity.ArticleTourPK;
-import com.antravel.entity.Departure;
 import com.antravel.entity.Tour;
 import com.antravel.entity.UserAccount;
+import com.antravel.event.service.EventArticleOption;
+import com.antravel.event.service.EventService;
 import com.antravel.common.BusinessRules;
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 /**
@@ -44,8 +48,14 @@ import java.util.List;
 public class ArticleServiceImpl extends AbstractService
 		implements ArticleService {
 
+	private static final ZoneId BUSINESS_ZONE =
+			ZoneId.of("Asia/Ho_Chi_Minh");
+
 	@EJB
 	private AccountService accountService;
+
+	@EJB
+	private EventService eventService;
 
 	// Methods ---------------------------------------------------
 
@@ -240,6 +250,10 @@ public class ArticleServiceImpl extends AbstractService
 				"Không tìm thấy tour.");
 		check(IConstants.TOUR_APPROVED.equals(tour.getStatus()),
 				"Chỉ được gắn tour đã được duyệt.");
+		check(tour.getPendingAction() == null,
+				"Tour đang chờ tạm dừng hoặc xóa, không thể gắn vào bài viết.");
+		check(IConstants.TOUR_TYPE_GROUP.equals(tour.getTourType()),
+				"Chỉ được gắn tour đoàn có thể đặt trực tuyến.");
 		check(hasBookableDeparture(tourId),
 				"Tour phải có ít nhất một chuyến khởi hành còn chỗ và đang mở bán.");
 		ArticleTourPK key = new ArticleTourPK();
@@ -275,20 +289,22 @@ public class ArticleServiceImpl extends AbstractService
 				+ "AND EXISTS (SELECT tour FROM Tour tour "
 				+ "WHERE tour.tourId = t.tourId "
 				+ "AND tour.status = :tourStatus "
+				+ "AND tour.pendingAction IS NULL "
+				+ "AND tour.tourType = :tourType "
 				+ "AND EXISTS (SELECT d FROM Departure d "
 				+ "WHERE d.tourId = t.tourId "
 				+ "AND d.status = :scheduled AND d.startAt > :now)) "
 				+ "ORDER BY t.tourId", ArticleTour.class)
 				.setParameter("article", articleId)
 				.setParameter("tourStatus", IConstants.TOUR_APPROVED)
+				.setParameter("tourType", IConstants.TOUR_TYPE_GROUP)
 				.setParameter("scheduled", IConstants.DEPARTURE_SCHEDULED)
-				.setParameter("now", LocalDateTime.now())
+				.setParameter("now", LocalDateTime.now(BUSINESS_ZONE))
 				.getResultList();
 		java.util.ArrayList<ArticleTour> available = new java.util.ArrayList<>();
 		for (ArticleTour tag : candidates) {
 			if (hasBookableDeparture(tag.getTourId())) {
 				available.add(tag);
-				if (available.size() == 3) break;
 			}
 		}
 		return available;
@@ -296,35 +312,90 @@ public class ArticleServiceImpl extends AbstractService
 
 	private boolean hasBookableDeparture(Integer tourId) {
 		if (tourId == null) return false;
-		LocalDateTime now = LocalDateTime.now();
-		List<Departure> departures = em.createQuery(
-				"SELECT d FROM Departure d "
-				+ "WHERE d.tourId = :tourId "
-				+ "AND d.status = :scheduled "
-				+ "AND d.startAt > :closeAt "
-				+ "ORDER BY d.startAt",
-				Departure.class)
-				.setParameter("tourId", tourId)
-				.setParameter("scheduled", IConstants.DEPARTURE_SCHEDULED)
-				.setParameter("closeAt",
-						now.plusHours(BusinessRules.BOOKING_CLOSE_HOURS))
+		Number count = (Number) em.createNativeQuery(
+				"SELECT COUNT(1) FROM Departure d "
+				+ "JOIN vwDepartureSeat s "
+				+ "ON s.departureId = d.departureId "
+				+ "WHERE d.tourId = ? AND d.status = ? "
+				+ "AND d.startAt > ? AND s.freeCount > 0")
+				.setParameter(1, tourId)
+				.setParameter(2, IConstants.DEPARTURE_SCHEDULED)
+				.setParameter(3, LocalDateTime.now(BUSINESS_ZONE)
+						.plusHours(BusinessRules.BOOKING_CLOSE_HOURS))
+				.getSingleResult();
+		return count != null && count.longValue() > 0;
+	}
+
+	@Override
+	public List<Tour> findBookableToursForArticles() {
+		List<?> rows = em.createNativeQuery(
+				"SELECT DISTINCT t.tourId FROM Tour t "
+				+ "JOIN Departure d ON d.tourId = t.tourId "
+				+ "JOIN vwDepartureSeat s "
+				+ "ON s.departureId = d.departureId "
+				+ "WHERE t.status = ? AND t.pendingAction IS NULL "
+				+ "AND t.tourType = ? "
+				+ "AND d.status = ? AND d.startAt > ? "
+				+ "AND s.freeCount > 0")
+				.setParameter(1, IConstants.TOUR_APPROVED)
+				.setParameter(2, IConstants.TOUR_TYPE_GROUP)
+				.setParameter(3, IConstants.DEPARTURE_SCHEDULED)
+				.setParameter(4, LocalDateTime.now(BUSINESS_ZONE)
+						.plusHours(BusinessRules.BOOKING_CLOSE_HOURS))
 				.getResultList();
-		for (Departure departure : departures) {
-			try {
-				@SuppressWarnings("unchecked")
-				List<Number> rows = em.createNativeQuery(
-						"SELECT freeCount FROM vwDepartureSeat "
-						+ "WHERE departureId = ?")
-						.setParameter(1, departure.getDepartureId())
-						.getResultList();
-				if (!rows.isEmpty() && rows.get(0).intValue() > 0) {
-					return true;
-				}
-			} catch (Exception ignored) {
-				return false;
-			}
+		if (rows.isEmpty()) {
+			return java.util.Collections.emptyList();
 		}
-		return false;
+		List<Integer> tourIds = new java.util.ArrayList<>();
+		for (Object row : rows) {
+			tourIds.add(((Number) row).intValue());
+		}
+		return em.createQuery(
+				"SELECT t FROM Tour t WHERE t.tourId IN :tourIds "
+				+ "ORDER BY t.createdAt DESC, t.tourId DESC",
+				Tour.class)
+				.setParameter("tourIds", tourIds)
+				.getResultList();
+	}
+
+	@Override
+	public void tagEvent(Integer articleId, Integer eventId, Integer actorId) {
+		require(Article.class, articleId, "Không tìm thấy bài viết.");
+		EventArticleOption event = eventService.findEventForArticle(
+				eventId, actorId);
+		check(event.isLinkable(), "Không thể gắn sự kiện đã hủy.");
+		ArticleEventPK key = new ArticleEventPK();
+		key.setArticleId(articleId);
+		key.setEventId(eventId);
+		if (em.find(ArticleEvent.class, key) != null) {
+			return;
+		}
+		ArticleEvent tag = new ArticleEvent();
+		tag.setArticleId(articleId);
+		tag.setEventId(eventId);
+		em.persist(tag);
+		em.flush();
+	}
+
+	@Override
+	public void untagEvent(Integer articleId, Integer eventId) {
+		ArticleEventPK key = new ArticleEventPK();
+		key.setArticleId(articleId);
+		key.setEventId(eventId);
+		ArticleEvent tag = em.find(ArticleEvent.class, key);
+		check(tag != null, "Sự kiện chưa được gắn với bài viết.");
+		em.remove(tag);
+		em.flush();
+	}
+
+	@Override
+	public List<ArticleEvent> findEventTags(Integer articleId) {
+		return em.createQuery(
+				"SELECT e FROM ArticleEvent e "
+				+ "WHERE e.articleId = :article ORDER BY e.eventId",
+				ArticleEvent.class)
+				.setParameter("article", articleId)
+				.getResultList();
 	}
 
 	@Override
@@ -337,6 +408,10 @@ public class ArticleServiceImpl extends AbstractService
 		Tour tour = em.find(Tour.class, tourId);
 		check(tour != null && IConstants.TOUR_APPROVED.equals(tour.getStatus()),
 				"Tour không còn khả dụng.");
+		check(tour.getPendingAction() == null,
+				"Tour đang chờ tạm dừng hoặc xóa, không thể đặt từ bài viết.");
+		check(IConstants.TOUR_TYPE_GROUP.equals(tour.getTourType()),
+				"Tour này không hỗ trợ đặt trực tuyến.");
 		check(hasBookableDeparture(tourId),
 				"Tour đã hết chỗ hoặc không còn chuyến mở bán.");
 		tag.setClickCount(tag.getClickCount() == null

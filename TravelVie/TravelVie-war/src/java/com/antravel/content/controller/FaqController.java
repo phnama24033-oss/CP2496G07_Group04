@@ -50,6 +50,7 @@ public class FaqController extends BaseController
 	private boolean showEdit;
 	private String searchText = "";
 	private String statusFilter = "";
+	private int activeTabIndex;
 
 	@PostConstruct
 	public void init() {
@@ -148,6 +149,10 @@ public class FaqController extends BaseController
 	public void setSearchText(String searchText) { this.searchText = searchText; }
 	public String getStatusFilter() { return statusFilter; }
 	public void setStatusFilter(String statusFilter) { this.statusFilter = statusFilter; }
+	public int getActiveTabIndex() { return activeTabIndex; }
+	public void setActiveTabIndex(int activeTabIndex) {
+		this.activeTabIndex = activeTabIndex;
+	}
 
 	// Loan bổ sung thêm: thống kê FAQ đang bật cho giao diện danh mục.
 	public long getActiveCount() {

@@ -247,6 +247,47 @@
                     </f:facet>
                 </p:dialog>
 
+                <p:dialog id="locationViewDialog"
+                          header="#{msg['cat.149']}"
+                          widgetVar="placeLocationMapDialog"
+                          modal="true"
+                          responsive="true"
+                          width="760"
+                          closeOnEscape="true"
+                          styleClass="place-location-dialog"
+                          onShow="window.placeMapViewer.refresh();">
+                    <div id="placeLocationMapCanvas"
+                         class="place-location-map"
+                         role="application"
+                         aria-label="#{msg['cat.149']}"/>
+                    <div class="place-location-actions">
+                        <p:commandButton type="button"
+                                         value="#{msg['cat.150']}"
+                                         icon="pi pi-directions"
+                                         styleClass="place-directions-button"
+                                         onclick="window.placeMapViewer.openDirections(); return false;"/>
+                        <p class="place-location-note">#{msg['cat.153']}</p>
+                        <p class="place-location-credit">
+                            &#169; <a href="https://www.openstreetmap.org/copyright"
+                                     target="_blank"
+                                     rel="noopener noreferrer">OpenStreetMap contributors</a>
+                        </p>
+                        <p id="placeLocationMapStatus"
+                           class="place-location-status"
+                           role="status"
+                           aria-live="polite"
+                           data-map-error="#{msg['cat.152']}"
+                           data-map-ready="#{msg['cat.151']}"
+                           data-map-invalid="#{msg['cat.154']}">#{msg['cat.151']}</p>
+                    </div>
+                    <f:facet name="footer">
+                        <p:commandButton type="button"
+                                         value="#{msg['cat.27']}"
+                                         icon="pi pi-times"
+                                         onclick="PF('placeLocationMapDialog').hide(); return false;"/>
+                    </f:facet>
+                </p:dialog>
+
                 <div class="place-table-card">
                     <p:dataTable id="list"
                                  var="item"
@@ -284,13 +325,14 @@
                             </span>
                         </p:column>
                         <p:column headerText="#{msg['cat.102']}" style="min-width:100px; text-align:center;">
-                            <h:outputLink value="https://www.google.com/maps?q=#{item.latitude},#{item.longitude}"
-                                          target="_blank"
-                                          styleClass="place-map-link"
-                                          rendered="#{not empty item.latitude and not empty item.longitude}">
-                                <i class="pi pi-external-link"/>
-                                <h:outputText value=" Xem"/>
-                            </h:outputLink>
+                            <p:commandButton type="button"
+                                             value="#{msg['cat.148']}"
+                                             icon="pi pi-map-marker"
+                                             title="#{msg['cat.148']}"
+                                             ariaLabel="#{msg['cat.148']}: #{item.placeName}"
+                                             styleClass="place-map-link"
+                                             onclick="window.placeMapViewer.open(#{item.latitude},#{item.longitude}); return false;"
+                                             rendered="#{not empty item.latitude and not empty item.longitude}"/>
                         </p:column>
                         <p:column headerText="#{msg['cat.95']}" sortBy="#{item.capacity}" style="min-width:115px; text-align:center;">
                             <span class="place-capacity"><i class="pi pi-users"/> #{item.capacity}</span>
