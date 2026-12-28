@@ -403,3 +403,12 @@ a.work-block:hover {
 		font-weight: 700;
 	}
 }
+
+/* ---------- Phần chuyến của hướng dẫn viên ---------- */
+.tour-page .ui-datatable + .stat-charts {
+	margin-top: 18px;
+}
+
+#reminderForm .tour-reminders {
+	margin-bottom: 18px;
+}
