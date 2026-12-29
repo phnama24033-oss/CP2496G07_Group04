@@ -1,0 +1,116 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<ui:define name="title">Chi tiết sự kiện | An Travel and Events</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/customer-event.css"/>
+	</ui:define>
+	<ui:define name="content">
+		<main class="customer-events">
+			<h:form id="customerEventForm">
+				<p:messages id="messages" showDetail="true" closable="true"
+						severity="warn,error,fatal"/>
+				<h:panelGroup rendered="#{customerEventController.event != null}"
+						layout="block">
+					<header class="customer-event-detail-heading">
+						<div>
+							<p class="customer-events-eyebrow">
+								<h:link outcome="/CUS_DSEvent"
+										value="Sự kiện của tôi"/>
+								<span aria-hidden="true"> / </span>
+								Thông tin sự kiện
+							</p>
+							<h1>#{customerEventController.event.eventName}</h1>
+							<p>#{customerEventController.event.eventType}</p>
+						</div>
+						<span class="customer-event-badge">
+							#{customerEventController.event.statusLabel}
+						</span>
+					</header>
+
+					<section class="customer-event-detail-grid">
+						<article class="customer-event-detail-card">
+							<span class="customer-event-detail-icon">
+								<i class="pi pi-calendar"></i>
+							</span>
+							<div>
+								<small>#{msg['common.startTime']}</small>
+								<strong>
+									<h:outputText
+											value="#{customerEventController.event.startAt}">
+										<f:convertDateTime type="localDateTime"
+												pattern="dd/MM/yyyy 'lúc' HH:mm"/>
+									</h:outputText>
+								</strong>
+							</div>
+						</article>
+						<article class="customer-event-detail-card">
+							<span class="customer-event-detail-icon">
+								<i class="pi pi-clock"></i>
+							</span>
+							<div>
+								<small>#{msg['common.endTime']}</small>
+								<strong>
+									<h:outputText
+											value="#{customerEventController.event.endAt}">
+										<f:convertDateTime type="localDateTime"
+												pattern="dd/MM/yyyy 'lúc' HH:mm"/>
+									</h:outputText>
+								</strong>
+							</div>
+						</article>
+						<article class="customer-event-detail-card">
+							<span class="customer-event-detail-icon">
+								<i class="pi pi-users"></i>
+							</span>
+							<div>
+								<small>Số khách dự kiến</small>
+								<strong>#{customerEventController.event.guestCount}
+									khách</strong>
+							</div>
+						</article>
+						<article class="customer-event-detail-card">
+							<span class="customer-event-detail-icon">
+								<i class="pi pi-user"></i>
+							</span>
+							<div>
+								<small>Quyền của bạn</small>
+								<strong>
+									#{customerEventController.event.accessRole eq 'OWNER'
+											? 'Đại diện khách hàng' : 'Người xem'}
+								</strong>
+							</div>
+						</article>
+					</section>
+
+					<section class="customer-event-venue">
+						<div class="customer-event-venue-icon">
+							<i class="pi pi-map-marker"></i>
+						</div>
+						<div>
+							<p class="customer-events-eyebrow">ĐỊA ĐIỂM</p>
+							<h2>#{empty customerEventController.event.placeName
+									? 'Địa điểm sẽ được cập nhật'
+									: customerEventController.event.placeName}</h2>
+							<h:panelGroup layout="block"
+									rendered="#{not empty customerEventController.event.placeAddress}">
+								<p>#{customerEventController.event.placeAddress}</p>
+							</h:panelGroup>
+						</div>
+					</section>
+
+					<div class="customer-event-detail-actions">
+						<h:link outcome="/CUS_DSEvent"
+								styleClass="customer-event-back">
+							<i class="pi pi-arrow-left"></i>
+							Quay lại danh sách
+						</h:link>
+					</div>
+				</h:panelGroup>
+			</h:form>
+		</main>
+	</ui:define>
+</ui:composition>

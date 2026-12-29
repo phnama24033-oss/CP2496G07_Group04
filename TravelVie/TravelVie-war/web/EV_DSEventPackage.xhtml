@@ -1,0 +1,159 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<ui:define name="title">Gói sự kiện mẫu</ui:define>
+	<ui:define name="head">
+		<link rel="stylesheet"
+			href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+		<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+		<h:outputStylesheet name="css/event.css"/>
+		<h:outputStylesheet name="css/event-package.css"/>
+		<h:outputScript name="js/package-map.js" target="head"/>
+	</ui:define>
+	<ui:define name="content">
+		<h2>Gói sự kiện mẫu</h2>
+		<h:form id="form" enctype="multipart/form-data">
+			<p:messages id="alerts" closable="true"/>
+			<h:panelGroup id="list" layout="block">
+				<p:commandButton value="Thêm gói" rendered="#{roleBean.hasRole('OPERATOR')}" action="#{eventPackageController.actionNew()}" update="form:dialogBody" process="@this" oncomplete="PF('pkgDialog').show(); showPackageMap()"/>
+				<p:inputText id="note" value="#{eventPackageController.note}"
+					placeholder="Lý do (khi từ chối)"/>
+				<p:dataTable var="item"
+					value="#{eventPackageController.packageList}">
+					<p:column headerText="Tên gói">
+						<p:commandLink value="#{item.packageName}" process="@this"
+							action="#{eventPackageController.actionView(item)}"
+							update="form:viewBody"
+							oncomplete="PF('viewDialog').show(); showViewMap()"/>
+					</p:column>
+					<p:column headerText="Địa điểm">#{item.locationName}</p:column>
+					<p:column headerText="Giá từ">
+						<h:outputText value="#{item.basePrice}">
+							<f:convertNumber pattern="#,##0"/>
+						</h:outputText>
+					</p:column>
+					<p:column headerText="Trạng thái">#{item.status}
+						<small>#{item.reviewNote}</small></p:column>
+					<p:column headerText="Thao tác">
+						<p:commandButton value="Sửa" rendered="#{roleBean.hasRole('OPERATOR')}" action="#{eventPackageController.actionEdit(item)}" update="form:dialogBody" process="@this" oncomplete="PF('pkgDialog').show(); showPackageMap()"/>
+						<p:commandButton value="Gửi duyệt" action="#{eventPackageController.actionStatus(item.packageId, 'PENDING')}" update="form:alerts form:list" process="@this form:note" rendered="#{(item.status eq 'DRAFT' or item.status eq 'REJECTED') and roleBean.hasRole('OPERATOR')}"/>
+						<p:commandButton value="Duyệt" action="#{eventPackageController.actionStatus(item.packageId, 'APPROVED')}" update="form:alerts form:list" process="@this form:note" rendered="#{item.status eq 'PENDING' and roleBean.hasRole('ADMIN')}"/>
+						<p:commandButton value="Từ chối" action="#{eventPackageController.actionStatus(item.packageId, 'REJECTED')}" update="form:alerts form:list" process="@this form:note" rendered="#{item.status eq 'PENDING' and roleBean.hasRole('ADMIN')}"/>
+						<p:commandButton value="Ẩn" action="#{eventPackageController.actionStatus(item.packageId, 'HIDDEN')}" update="form:alerts form:list" process="@this form:note" rendered="#{item.status eq 'APPROVED' and roleBean.hasRole('ADMIN')}"/>
+					</p:column>
+				</p:dataTable>
+			</h:panelGroup>
+
+			<p:dialog widgetVar="viewDialog" modal="true" width="760"
+				responsive="true" fitViewport="true" draggable="false"
+				resizable="false" styleClass="ev-dialog pkg-dialog"
+				header="Thông tin gói sự kiện">
+				<h:panelGroup id="viewBody" layout="block">
+					<h:panelGroup layout="block" styleClass="pkg-view"
+						rendered="#{not empty eventPackageController.viewed}">
+						<h:graphicImage styleClass="pkg-cover" alt=""
+							value="#{eventPackageController.viewed.imageUrl}"
+							rendered="#{not empty
+								eventPackageController.viewed.imageUrl}"/>
+						<span class="pkg-type">
+							#{eventPackageController.viewed.eventType}</span>
+						<h2>#{eventPackageController.viewed.packageName}</h2>
+						<p class="pkg-price">Giá từ
+							<h:outputText
+								value="#{eventPackageController.viewed.basePrice}">
+								<f:convertNumber pattern="#,##0"/>
+							</h:outputText> VND</p>
+						<p><i class="pi pi-users"></i>
+							#{eventPackageController.viewed.minGuests} -
+							#{eventPackageController.viewed.maxGuests} khách</p>
+						<p class="pkg-text">
+							#{eventPackageController.viewed.description}</p>
+						<p><i class="pi pi-map-marker"></i>
+							#{eventPackageController.viewed.locationName}</p>
+						<div id="viewMap" style="height:280px"
+							data-lat="#{eventPackageController.viewed.latitude}"
+							data-lng="#{eventPackageController.viewed.longitude}">
+						</div>
+					</h:panelGroup>
+				</h:panelGroup>
+			</p:dialog>
+
+			<p:dialog widgetVar="pkgDialog" modal="true" width="760"
+				responsive="true" fitViewport="true" draggable="false"
+				resizable="false" styleClass="ev-dialog pkg-dialog"
+				header="Gói sự kiện mẫu">
+				<h:panelGroup id="dialogBody" layout="block">
+				<h:panelGroup layout="block" styleClass="ev-dialog-body ev-form"
+					rendered="#{not empty eventPackageController.current}">
+					<p:messages id="dlgAlerts" closable="true"/>
+					<div><label>Tên gói</label><p:inputText styleClass="ev-full" value="#{eventPackageController.current.packageName}" maxlength="200"/></div>
+					<div><label>Loại sự kiện</label><p:selectOneMenu style="width: 100%" editable="true" maxlength="100"
+							value="#{eventPackageController.current.eventType}">
+							<f:selectItem itemValue="Hội nghị"
+								itemLabel="#{msg['event.editor.type.conference']}"/>
+							<f:selectItem itemValue="Hội thảo"
+								itemLabel="#{msg['event.editor.type.seminar']}"/>
+							<f:selectItem itemValue="Tiệc / Gala dinner"
+								itemLabel="#{msg['event.editor.type.gala']}"/>
+							<f:selectItem itemValue="Team building"
+								itemLabel="#{msg['event.editor.type.teamBuilding']}"/>
+							<f:selectItem itemValue="Lễ ra mắt"
+								itemLabel="#{msg['event.editor.type.launch']}"/>
+							<f:selectItem itemValue="Tri ân khách hàng"
+								itemLabel="#{msg['event.editor.type.appreciation']}"/>
+						</p:selectOneMenu></div>
+					<div><label>Mô tả</label><p:inputTextarea styleClass="ev-full" value="#{eventPackageController.current.description}" rows="4" /></div>
+					<div class="pkg-row">
+<div><label>Số khách từ</label><p:inputNumber inputStyleClass="ev-full" styleClass="ev-full" value="#{eventPackageController.current.minGuests}" decimalPlaces="0" minValue="0"/></div>
+					<div><label>đến</label><p:inputNumber inputStyleClass="ev-full" styleClass="ev-full" value="#{eventPackageController.current.maxGuests}" decimalPlaces="0" minValue="0"/></div>
+					<div><label>Giá từ (VND)</label><p:inputNumber inputStyleClass="ev-full" styleClass="ev-full" value="#{eventPackageController.current.basePrice}" decimalPlaces="0" minValue="0"/></div>
+					</div>
+					<h:panelGroup id="photo" layout="block">
+						<h:graphicImage width="240"
+							value="#{eventPackageController.current.imageUrl}"
+							rendered="#{not empty
+								eventPackageController.current.imageUrl}"/>
+					</h:panelGroup>
+					<p:fileUpload mode="advanced" auto="true" label="Chọn ảnh"
+						accept=".jpg,.jpeg,.png,.webp"
+						listener="#{eventPackageController.handleUpload}"
+						update="form:photo form:dlgAlerts"/>
+					<h:panelGroup id="location" layout="block">
+					<div><label>Chọn từ danh mục địa điểm</label><p:selectOneMenu style="width: 100%" filter="true" filterMatchMode="contains"
+							value="#{eventPackageController.placeId}">
+							<f:selectItem itemLabel="-- Không chọn --"
+								itemValue="#{null}"/>
+							<f:selectItems var="place" itemValue="#{place.placeId}"
+								value="#{eventPackageController.placeList}"
+								itemLabel="#{place.placeName} - #{place.province}"/>
+							<p:ajax process="@this" update="form:location"
+								listener="#{eventPackageController.actionPickPlace}"
+								oncomplete="showPackageMap()"/>
+						</p:selectOneMenu></div>
+					<div><label>Hoặc gõ địa chỉ rồi nhấn Enter</label><p:inputText styleClass="ev-full" id="locationName" maxlength="255"
+							value="#{eventPackageController.current.locationName}"/>
+						<button type="button" id="findPlace">Tìm</button></div>
+					<small id="mapStatus"></small>
+					<p>Bấm lên bản đồ để đặt ghim (kéo ghim để chỉnh).</p>
+					<div id="packageMap" style="height:300px"></div>
+					<h:inputHidden id="latitude"
+						value="#{eventPackageController.current.latitude}"/>
+					<h:inputHidden id="longitude"
+						value="#{eventPackageController.current.longitude}"/>
+					</h:panelGroup>
+					<p:commandButton value="Lưu" process="@form"
+						action="#{eventPackageController.actionSave}"
+						update="form:alerts form:list form:dialogBody"
+						oncomplete="if (args.saved) {PF('pkgDialog').hide();}
+							else {showPackageMap();}"/>
+					<p:commandButton value="Hủy" type="button"
+						onclick="PF('pkgDialog').hide()"/>
+			</h:panelGroup>
+				</h:panelGroup>
+			</p:dialog>
+		</h:form>
+	</ui:define>
+</ui:composition>

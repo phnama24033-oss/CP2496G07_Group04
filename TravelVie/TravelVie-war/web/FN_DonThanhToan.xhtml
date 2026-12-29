@@ -1,0 +1,235 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<f:metadata>
+		<f:viewAction action="#{financeQueryController.initialize}"
+				onPostback="false"/>
+	</f:metadata>
+	<ui:define name="title">Đơn và trạng thái thanh toán</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/booking.css"/>
+	</ui:define>
+	<ui:define name="content">
+		<main class="booking-page finance-query-page">
+			<header class="booking-heading">
+				<div>
+					<p class="booking-eyebrow">TÀI CHÍNH</p>
+					<h1>Đơn và trạng thái thanh toán</h1>
+				</div>
+				<p:commandButton value="#{msg['common.exportExcel']}"
+						icon="pi pi-file-excel"
+						action="#{financeQueryController.exportExcel}"
+						ajax="false"
+						styleClass="secondary-button"/>
+			</header>
+
+			<h:form id="financePaymentForm">
+				<p:growl id="growl" showDetail="true" life="5000">
+					<p:autoUpdate/>
+				</p:growl>
+				<p:messages id="messages" showDetail="true" closable="true"
+						severity="warn,error,fatal"/>
+
+				<section class="status-chip-list">
+					<p:commandLink styleClass="status-chip badge-warning"
+							action="#{financeQueryController.quickUnreconciled}"
+							process="@this" update="paymentTable totalsPanel">
+						Chưa đối chiếu
+						<span>#{financeQueryController.chips.unreconciled}</span>
+					</p:commandLink>
+					<p:commandLink styleClass="status-chip badge-processing"
+							action="#{financeQueryController.quickPending}"
+							process="@this" update="paymentTable totalsPanel">
+						Đang treo
+						<span>#{financeQueryController.chips.pending}</span>
+					</p:commandLink>
+				</section>
+
+				<section class="booking-card history-filter-card">
+					<div class="finance-filter-grid">
+						<div class="booking-field">
+							<h:outputLabel for="bookingStatus" value="Trạng thái đơn"/>
+							<p:selectOneMenu id="bookingStatus"
+									value="#{financeQueryController.bookingStatus}">
+								<f:selectItem itemLabel="#{msg['common.all']}" itemValue=""/>
+								<f:selectItem itemLabel="Giữ chỗ" itemValue="HOLDING"/>
+								<f:selectItem itemLabel="Chờ xác nhận" itemValue="PENDING"/>
+								<f:selectItem itemLabel="Đã xác nhận" itemValue="CONFIRMED"/>
+								<f:selectItem itemLabel="#{msg['common.reject']}" itemValue="REJECTED"/>
+								<f:selectItem itemLabel="Đã hủy" itemValue="CANCELLED"/>
+								<f:selectItem itemLabel="Hết hạn" itemValue="EXPIRED"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="paymentStatus" value="#{msg['common.payment']}"/>
+							<p:selectOneMenu id="paymentStatus"
+									value="#{financeQueryController.paymentStatus}">
+								<f:selectItem itemLabel="#{msg['common.all']}" itemValue=""/>
+								<f:selectItem itemLabel="Chưa thanh toán" itemValue="Chưa thanh toán"/>
+								<f:selectItem itemLabel="Đã thanh toán đủ" itemValue="Đã thanh toán đủ"/>
+								<f:selectItem itemLabel="Chờ xác nhận" itemValue="Chờ xác nhận"/>
+								<f:selectItem itemLabel="Đã hoàn" itemValue="Đã hoàn"/>
+								<f:selectItem itemLabel="Hoàn một phần" itemValue="Hoàn một phần"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="reconciliationStatus" value="Đối chiếu"/>
+							<p:selectOneMenu id="reconciliationStatus"
+									value="#{financeQueryController.reconciliationStatus}">
+								<f:selectItem itemLabel="#{msg['common.all']}" itemValue=""/>
+								<f:selectItem itemLabel="Đã đối chiếu" itemValue="Đã đối chiếu"/>
+								<f:selectItem itemLabel="Chưa đối chiếu" itemValue="Chưa đối chiếu"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="tourId" value="Tour"/>
+							<p:selectOneMenu id="tourId"
+									value="#{financeQueryController.tourId}">
+								<f:selectItem itemLabel="Tất cả tour" itemValue="#{null}"/>
+								<f:selectItems value="#{financeQueryController.tourOptions.entrySet()}"
+										var="tour"
+										itemValue="#{tour.key}"
+										itemLabel="#{tour.value}"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="fromDate" value="#{msg['common.date.from']}"/>
+							<p:datePicker id="fromDate"
+									value="#{financeQueryController.fromDate}"
+									pattern="dd/MM/yyyy" showIcon="true"/>
+						</div>
+						<div class="booking-field">
+							<h:outputLabel for="toDate" value="#{msg['common.date.to']}"/>
+							<p:datePicker id="toDate"
+									value="#{financeQueryController.toDate}"
+									pattern="dd/MM/yyyy" showIcon="true"/>
+						</div>
+						<div class="booking-field finance-search">
+							<h:outputLabel for="searchText"
+									value="Mã/tên khách/SĐT/tour"/>
+							<p:inputText id="searchText"
+									value="#{financeQueryController.searchText}"
+									placeholder="Nhập mã đơn, tên hoặc SĐT"/>
+						</div>
+						<p:commandButton value="#{msg['common.filter']}"
+								icon="pi pi-filter"
+								action="#{financeQueryController.applyFilter}"
+								process="@form"
+								update="paymentTable totalsPanel"/>
+					</div>
+				</section>
+
+				<p:dataTable id="paymentTable"
+						value="#{financeQueryController.paymentModel}"
+						var="row" lazy="true" paginator="true"
+						rows="20" rowsPerPageTemplate="10,20,50"
+						paginatorPosition="bottom"
+						responsiveLayout="scroll" reflow="true"
+						emptyMessage="Không có đơn nào khớp bộ lọc."
+						rowStyleClass="#{row.overdueUnreconciled ? 'finance-overdue-row' : ''}"
+						styleClass="finance-payment-table">
+					<p:column headerText="#{msg['common.bookingCode']}" sortBy="bookingId">
+						<strong>#<h:outputText value="#{row.booking.bookingId}"/></strong>
+					</p:column>
+					<p:column headerText="#{msg['common.customer']}">
+						<strong><h:outputText value="#{row.booking.contactName}"/></strong>
+						<small><h:outputText value="#{row.booking.contactPhone}"/></small>
+					</p:column>
+					<p:column headerText="Tour / chuyến">
+						<strong><h:outputText value="#{row.tourName}"/></strong>
+						<small><h:outputText value="#{row.startAt}">
+							<f:convertDateTime pattern="dd/MM/yyyy HH:mm"/>
+						</h:outputText></small>
+					</p:column>
+					<p:column headerText="Tổng tiền" sortBy="totalAmount">
+						<strong class="money-right">#{financeQueryController.formatMoney(row.booking.totalAmount)}</strong>
+					</p:column>
+					<p:column headerText="Đã thu" sortBy="paidAmount">
+						<strong class="money-right">#{financeQueryController.formatMoney(row.paidAmount)}</strong>
+					</p:column>
+					<p:column headerText="Còn thiếu" sortBy="missingAmount">
+						<strong class="money-right">#{financeQueryController.formatMoney(row.missingAmount)}</strong>
+					</p:column>
+					<p:column headerText="Trạng thái đơn" sortBy="bookingStatus">
+						<span class="booking-badge badge-muted">
+							#{financeQueryController.bookingStatusLabel(row.booking.status)}
+						</span>
+					</p:column>
+					<p:column headerText="#{msg['common.payment']}" sortBy="paymentStatus">
+						<span class="booking-badge #{financeQueryController.paymentStatusStyle(row.paymentStatus)}">
+							#{row.paymentStatus}
+						</span>
+					</p:column>
+					<p:column headerText="Đối chiếu">
+						<span class="booking-badge #{row.reconciliationStatus eq 'Đã đối chiếu' ? 'badge-success' : 'badge-warning'}">
+							#{row.reconciliationStatus}
+						</span>
+					</p:column>
+					<p:column headerText="#{msg['common.actions']}" style="width:12rem">
+						<p:commandButton value="#{msg['common.detail']}"
+								icon="pi pi-eye"
+								action="#{financeQueryController.openDetail(row.booking.bookingId)}"
+								process="@this"
+								update="paymentDetailDialog"
+								oncomplete="PF('paymentDetailDialog').show()"/>
+						<h:link outcome="FN_DoiChieu"
+								rendered="#{row.reconciliationStatus eq 'Chưa đối chiếu'}"
+								styleClass="payment-secondary-link">
+							<h:outputText value="Đối chiếu"/>
+						</h:link>
+					</p:column>
+				</p:dataTable>
+
+				<h:panelGroup id="totalsPanel" layout="block"
+						styleClass="finance-totals">
+					<strong>Tổng toàn bộ kết quả lọc</strong>
+					<span>Tổng tiền: #{financeQueryController.formatMoney(financeQueryController.totals.totalAmount)}</span>
+					<span>Đã thu: #{financeQueryController.formatMoney(financeQueryController.totals.paidAmount)}</span>
+					<span>Còn thiếu: #{financeQueryController.formatMoney(financeQueryController.totals.missingAmount)}</span>
+				</h:panelGroup>
+
+				<p:dialog id="paymentDetailDialog"
+						widgetVar="paymentDetailDialog"
+						header="Chi tiết thanh toán" modal="true"
+						responsive="true" fitViewport="true">
+					<h:panelGroup rendered="#{not empty financeQueryController.selectedDetail}">
+						<h2>Đơn #<h:outputText value="#{financeQueryController.selectedDetail.booking.bookingId}"/></h2>
+						<p>#{financeQueryController.selectedDetail.tourName}
+							- #{financeQueryController.formatDate(financeQueryController.selectedDetail.startAt)}</p>
+						<h3>Giao dịch</h3>
+						<p:dataTable value="#{financeQueryController.selectedDetail.entries}"
+								var="entry" reflow="true">
+							<p:column headerText="#{msg['common.time']}">
+								<h:outputText value="#{entry.entryAt}">
+									<f:convertDateTime pattern="dd/MM/yyyy HH:mm"/>
+								</h:outputText>
+							</p:column>
+							<p:column headerText="#{msg['common.type']}">
+								<h:outputText value="#{entry.entryType}"/>
+							</p:column>
+							<p:column headerText="#{msg['common.amount']}">
+								<h:outputText value="#{entry.amount}">
+									<f:convertNumber locale="vi_VN" maxFractionDigits="0"/>
+								</h:outputText> ₫
+							</p:column>
+							<p:column headerText="#{msg['common.status']}">
+								<h:outputText value="#{entry.status}"/>
+							</p:column>
+							<p:column headerText="Mã tham chiếu">
+								<h:outputText value="#{entry.referenceCode}"/>
+							</p:column>
+						</p:dataTable>
+						<h3>Hóa đơn / hợp đồng</h3>
+						<ui:repeat value="#{financeQueryController.selectedDetail.documents}"
+								var="document">
+							<p>#{document.documentType} - #{document.documentCode} - #{document.status}</p>
+						</ui:repeat>
+					</h:panelGroup>
+				</p:dialog>
+			</h:form>
+		</main>
+	</ui:define>
+</ui:composition>

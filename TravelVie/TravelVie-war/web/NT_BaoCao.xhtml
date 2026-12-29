@@ -1,0 +1,156 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="http://primefaces.org/ui">
+    <!-- [BỔ SUNG CỦA LOAN - BÁO CÁO CẨM NANG]
+         Dashboard bài viết và kiểm duyệt dựa dữ liệu có sẵn. -->
+    <ui:define name="title">#{msg['report.title']}</ui:define>
+    <ui:define name="head">
+        <h:outputStylesheet name="css/tour-stat.css"/>
+        <h:outputStylesheet name="css/content-report.css"/>
+        <h:outputScript name="js/tour-charts.js"/>
+    </ui:define>
+    <ui:define name="content">
+        <main class="content-report-page">
+            <h:form id="reportForm">
+                <p:growl id="reportAlerts" showDetail="true" life="3500"/>
+                <header class="content-report-hero">
+                    <div class="content-report-hero-copy">
+                        <p>#{msg['report.eyebrow']}</p>
+                        <h1>#{msg['report.title']}</h1>
+                        <span>#{msg['report.subtitle']}</span>
+                    </div>
+                    <div class="content-report-actions">
+                        <p:commandButton value="#{msg['report.action.refresh']}"
+                                         icon="pi pi-refresh"
+                                         action="#{contentReportController.refresh}"
+                                         process="@this"
+                                         update="@form"
+                                         styleClass="content-report-refresh"/>
+                        <p:commandButton value="#{msg['report.action.exportPdf']}"
+                                         icon="pi pi-file-pdf"
+                                         action="#{contentReportController.exportPdf}"
+                                         ajax="false"
+                                         process="@this"
+                                         styleClass="content-report-export"/>
+                    </div>
+                </header>
+
+                <h:panelGroup rendered="#{not empty contentReportController.loadError}"
+                              layout="block" styleClass="content-report-error">
+                    #{contentReportController.loadError}
+                </h:panelGroup>
+
+                <h:panelGroup rendered="#{contentReportController.report != null}"
+                              layout="block">
+                    <section class="stat-charts content-report-charts">
+                        <ui:include src="/WEB-INF/templates/UI_TourChart.xhtml">
+                            <ui:param name="chart"
+                                      value="#{contentReportController.articleStatusChart}"/>
+                            <ui:param name="title"
+                                      value="#{msg['report.chart.articles.title']}"/>
+                            <ui:param name="hint"
+                                      value="#{msg['report.chart.articles.hint']}"/>
+                        </ui:include>
+                        <ui:include src="/WEB-INF/templates/UI_TourChart.xhtml">
+                            <ui:param name="chart"
+                                      value="#{contentReportController.commentModerationChart}"/>
+                            <ui:param name="title"
+                                      value="#{msg['report.chart.comments.title']}"/>
+                            <ui:param name="hint"
+                                      value="#{msg['report.chart.comments.hint']}"/>
+                        </ui:include>
+                        <ui:include src="/WEB-INF/templates/UI_TourChart.xhtml">
+                            <ui:param name="chart"
+                                      value="#{contentReportController.commentImageModerationChart}"/>
+                            <ui:param name="title"
+                                      value="#{msg['report.chart.images.title']}"/>
+                            <ui:param name="hint"
+                                      value="#{msg['report.chart.images.hint']}"/>
+                        </ui:include>
+                        <ui:include src="/WEB-INF/templates/UI_TourChart.xhtml">
+                            <ui:param name="chart"
+                                      value="#{contentReportController.faqAndRepliesChart}"/>
+                            <ui:param name="title"
+                                      value="#{msg['report.chart.faq.title']}"/>
+                            <ui:param name="hint"
+                                      value="#{msg['report.chart.faq.hint']}"/>
+                        </ui:include>
+                    </section>
+
+                    <section class="content-report-quick-links">
+                        <div class="content-report-section-heading">
+                            <div>
+                                <p>#{msg['report.workspace.eyebrow']}</p>
+                                <h2>#{msg['report.workspace.title']}</h2>
+                            </div>
+                            <span>#{msg['report.workspace.subtitle']}</span>
+                        </div>
+                        <div class="content-report-link-grid">
+                            <h:link outcome="/DC_DSTemplate" styleClass="content-report-link">
+                                <span class="content-report-link-icon is-violet"><i class="pi pi-envelope"/></span>
+                                <span class="content-report-link-copy">
+                                    <strong>#{msg['report.link.templates']}</strong>
+                                    <small>#{contentReportController.report.activeTemplates} #{msg['report.active']} / #{contentReportController.report.totalTemplates} #{msg['report.templates']}</small>
+                                </span>
+                                <i class="pi pi-arrow-up-right content-report-link-arrow"/>
+                            </h:link>
+                            <h:link outcome="/NT_DSBaiViet" styleClass="content-report-link">
+                                <span class="content-report-link-icon"><i class="pi pi-book"/></span>
+                                <span class="content-report-link-copy">
+                                    <strong>#{msg['report.link.articles']}</strong>
+                                    <small>#{msg['report.link.articlesHint']}</small>
+                                </span>
+                                <i class="pi pi-arrow-up-right content-report-link-arrow"/>
+                            </h:link>
+                            <h:link outcome="/NT_QlyFAQ" styleClass="content-report-link">
+                                <span class="content-report-link-icon is-blue"><i class="pi pi-comments"/></span>
+                                <span class="content-report-link-copy">
+                                    <strong>#{msg['report.link.faqComments']}</strong>
+                                    <small>#{msg['report.link.faqCommentsHint']}</small>
+                                </span>
+                                <i class="pi pi-arrow-up-right content-report-link-arrow"/>
+                            </h:link>
+                            <h:link outcome="/NT_AnhBinhLuan" styleClass="content-report-link">
+                                <span class="content-report-link-icon is-orange"><i class="pi pi-images"/></span>
+                                <span class="content-report-link-copy">
+                                    <strong>#{msg['report.link.commentImages']}</strong>
+                                    <small>#{msg['report.link.commentImagesHint']}</small>
+                                </span>
+                                <i class="pi pi-arrow-up-right content-report-link-arrow"/>
+                            </h:link>
+                        </div>
+                    </section>
+
+                    <section class="content-report-card content-report-table-card">
+                        <div class="content-report-card-head">
+                            <h2>#{msg['report.recent.title']}</h2>
+                            <span>#{msg['report.recent.subtitle']}</span>
+                        </div>
+                        <p:dataTable value="#{contentReportController.report.articles}"
+                                     var="row" rows="10" paginator="true"
+                                     emptyMessage="#{msg['report.recent.empty']}"
+                                     styleClass="content-report-table">
+                            <p:column headerText="#{msg['report.table.article']}">
+                                <strong>#{row.title}</strong>
+                            </p:column>
+                            <p:column headerText="#{msg['common.status']}" style="width:160px">
+                                <span class="content-report-status #{row.status}">
+                                    #{contentReportController.statusLabel(row.status)}
+                                </span>
+                            </p:column>
+                            <p:column headerText="#{msg['report.table.createdAt']}" style="width:190px">
+                                <h:outputText value="#{row.createdAt}">
+                                    <f:convertDateTime type="localDateTime"
+                                                       pattern="dd/MM/yyyy HH:mm"/>
+                                </h:outputText>
+                            </p:column>
+                        </p:dataTable>
+                    </section>
+                </h:panelGroup>
+            </h:form>
+        </main>
+    </ui:define>
+</ui:composition>

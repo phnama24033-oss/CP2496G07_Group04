@@ -1,0 +1,74 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="http://primefaces.org/ui">
+    <ui:define name="title">Kiểm duyệt ảnh bình luận</ui:define>
+    <ui:define name="head">
+        <h:outputStylesheet name="css/content-admin.css"/>
+        <h:outputStylesheet name="css/comment-image-review.css"/>
+    </ui:define>
+    <ui:define name="content">
+        <main class="comment-photo-review-page">
+            <header class="content-admin-hero">
+                <div class="content-admin-hero-copy">
+                    <p:button value="Quay lại FAQ / Bình luận"
+                              icon="pi pi-arrow-left"
+                              outcome="/NT_QlyFAQ"
+                              styleClass="comment-photo-review-back"
+                              rendered="#{roleBean.canAccess('/NT_QlyFAQ.xhtml')}"/>
+                    <p>QUẢN TRỊ NỘI DUNG</p>
+                    <h1>Ảnh đính kèm bình luận</h1>
+                    <span>Ảnh của khách ẩn danh chỉ hiển thị tại khu vực này; ảnh thành viên cần được duyệt trước khi công khai.</span>
+                </div>
+                <div class="content-admin-hero-badge">
+                    <i class="pi pi-images"/>
+                    <div>
+                        <strong>#{commentImageReviewController.images.size()} ảnh cần xem</strong>
+                        <small>Admin và nhân viên điều hành</small>
+                    </div>
+                </div>
+            </header>
+
+            <h:form id="commentImageReviewForm">
+                <p:growl id="messages" showDetail="true" life="4000"/>
+                <h:panelGroup layout="block"
+                              styleClass="comment-photo-review-empty"
+                              rendered="#{empty commentImageReviewController.images}">
+                    Chưa có ảnh bình luận cần kiểm duyệt.
+                </h:panelGroup>
+                <div class="comment-photo-review-grid">
+                    <ui:repeat value="#{commentImageReviewController.images}"
+                               var="image">
+                        <article class="comment-photo-review-card">
+                            <img src="#{commentImageReviewController.imageUrl(image)}"
+                                 alt="Ảnh đính kèm bình luận"/>
+                            <div class="comment-photo-review-content">
+                                <span class="content-status is-warning">
+                                    #{commentImageReviewController.visibilityLabel(image)}
+                                </span>
+                                <p><strong>Mã bình luận:</strong> #{image.comment.commentId}</p>
+                                <p class="comment-photo-review-text">#{image.comment.content}</p>
+                                <h:panelGroup layout="block"
+                                              styleClass="comment-photo-review-actions"
+                                              rendered="#{image.visibility eq 'PENDING_REVIEW'}">
+                                    <p:commandButton value="Duyệt công khai"
+                                                     icon="pi pi-check"
+                                                     action="#{commentImageReviewController.approve(image)}"
+                                                     process="@this"
+                                                     update="@form"/>
+                                    <p:commandButton value="Từ chối"
+                                                     icon="pi pi-times"
+                                                     styleClass="ui-button-secondary"
+                                                     action="#{commentImageReviewController.reject(image)}"
+                                                     process="@this"
+                                                     update="@form"/>
+                                </h:panelGroup>
+                            </div>
+                        </article>
+                    </ui:repeat>
+                </div>
+            </h:form>
+        </main>
+    </ui:define>
+</ui:composition>

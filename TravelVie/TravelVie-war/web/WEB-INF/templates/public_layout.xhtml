@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:ui="jakarta.faces.facelets">
+<h:head>
+	<meta charset="UTF-8"/>
+	<meta name="viewport" content="width=device-width, initial-scale=1"/>
+	<meta name="robots" content="noindex, nofollow"/>
+	<title><ui:insert name="title">An Travel and Events</ui:insert></title>
+	<link rel="stylesheet"
+		href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;display=swap"/>
+	<h:outputStylesheet name="css/theme.css"/>
+	<h:outputStylesheet name="css/layout.css"/>
+	<ui:insert name="head"/>
+</h:head>
+<!-- Bố cục gọn cho người chưa đăng nhập: không menu, không chat -->
+<h:body styleClass="public-body">
+	<ui:include src="/WEB-INF/templates/UI_LanguageSwitch.xhtml"/>
+	<h:panelGroup id="localeContent" layout="block">
+		<span id="localePageTitle" class="locale-page-title" aria-hidden="true">
+			<ui:insert name="title">An Travel and Events</ui:insert>
+		</span>
+		<header class="public-bar">
+			<i class="pi pi-send" aria-hidden="true"></i>
+			<strong>An Travel and Events</strong>
+		</header>
+		<ui:insert name="content"/>
+	</h:panelGroup>
+</h:body>
+</html>

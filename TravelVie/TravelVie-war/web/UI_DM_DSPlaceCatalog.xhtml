@@ -1,0 +1,393 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="http://primefaces.org/ui">
+    <!-- [BỔ SUNG CỦA LOAN - DANH MỤC ĐỊA ĐIỂM/KHÁCH SẠN]
+         Tọa độ được chọn trên bản đồ; bộ lọc theo loại, đối tác và ưu tiên
+         được áp dụng đúng cho từng danh mục. -->
+        <main class="catalog-page place-page #{placeController.hotelCatalog ? 'hotel-page' : 'location-page'}">
+            <h:form id="mainForm">
+                <p:growl id="alerts" showDetail="true" life="3000"/>
+
+                <header class="catalog-heading place-heading">
+                    <div>
+                        <p class="catalog-eyebrow">#{msg['cat.48']}</p>
+                        <h1>#{placeController.hotelCatalog ? msg['cat.106'] : msg['cat.107']}</h1>
+                        <p>#{placeController.hotelCatalog ? msg['cat.108'] : msg['cat.109']}</p>
+                    </div>
+                    <p:commandButton value="#{placeController.hotelCatalog ? msg['cat.110'] : msg['cat.111']}"
+                                     icon="pi pi-plus"
+                                     action="#{placeController.preAdd}"
+                                     process="@this"
+                                     update=":mainForm:editDialog"
+                                     oncomplete="PF('placeEditDialog').show()"
+                                     styleClass="place-add-button"
+                                     rendered="#{roleBean.hasRole('ADMIN')}"/>
+                </header>
+
+                <section class="catalog-stats"
+                         aria-label="#{placeController.hotelCatalog ? msg['cat.112'] : msg['cat.113']}">
+                    <article class="catalog-stat place-stat">
+                        <span class="catalog-stat-icon"><i class="pi pi-map-marker"/></span>
+                        <div>
+                            <strong>#{placeController.totalCount}</strong>
+                            <span>#{placeController.hotelCatalog ? msg['cat.114'] : msg['cat.115']}</span>
+                        </div>
+                    </article>
+                    <article class="catalog-stat place-stat is-active">
+                        <span class="catalog-stat-icon"><i class="pi pi-check-circle"/></span>
+                        <div>
+                            <strong>#{placeController.activeCount}</strong>
+                            <span>#{msg['cat.52']}</span>
+                        </div>
+                    </article>
+                    <article class="catalog-stat place-stat is-hidden">
+                        <span class="catalog-stat-icon"><i class="pi pi-eye-slash"/></span>
+                        <div>
+                            <strong>#{placeController.hiddenCount}</strong>
+                            <span>#{msg['cat.53']}</span>
+                        </div>
+                    </article>
+                </section>
+
+                <section class="place-toolbar">
+                    <div class="catalog-filter-row">
+                        <p:inputText value="#{placeController.keyword}"
+                                     placeholder="#{placeController.hotelCatalog ? msg['cat.116'] : msg['cat.117']}">
+                            <p:ajax event="keyup"
+                                    listener="#{placeController.applyFilters}"
+                                    process="@this"
+                                    update=":mainForm:list :mainForm:alerts"/>
+                        </p:inputText>
+                        <ui:fragment rendered="#{not placeController.hotelCatalog}">
+                            <p:selectOneMenu id="filterType"
+                                             value="#{placeController.filterType}">
+                                <f:selectItem itemLabel="#{msg['cat.80']}" itemValue=""/>
+                                <f:selectItem itemLabel="Tham quan" itemValue="ATTRACTION"/>
+                                <f:selectItem itemLabel="#{msg['cat.9']}" itemValue="VENUE"/>
+                                <f:selectItem itemLabel="#{msg['cat.7']}" itemValue="RESTAURANT"/>
+                                <f:selectItem itemLabel="#{msg['cat.10']}" itemValue="OTHER"/>
+                                <p:ajax listener="#{placeController.loadList}"
+                                        process="@this"
+                                        update=":mainForm:list"/>
+                            </p:selectOneMenu>
+                        </ui:fragment>
+                        <p:selectOneMenu value="#{placeController.filterPartnerId}">
+                            <f:selectItem itemLabel="#{placeController.hotelCatalog ? msg['cat.118'] : msg['cat.119']}"
+                                          itemValue="#{null}"/>
+                            <f:selectItems value="#{placeController.filterPartnerList}"
+                                           var="partner"
+                                           itemLabel="#{partner.partnerName}"
+                                           itemValue="#{partner.partnerId}"/>
+                            <p:ajax listener="#{placeController.applyFilters}"
+                                    process="@this" update=":mainForm:list"/>
+                        </p:selectOneMenu>
+                        <p:selectOneMenu value="#{placeController.filterPriority}">
+                            <f:selectItem itemLabel="#{msg['cat.11']}" itemValue="#{null}"/>
+                            <f:selectItem itemLabel="#{msg['cat.12']}" itemValue="1"/>
+                            <f:selectItem itemLabel="#{msg['cat.13']}" itemValue="2"/>
+                            <f:selectItem itemLabel="#{msg['cat.14']}" itemValue="3"/>
+                            <f:selectItem itemLabel="#{msg['cat.15']}" itemValue="4"/>
+                            <f:selectItem itemLabel="#{msg['cat.16']}" itemValue="5"/>
+                            <p:ajax listener="#{placeController.applyFilters}"
+                                    process="@this" update=":mainForm:list"/>
+                        </p:selectOneMenu>
+                        <p:commandButton value="#{msg['cat.17']}" icon="pi pi-filter-slash"
+                                         process="@this"
+                                         action="#{placeController.clearFilters}"
+                                         update=":mainForm"/>
+                    </div>
+                    <div class="place-hidden-toggle">
+                        <p:selectBooleanCheckbox value="#{placeController.showHidden}"
+                                                 itemLabel="#{placeController.hotelCatalog ? msg['cat.120'] : msg['cat.121']}"
+                                                 rendered="#{roleBean.hasRole('ADMIN')}">
+                            <p:ajax listener="#{placeController.loadList}"
+                                    process="@this"
+                                    update=":mainForm:list"/>
+                        </p:selectBooleanCheckbox>
+                    </div>
+                </section>
+
+                <p:dialog id="editDialog"
+                          widgetVar="placeEditDialog"
+                          header="#{placeController.current.placeId == null ? (placeController.hotelCatalog ? msg['cat.122'] : msg['cat.123']) : (placeController.hotelCatalog ? msg['cat.124'] : msg['cat.125'])}"
+                          modal="true"
+                          closeOnEscape="true"
+                          resizable="false"
+                          fitViewport="true"
+                          visible="#{placeController.showEdit}"
+                          styleClass="catalog-edit-dialog place-edit-dialog"
+                          rendered="#{roleBean.hasRole('ADMIN')}">
+                    <div class="catalog-form-grid">
+                        <div class="catalog-field">
+                            <ui:fragment rendered="#{not placeController.hotelCatalog}">
+                                <p:outputLabel for="placeType" value="#{msg['cat.84']}"/>
+                                <p:selectOneMenu id="placeType"
+                                                 value="#{placeController.current.placeType}">
+                                    <f:selectItem itemLabel="#{msg['cat.85']}" itemValue="#{null}"/>
+                                    <f:selectItem itemLabel="Tham quan" itemValue="ATTRACTION"/>
+                                    <f:selectItem itemLabel="#{msg['cat.9']}" itemValue="VENUE"/>
+                                    <f:selectItem itemLabel="#{msg['cat.7']}" itemValue="RESTAURANT"/>
+                                    <f:selectItem itemLabel="#{msg['cat.10']}" itemValue="OTHER"/>
+                                </p:selectOneMenu>
+                            </ui:fragment>
+                            <ui:fragment rendered="#{placeController.hotelCatalog}">
+                                <h:outputLabel value="#{msg['cat.86']}"/>
+                                <span class="place-fixed-type">#{msg['cat.106']}</span>
+                            </ui:fragment>
+                        </div>
+                        <div class="catalog-field">
+                            <p:outputLabel for="partnerId" value="#{msg['cat.87']}"/>
+                            <p:selectOneMenu id="partnerId"
+                                             value="#{placeController.current.partnerId}">
+                                <f:selectItem itemLabel="#{msg['cat.88']}" itemValue="#{null}"/>
+                                <f:selectItems value="#{placeController.activePartnerList}" var="partner"
+                                               itemLabel="#{partner.partnerName}"
+                                               itemValue="#{partner.partnerId}"/>
+                            </p:selectOneMenu>
+                        </div>
+                        <div class="catalog-field">
+                            <p:outputLabel for="placeName"
+                                           value="#{placeController.hotelCatalog ? msg['cat.126'] : msg['cat.127']}"/>
+                            <p:inputText id="placeName"
+                                         value="#{placeController.current.placeName}"
+                                         maxlength="150"/>
+                        </div>
+                        <div class="catalog-field">
+                            <p:outputLabel for="province" value="#{msg['cat.90']}"/>
+                            <p:inputText id="province"
+                                         value="#{placeController.current.province}"
+                                         maxlength="100"/>
+                        </div>
+                        <div class="catalog-field catalog-field-full">
+                            <p:outputLabel for="address" value="#{msg['cat.24']}"/>
+                            <p:inputText id="address"
+                                         value="#{placeController.current.address}"
+                                         maxlength="255"/>
+                        </div>
+                        <div class="catalog-field catalog-field-full place-map-action">
+                            <span class="place-map-label">#{msg['cat.137']}</span>
+                            <p:commandButton type="button"
+                                             value="#{msg['cat.91']}"
+                                             icon="pi pi-map-marker"
+                                             styleClass="place-map-button"
+                                             onclick="PF('placeMapDialog').show(); return false;"/>
+                        </div>
+                        <div class="catalog-field">
+                            <p:outputLabel for="latitude" value="#{msg['cat.92']}"/>
+                            <p:inputText id="latitude"
+                                         value="#{placeController.current.latitude}"
+                                         maxlength="12"
+                                         readonly="true"
+                                         placeholder="#{msg['cat.93']}"/>
+                        </div>
+                        <div class="catalog-field">
+                            <p:outputLabel for="longitude" value="#{msg['cat.94']}"/>
+                            <p:inputText id="longitude"
+                                         value="#{placeController.current.longitude}"
+                                         maxlength="12"
+                                         readonly="true"
+                                         placeholder="#{msg['cat.93']}"/>
+                        </div>
+                        <div class="catalog-field">
+                            <p:outputLabel for="capacity" value="#{msg['cat.95']}"/>
+                            <p:inputText id="capacity"
+                                         value="#{placeController.current.capacity}"
+                                         maxlength="6"/>
+                        </div>
+                        <div class="catalog-field">
+                            <p:outputLabel for="phone" value="#{msg['cat.23']}"/>
+                            <p:inputText id="phone"
+                                         value="#{placeController.current.phone}"
+                                         maxlength="15"/>
+                        </div>
+                        <div class="catalog-field">
+                            <p:outputLabel for="priority" value="#{msg['cat.26']}"/>
+                            <p:spinner id="priority"
+                                       value="#{placeController.current.priority}"
+                                       min="1" max="5"/>
+                        </div>
+                    </div>
+                    <div class="catalog-dialog-actions">
+                        <p:commandButton value="#{msg['cat.27']}"
+                                         icon="pi pi-times"
+                                         process="@this"
+                                         update=":mainForm:editDialog"
+                                         action="#{placeController.actionCancel}"
+                                         styleClass="ui-button-secondary"/>
+                        <p:commandButton value="#{placeController.hotelCatalog ? msg['cat.128'] : msg['cat.129']}"
+                                         icon="pi pi-save"
+                                         process="@form"
+                                         update=":mainForm:list :mainForm:editDialog :mainForm:alerts"
+                                         action="#{placeController.actionSave}"
+                                         styleClass="place-save-button"/>
+                    </div>
+                </p:dialog>
+
+                <p:dialog id="mapDialog"
+                          header="#{msg['cat.91']}"
+                          widgetVar="placeMapDialog"
+                          modal="true"
+                          responsive="true"
+                          width="850"
+                          styleClass="place-map-dialog"
+                          onShow="window.placeMapPicker.open();">
+                    <p class="place-map-help">
+                        #{msg['cat.138']}
+                    </p>
+                    <div id="placeMapStatus" class="place-map-status" role="status"/>
+                    <div id="placeMapCoordinates" class="place-map-status"/>
+                    <div id="placeMapCanvas" class="place-map-canvas"/>
+                    <f:facet name="footer">
+                        <p:commandButton type="button"
+                                         value="Xong"
+                                         icon="pi pi-check"
+                                         onclick="PF('placeMapDialog').hide(); return false;"/>
+                    </f:facet>
+                </p:dialog>
+
+                <p:dialog id="locationViewDialog"
+                          header="#{msg['cat.149']}"
+                          widgetVar="placeLocationMapDialog"
+                          modal="true"
+                          responsive="true"
+                          width="760"
+                          closeOnEscape="true"
+                          styleClass="place-location-dialog"
+                          onShow="window.placeMapViewer.refresh();">
+                    <div id="placeLocationMapCanvas"
+                         class="place-location-map"
+                         role="application"
+                         aria-label="#{msg['cat.149']}"/>
+                    <div class="place-location-actions">
+                        <p:commandButton type="button"
+                                         value="#{msg['cat.150']}"
+                                         icon="pi pi-directions"
+                                         styleClass="place-directions-button"
+                                         onclick="window.placeMapViewer.openDirections(); return false;"/>
+                        <p class="place-location-note">#{msg['cat.153']}</p>
+                        <p class="place-location-credit">
+                            &#169; <a href="https://www.openstreetmap.org/copyright"
+                                     target="_blank"
+                                     rel="noopener noreferrer">OpenStreetMap contributors</a>
+                        </p>
+                        <p id="placeLocationMapStatus"
+                           class="place-location-status"
+                           role="status"
+                           aria-live="polite"
+                           data-map-error="#{msg['cat.152']}"
+                           data-map-ready="#{msg['cat.151']}"
+                           data-map-invalid="#{msg['cat.154']}">#{msg['cat.151']}</p>
+                    </div>
+                    <f:facet name="footer">
+                        <p:commandButton type="button"
+                                         value="#{msg['cat.27']}"
+                                         icon="pi pi-times"
+                                         onclick="PF('placeLocationMapDialog').hide(); return false;"/>
+                    </f:facet>
+                </p:dialog>
+
+                <div class="place-table-card">
+                    <p:dataTable id="list"
+                                 var="item"
+                                 value="#{placeController.itemList}"
+                                 paginator="true"
+                                 paginatorPosition="bottom"
+                                 rows="10"
+                                 rowsPerPageTemplate="10,20,50"
+                                 reflow="true"
+                                 emptyMessage="#{msg['cat.97']}">
+                        <p:column headerText="#{placeController.hotelCatalog ? msg['cat.106'] : msg['cat.130']}"
+                                  sortBy="#{item.placeName}" style="min-width:250px;">
+                            <div class="place-name-cell">
+                                <h:panelGroup layout="span" styleClass="place-icon">
+                                    <i class="pi pi-map-marker"/>
+                                </h:panelGroup>
+                                <div>
+                                    <strong>#{item.placeName}</strong>
+                                    <span>#{item.address}</span>
+                                </div>
+                            </div>
+                        </p:column>
+                        <p:column headerText="#{msg['cat.99']}" style="min-width:160px; text-align:center;"
+                                  rendered="#{not placeController.hotelCatalog}">
+                            <span class="place-type-badge">
+                                #{item.placeType eq 'ATTRACTION' ? msg['cat.146'] : item.placeType eq 'HOTEL' ? msg['cat.131'] : item.placeType eq 'VENUE' ? msg['cat.9'] : item.placeType eq 'RESTAURANT' ? msg['cat.7'] : msg['cat.10']}
+                            </span>
+                        </p:column>
+                        <p:column headerText="#{msg['cat.100']}" sortBy="#{item.province}" style="min-width:140px;">
+                            <h:outputText value="#{item.province}"/>
+                        </p:column>
+                        <p:column headerText="#{msg['cat.101']}" style="min-width:170px; text-align:center;">
+                            <span class="place-coordinate">
+                                <h:outputText value="#{item.latitude}, #{item.longitude}"/>
+                            </span>
+                        </p:column>
+                        <p:column headerText="#{msg['cat.102']}" style="min-width:100px; text-align:center;">
+                            <p:commandButton type="button"
+                                             value="#{msg['cat.148']}"
+                                             icon="pi pi-map-marker"
+                                             title="#{msg['cat.148']}"
+                                             ariaLabel="#{msg['cat.148']}: #{item.placeName}"
+                                             styleClass="place-map-link"
+                                             onclick="window.placeMapViewer.open(#{item.latitude},#{item.longitude}); return false;"
+                                             rendered="#{not empty item.latitude and not empty item.longitude}"/>
+                        </p:column>
+                        <p:column headerText="#{msg['cat.95']}" sortBy="#{item.capacity}" style="min-width:115px; text-align:center;">
+                            <span class="place-capacity"><i class="pi pi-users"/> #{item.capacity}</span>
+                        </p:column>
+                        <p:column headerText="#{msg['cat.87']}" style="min-width:190px;">
+                            <h:outputText value="#{placeController.partnerName(item.partnerId)}"/>
+                        </p:column>
+                        <p:column headerText="#{msg['cat.32']}" sortBy="#{item.priority}" style="min-width:105px; text-align:center;">
+                            <span class="place-priority"><i class="pi pi-star-fill"/> #{item.priority}</span>
+                        </p:column>
+                        <p:column headerText="#{msg['cat.33']}" style="min-width:135px; text-align:center;">
+                            <span class="catalog-status #{item.isHidden ? 'catalog-status-hidden' : 'catalog-status-active'}">
+                                #{item.isHidden ? msg['cat.43'] : msg['cat.44']}
+                            </span>
+                        </p:column>
+                        <p:column headerText="#{msg['cat.34']}" style="min-width:220px; text-align:center;"
+                                  rendered="#{roleBean.hasRole('ADMIN')}">
+                            <div class="place-actions">
+                                <p:commandButton value="#{msg['cat.35']}"
+                                                 icon="pi pi-pencil"
+                                                 process="@this"
+                                                 update=":mainForm:editDialog"
+                                                 action="#{placeController.preEdit(item)}"
+                                                 oncomplete="PF('placeEditDialog').show()"
+                                                 styleClass="place-edit-button"/>
+                                <p:commandButton value="#{item.isHidden ? msg['cat.45'] : msg['cat.46']}"
+                                                 icon="#{item.isHidden ? 'pi pi-eye' : 'pi pi-eye-slash'}"
+                                                 process="@this"
+                                                 update=":mainForm:list :mainForm:alerts"
+                                                 action="#{placeController.actionChangeHidden(item)}"
+                                                 styleClass="#{item.isHidden ? 'ui-button-success ui-button-outlined' : 'ui-button-warning ui-button-outlined'}">
+                                    <p:confirm header="#{msg['cat.103']}"
+                                               message="#{item.isHidden ? msg['cat.132'] : msg['cat.133']}: #{item.placeName}?"
+                                               icon="pi pi-exclamation-triangle"/>
+                                </p:commandButton>
+                                <p:commandButton value="#{msg['cat.37']}"
+                                                 icon="pi pi-trash"
+                                                 process="@this"
+                                                 update=":mainForm:list :mainForm:alerts"
+                                                 action="#{placeController.actionDelete(item)}"
+                                                 styleClass="ui-button-danger ui-button-outlined">
+                                    <p:confirm header="#{msg['cat.38']}"
+                                               message="#{msg['cat.105']}"
+                                               icon="pi pi-exclamation-triangle"/>
+                                </p:commandButton>
+                            </div>
+                        </p:column>
+                    </p:dataTable>
+                </div>
+
+                <p:confirmDialog global="true" showEffect="fade" hideEffect="fade" responsive="true" width="380"
+                                 rendered="#{roleBean.hasRole('ADMIN')}">
+                    <p:commandButton value="#{msg['cat.27']}" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
+                    <p:commandButton value="#{msg['cat.40']}" type="button" styleClass="ui-confirmdialog-yes ui-button-danger"/>
+                </p:confirmDialog>
+            </h:form>
+        </main>
+</ui:composition>

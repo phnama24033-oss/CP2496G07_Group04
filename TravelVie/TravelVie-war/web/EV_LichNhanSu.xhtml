@@ -1,0 +1,79 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<ui:define name="title">Lịch nhân sự sự kiện</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/event.css"/>
+	</ui:define>
+	<ui:define name="content">
+		<div class="ev-page">
+		<h:form id="workloadForm">
+			<p:messages id="alerts" closable="true"/>
+			<div class="ev-hero">
+				<div>
+					<span class="live-eyebrow"><i class="pi pi-users"></i>
+						PHÂN BỔ NHÂN SỰ</span>
+					<h2>Lịch và độ bận nhân sự</h2>
+					<p>Theo dõi các công việc đã phân công trong 14 ngày tới.</p>
+				</div>
+			</div>
+			<p:poll interval="60" global="false"
+					listener="#{eventWorkloadController.reload}"
+					update="workload alerts"/>
+			<h:panelGroup id="workload" layout="block">
+				<h:panelGroup layout="block" styleClass="ev-card live-empty"
+						rendered="#{empty eventWorkloadController.staffRowList}">
+					<i class="pi pi-calendar"></i>
+					<p>Chưa có công việc được phân công trong 14 ngày tới.</p>
+				</h:panelGroup>
+				<h:panelGroup layout="block" styleClass="staff-calendar-scroll"
+						rendered="#{not empty eventWorkloadController.staffRowList}">
+					<div class="staff-calendar">
+						<div class="staff-calendar-row header">
+							<div class="staff-calendar-person">Nhân sự</div>
+							<ui:repeat var="date"
+									value="#{eventWorkloadController.dateList}">
+								<div class="staff-calendar-day">
+									#{eventWorkloadController.dayLabel(date)}
+								</div>
+							</ui:repeat>
+						</div>
+						<ui:repeat var="staff"
+								value="#{eventWorkloadController.staffRowList}">
+							<div class="staff-calendar-row">
+								<div class="staff-calendar-person">
+									<h:graphicImage rendered="#{not empty staff.avatarUrl}"
+											value="#{staff.avatarUrl}"
+											styleClass="staff-calendar-avatar"
+											alt="#{staff.name}"/>
+									<h:panelGroup rendered="#{empty staff.avatarUrl}"
+											styleClass="avatar">#{staff.initials}</h:panelGroup>
+									<strong>#{staff.name}</strong>
+								</div>
+								<ui:repeat var="cell" value="#{staff.cellList}">
+									<div class="staff-calendar-cell #{cell.busy ? 'busy' : ''}">
+										<ui:repeat var="assignment"
+												value="#{cell.taskList}">
+											<div class="staff-task-chip"
+													title="#{assignment.eventName} · #{assignment.task.title}">
+												<strong>#{assignment.task.title}</strong>
+												<small>#{assignment.eventName}</small>
+											</div>
+										</ui:repeat>
+										<h:panelGroup rendered="#{not cell.busy}">
+											<span class="staff-free-mark">—</span>
+										</h:panelGroup>
+									</div>
+								</ui:repeat>
+							</div>
+						</ui:repeat>
+					</div>
+				</h:panelGroup>
+			</h:panelGroup>
+		</h:form>
+		</div>
+	</ui:define>
+</ui:composition>

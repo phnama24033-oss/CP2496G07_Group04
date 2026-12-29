@@ -1,0 +1,11 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets">
+	<!-- Đã gộp vào Lịch làm việc, trang này chỉ chuyển các liên kết cũ -->
+	<f:metadata>
+		<f:viewAction action="/TR_ThoiKhoaBieu?faces-redirect=true"
+				onPostback="false"/>
+	</f:metadata>
+	<ui:define name="title">#{msg['nav.workSchedule']}</ui:define>
+</ui:composition>

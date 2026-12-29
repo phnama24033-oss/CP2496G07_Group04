@@ -1,0 +1,251 @@
+<ui:composition template="/WEB-INF/templates/public_layout.xhtml"
+    xmlns="http://www.w3.org/1999/xhtml"
+    xmlns:h="jakarta.faces.html"
+    xmlns:f="jakarta.faces.core"
+    xmlns:ui="jakarta.faces.facelets"
+    xmlns:p="http://primefaces.org/ui">
+    <ui:define name="title">Cẩm nang du lịch | An Travel</ui:define>
+    <ui:define name="head">
+        <h:outputStylesheet name="css/public-guides.css"/>
+    </ui:define>
+    <ui:define name="content">
+        <main class="public-guide">
+            <header class="public-guide-heading">
+                <div>
+                    <span class="public-guide-eyebrow">AN TRAVEL · CẨM NANG</span>
+                    <h1>Gợi ý cho hành trình đáng nhớ</h1>
+                    <p>Kinh nghiệm, điểm đến và những điều hữu ích trước mỗi chuyến đi.</p>
+                </div>
+                <h:link outcome="/index" styleClass="public-guide-home">
+                    <i class="pi pi-home"/> Trang chủ
+                </h:link>
+            </header>
+
+            <h:form id="publicArticleForm" enctype="multipart/form-data">
+                <p:growl id="messages" showDetail="true" life="5000"/>
+
+                <h:panelGroup layout="block" styleClass="public-guide-grid"
+                              rendered="#{empty publicArticleController.selected}">
+                    <ui:repeat value="#{publicArticleController.publishedArticles}" var="guide">
+                        <article class="public-guide-card">
+                            <h:link outcome="/NT_CamNang" styleClass="public-guide-card-link">
+                                <f:param name="articleId" value="#{guide.articleId}"/>
+                                <h:panelGroup layout="block" styleClass="public-guide-card-cover"
+                                              rendered="#{not empty publicArticleController.getArticleCover(guide)}">
+                                    <img src="#{publicArticleController.getArticleCover(guide)}"
+                                         alt="#{publicArticleController.articleTitle(guide)}"/>
+                                </h:panelGroup>
+                                <h:panelGroup layout="block"
+                                              styleClass="public-guide-card-cover public-guide-cover-placeholder"
+                                              rendered="#{empty publicArticleController.getArticleCover(guide)}">
+                                    <i class="pi pi-map"/>
+                                </h:panelGroup>
+                                <div class="public-guide-card-copy">
+                                    <span class="public-guide-date">#{publicArticleController.articleDate(guide)}</span>
+                                    <h2>#{publicArticleController.articleTitle(guide)}</h2>
+                                    <p>#{publicArticleController.getArticleExcerpt(guide)}</p>
+                                    <span class="public-guide-read">Đọc bài viết <i class="pi pi-arrow-right"/></span>
+                                </div>
+                            </h:link>
+                        </article>
+                    </ui:repeat>
+                    <h:panelGroup layout="block" styleClass="public-guide-empty"
+                                  rendered="#{empty publicArticleController.publishedArticles}">
+                        Cẩm nang du lịch sẽ sớm được cập nhật.
+                    </h:panelGroup>
+                </h:panelGroup>
+
+                <h:panelGroup id="articleDetail" layout="block"
+                              styleClass="public-guide-detail"
+                              rendered="#{not empty publicArticleController.selected}">
+                    <nav class="public-guide-breadcrumb">
+                        <h:link outcome="/NT_CamNang" value="Cẩm nang"/>
+                        <i class="pi pi-angle-right"/>
+                        <span>#{publicArticleController.articleTitle(publicArticleController.selected)}</span>
+                    </nav>
+
+                    <article class="public-guide-story">
+                        <header>
+                            <span class="public-guide-eyebrow">CẨM NANG DU LỊCH</span>
+                            <h1>#{publicArticleController.articleTitle(publicArticleController.selected)}</h1>
+                            <div class="public-guide-meta">
+                                <span><i class="pi pi-calendar"/> #{publicArticleController.articleDate(publicArticleController.selected)}</span>
+                                <span><i class="pi pi-eye"/> #{publicArticleController.selected.viewCount} lượt xem</span>
+                            </div>
+                        </header>
+
+                        <ui:fragment rendered="#{not empty publicArticleController.detailImages}">
+                            <img src="#{publicArticleController.detailImages[0]}"
+                                 alt="#{publicArticleController.articleTitle(publicArticleController.selected)}"
+                                 class="public-guide-story-cover"/>
+                        </ui:fragment>
+                        <div class="public-guide-story-content">
+                            <ui:repeat value="#{publicArticleController.detailSections}" var="section">
+                                <p>#{section}</p>
+                            </ui:repeat>
+                        </div>
+                    </article>
+
+                    <h:panelGroup layout="block"
+                                  styleClass="public-guide-related-tours"
+                                  rendered="#{not empty publicArticleController.articleTours}">
+                        <div class="public-guide-section-heading">
+                            <span class="public-guide-eyebrow">GỢI Ý HÀNH TRÌNH</span>
+                            <h2>Tour liên quan</h2>
+                        </div>
+                        <div class="public-guide-tour-grid">
+                            <ui:repeat value="#{publicArticleController.articleTours}"
+                                       var="articleTour">
+                                <article class="public-guide-tour-card">
+                                    <span class="public-guide-tour-status">Đang mở bán</span>
+                                    <h3>#{publicArticleController.tourInfo(articleTour.tourId).tourName}</h3>
+                                    <strong>#{publicArticleController.tourPrice(articleTour.tourId)}</strong>
+                                    <p:commandButton value="Đặt ngay"
+                                                     icon="pi pi-calendar-plus"
+                                                     styleClass="public-guide-book-button"
+                                                     action="#{publicArticleController.bookTour(articleTour.tourId)}"
+                                                     ajax="false"
+                                                     process="@this"/>
+                                </article>
+                            </ui:repeat>
+                        </div>
+                    </h:panelGroup>
+
+                    <section class="public-guide-faq">
+                        <h2>Câu hỏi thường gặp</h2>
+                        <ui:repeat value="#{publicArticleController.faqs}" var="faq">
+                            <details>
+                                <summary>#{faq.question}</summary>
+                                <p>#{faq.answer}</p>
+                            </details>
+                        </ui:repeat>
+                        <h:panelGroup rendered="#{empty publicArticleController.faqs}">
+                            <p>Chưa có câu hỏi thường gặp.</p>
+                        </h:panelGroup>
+                    </section>
+
+                    <section class="public-guide-comments">
+                        <div class="public-guide-comments-heading">
+                            <div>
+                                <span class="public-guide-eyebrow">TRAO ĐỔI</span>
+                                <h2>Bình luận và đánh giá</h2>
+                            </div>
+                            <strong>#{publicArticleController.averageRating} <i class="pi pi-star-fill"/>
+                                <small>(#{publicArticleController.ratingCount})</small>
+                            </strong>
+                        </div>
+
+                        <h:panelGroup layout="block" styleClass="public-guide-comment-form"
+                                      rendered="#{roleBean.loggedIn}">
+                            <p:outputLabel for="memberRating" value="Đánh giá bài viết"/>
+                            <p:rating id="memberRating"
+                                      value="#{publicArticleController.selectedRating}"
+                                      stars="5" cancel="false"/>
+                            <p:outputLabel for="memberComment" value="Nhận xét"/>
+                            <p:inputTextarea id="memberComment"
+                                             value="#{publicArticleController.commentContent}"
+                                             rows="4" maxlength="1000"
+                                             placeholder="Chia sẻ cảm nhận của bạn"/>
+                            <p:outputLabel value="Ảnh trải nghiệm (tối đa 3 ảnh, 5 MB/ảnh)"/>
+                            <p:fileUpload id="memberCommentPhotos"
+                                          mode="advanced" auto="true" multiple="true"
+                                          accept="image/jpeg,image/png,image/webp"
+                                          label="Chọn ảnh"
+                                          listener="#{publicArticleController.handleCommentImageUpload}"
+                                          update=":publicArticleForm:messages :publicArticleForm:commentImagePreview">
+                                <p:validateFile fileLimit="3" sizeLimit="5242880"
+                                                allowTypes="/(\.|\/)(jpe?g|png|webp)$/"/>
+                            </p:fileUpload>
+                            <p class="public-guide-photo-note">
+                                Ảnh sẽ được kiểm duyệt trước khi hiển thị công khai.
+                            </p>
+                            <p:commandButton value="Gửi đánh giá"
+                                             icon="pi pi-send"
+                                             action="#{publicArticleController.submitComment}"
+                                             process="@this memberRating memberComment"
+                                             update=":publicArticleForm:messages :publicArticleForm:articleDetail"/>
+                        </h:panelGroup>
+
+                        <h:panelGroup layout="block" styleClass="public-guide-comment-form"
+                                      rendered="#{not roleBean.loggedIn}">
+                            <p class="public-guide-anonymous-note">
+                                Bình luận của bạn sẽ hiển thị với tên <strong>Khách ẩn danh</strong>.
+                                Đánh giá sao dành cho tài khoản đã đăng nhập.
+                                Ảnh đính kèm chỉ Admin và nhân viên điều hành xem được.
+                            </p>
+                            <p:outputLabel for="guestComment" value="Bình luận"/>
+                            <p:inputTextarea id="guestComment"
+                                             value="#{publicArticleController.commentContent}"
+                                             rows="4" maxlength="1000"
+                                             placeholder="Để lại câu hỏi hoặc chia sẻ của bạn"/>
+                            <p:outputLabel value="Ảnh trải nghiệm (tối đa 3 ảnh, 5 MB/ảnh)"/>
+                            <p:fileUpload id="guestCommentPhotos"
+                                          mode="advanced" auto="true" multiple="true"
+                                          accept="image/jpeg,image/png,image/webp"
+                                          label="Chọn ảnh"
+                                          listener="#{publicArticleController.handleCommentImageUpload}"
+                                          update=":publicArticleForm:messages :publicArticleForm:commentImagePreview">
+                                <p:validateFile fileLimit="3" sizeLimit="5242880"
+                                                allowTypes="/(\.|\/)(jpe?g|png|webp)$/"/>
+                            </p:fileUpload>
+                            <p:commandButton value="Gửi bình luận"
+                                             icon="pi pi-send"
+                                             action="#{publicArticleController.submitComment}"
+                                             process="@this guestComment"
+                                             update=":publicArticleForm:messages :publicArticleForm:articleDetail"/>
+                        </h:panelGroup>
+
+                        <h:panelGroup id="commentImagePreview" layout="block"
+                                      styleClass="public-guide-photo-preview">
+                            <ui:repeat value="#{publicArticleController.pendingCommentImageNames}"
+                                       var="pendingPhoto">
+                                <div class="public-guide-photo-preview-item">
+                                    <img src="#{publicArticleController.pendingCommentImageUrl(pendingPhoto)}"
+                                         alt="Ảnh trải nghiệm đang chờ gửi"/>
+                                    <p:commandButton value="Gỡ ảnh"
+                                                     icon="pi pi-times"
+                                                     styleClass="ui-button-secondary"
+                                                     action="#{publicArticleController.removePendingCommentImage(pendingPhoto)}"
+                                                     process="@this"
+                                                     update=":publicArticleForm:messages :publicArticleForm:commentImagePreview"/>
+                                </div>
+                            </ui:repeat>
+                        </h:panelGroup>
+
+                        <h:panelGroup rendered="#{empty publicArticleController.articleComments}"
+                                      layout="block" styleClass="public-guide-no-comments">
+                            Chưa có bình luận nào. Hãy là người đầu tiên chia sẻ nhé.
+                        </h:panelGroup>
+                        <div class="public-guide-comment-list">
+                            <ui:repeat value="#{publicArticleController.articleComments}" var="comment">
+                                <article class="public-guide-comment">
+                                    <span class="public-guide-comment-avatar">
+                                        #{publicArticleController.commentUserName(comment).substring(0,1).toUpperCase()}
+                                    </span>
+                                    <div>
+                                        <strong>#{publicArticleController.commentUserName(comment)}</strong>
+                                        <h:panelGroup rendered="#{not empty comment.rating}"
+                                                      styleClass="public-guide-comment-rating">
+                                            #{comment.rating} <i class="pi pi-star-fill"/>
+                                        </h:panelGroup>
+                                        <p>#{comment.content}</p>
+                                        <div class="public-guide-comment-photos">
+                                            <ui:repeat value="#{publicArticleController.publicImagesFor(comment)}"
+                                                       var="commentPhoto">
+                                                <a href="#{publicArticleController.publicCommentImageUrl(commentPhoto)}"
+                                                   target="_blank" rel="noopener noreferrer">
+                                                    <img src="#{publicArticleController.publicCommentImageUrl(commentPhoto)}"
+                                                         alt="Ảnh trải nghiệm của khách hàng"/>
+                                                </a>
+                                            </ui:repeat>
+                                        </div>
+                                    </div>
+                                </article>
+                            </ui:repeat>
+                        </div>
+                    </section>
+                </h:panelGroup>
+            </h:form>
+        </main>
+    </ui:define>
+</ui:composition>

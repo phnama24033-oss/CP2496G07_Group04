@@ -1,0 +1,181 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<f:metadata>
+		<f:viewAction action="#{tourStatController.initializeOverview}"
+				onPostback="false"/>
+	</f:metadata>
+	<ui:define name="title">#{msg['nav.tourOverview']}</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/tour-manage.css"/>
+		<h:outputStylesheet name="css/tour-stat.css"/>
+		<h:outputScript name="js/tour-charts.js"/>
+	</ui:define>
+	<ui:define name="content">
+		<main class="tour-page">
+			<h:form id="statForm">
+				<p:growl id="growl" showDetail="false" life="5000"/>
+				<header class="tour-hero">
+					<div>
+						<h1>#{msg['nav.tourOverview']}</h1>
+						<p class="tour-subtitle">
+							#{roleBean.hasRole('ADMIN') ? msg['stat.overview.adminHint'] : msg['stat.overview.creatorHint']}
+						</p>
+					</div>
+				</header>
+
+				<section class="tour-filter-card">
+					<div class="tour-filter-grid">
+						<div class="tour-field">
+							<h:outputLabel for="fromDate_input" value="#{msg['common.date.from']}"/>
+							<p:datePicker id="fromDate" pattern="dd/MM/yyyy"
+									value="#{tourStatController.fromDate}"
+									showIcon="true"/>
+						</div>
+						<div class="tour-field">
+							<h:outputLabel for="toDate_input" value="#{msg['common.date.to']}"/>
+							<p:datePicker id="toDate" pattern="dd/MM/yyyy"
+									value="#{tourStatController.toDate}"
+									showIcon="true"/>
+						</div>
+						<div class="tour-field">
+							<h:outputLabel for="tour" value="Tour"/>
+							<p:selectOneMenu id="tour" filter="true"
+									filterMatchMode="contains"
+									value="#{tourStatController.tourId}">
+								<f:selectItem itemLabel="#{msg['common.all']}"
+										itemValue="#{null}"/>
+								<f:selectItems value="#{tourStatController.tourOptions}"
+										var="tour" itemValue="#{tour.tourId}"
+										itemLabel="#{tour.tourName}"/>
+							</p:selectOneMenu>
+						</div>
+						<div class="tour-field is-action">
+							<p:commandButton value="#{msg['common.filter']}"
+									icon="pi pi-filter" process="@form"
+									update="statPanel growl"
+									action="#{tourStatController.loadOverview}"/>
+						</div>
+					</div>
+				</section>
+
+				<h:panelGroup id="statPanel" layout="block">
+					<h:panelGroup layout="block"
+							rendered="#{not empty tourStatController.overview}">
+						<h2 class="stat-heading">#{msg['stat.section.now']}</h2>
+						<p class="stat-hint">#{msg['stat.section.nowHint']}</p>
+						<div class="stat-cards">
+							<ui:include src="/WEB-INF/templates/UI_TR_TheSoLieu.xhtml">
+								<ui:param name="icon" value="pi-shopping-bag"/>
+								<ui:param name="label" value="#{msg['stat.approved']}"/>
+								<ui:param name="value" value="#{tourStatController.approvedCount}"/>
+								<ui:param name="hint" value="#{msg['stat.approvedHint']}"/>
+								<ui:param name="outcome" value="/TR_DSTour"/>
+								<ui:param name="linkStatus" value="APPROVED"/>
+								<ui:param name="linkTourId" value="#{tourStatController.shownTourId}"/>
+							</ui:include>
+							<ui:include src="/WEB-INF/templates/UI_TR_TheSoLieu.xhtml">
+								<ui:param name="icon" value="pi-hourglass"/>
+								<ui:param name="label" value="#{msg['stat.pending']}"/>
+								<ui:param name="value" value="#{tourStatController.pendingCount}"/>
+								<ui:param name="hint" value="#{msg['stat.pendingHint']}"/>
+								<ui:param name="outcome" value="/TR_DSTour"/>
+								<ui:param name="linkStatus" value="PENDING"/>
+								<ui:param name="linkTourId" value="#{tourStatController.shownTourId}"/>
+							</ui:include>
+							<ui:include src="/WEB-INF/templates/UI_TR_TheSoLieu.xhtml">
+								<ui:param name="icon" value="pi-calendar"/>
+								<ui:param name="label" value="#{msg['stat.upcoming']}"/>
+								<ui:param name="value" value="#{tourStatController.overview.upcomingCount}"/>
+								<ui:param name="hint" value="#{msg['stat.upcomingHint']}"/>
+								<ui:param name="outcome" value="/TR_DSChuyen"/>
+								<ui:param name="linkView" value="upcoming"/>
+								<ui:param name="linkTourId" value="#{tourStatController.shownTourId}"/>
+							</ui:include>
+						</div>
+						<div class="stat-charts is-main-side">
+							<ui:include src="/WEB-INF/templates/UI_TourChart.xhtml">
+								<ui:param name="chart" value="#{tourStatController.occupancyChart}"/>
+								<ui:param name="title" value="#{msg['stat.chart.occupancy']}"/>
+								<ui:param name="hint" value="#{msg['stat.chart.occupancyHint']}"/>
+							</ui:include>
+							<ui:include src="/WEB-INF/templates/UI_TourChart.xhtml">
+								<ui:param name="chart" value="#{tourStatController.tourStatusChart}"/>
+								<ui:param name="title" value="#{msg['stat.chart.tourStatus']}"/>
+								<ui:param name="hint" value=""/>
+							</ui:include>
+							<ui:include src="/WEB-INF/templates/UI_TourChart.xhtml">
+								<ui:param name="chart" value="#{tourStatController.topPlaceChart}"/>
+								<ui:param name="title" value="#{msg['stat.chart.places']}"/>
+								<ui:param name="hint" value="#{msg['stat.chart.placesHint']}"/>
+							</ui:include>
+						</div>
+
+						<h2 class="stat-heading">
+							<h:outputFormat value="#{msg['stat.section.period']}">
+								<f:param value="#{tourStatController.shownPeriod}"/>
+							</h:outputFormat>
+						</h2>
+						<p class="stat-hint">#{msg['stat.section.periodHint']}</p>
+						<div class="stat-cards">
+							<ui:include src="/WEB-INF/templates/UI_TR_TheSoLieu.xhtml">
+								<ui:param name="icon" value="pi-users"/>
+								<ui:param name="label" value="#{msg['stat.fillRate']}"/>
+								<ui:param name="value" value="#{empty tourStatController.overview.fillPercent ? '–' : tourStatController.overview.fillPercent}#{empty tourStatController.overview.fillPercent ? '' : '%'}"/>
+								<ui:param name="hint" value="#{msg['stat.seatsSold']}"/>
+								<ui:param name="hintA" value="#{tourStatController.overview.soldSeats}"/>
+								<ui:param name="hintB" value="#{tourStatController.overview.totalSeats}"/>
+								<ui:param name="linkView" value="seats"/>
+								<ui:param name="linkFrom" value="#{tourStatController.shownFrom}"/>
+								<ui:param name="linkTo" value="#{tourStatController.shownTo}"/>
+								<ui:param name="linkTourId" value="#{tourStatController.shownTourId}"/>
+								<ui:param name="outcome" value="/TR_DSChuyen"/>
+							</ui:include>
+							<ui:include src="/WEB-INF/templates/UI_TR_TheSoLieu.xhtml">
+								<ui:param name="icon" value="pi-clock"/>
+								<ui:param name="label" value="#{msg['stat.onTimeRate']}"/>
+								<ui:param name="value" value="#{empty tourStatController.overview.onTimePercent ? '–' : tourStatController.overview.onTimePercent}#{empty tourStatController.overview.onTimePercent ? '' : '%'}"/>
+								<ui:param name="hint" value="#{msg['stat.onTimeDetail']}"/>
+								<ui:param name="hintA" value="#{tourStatController.overview.onTimeCount}"/>
+								<ui:param name="hintB" value="#{tourStatController.overview.checkinCount}"/>
+								<ui:param name="hintC" value="#{tourStatController.overview.checkedTripCount}"/>
+								<ui:param name="linkView" value="checkin"/>
+								<ui:param name="linkFrom" value="#{tourStatController.shownFrom}"/>
+								<ui:param name="linkTo" value="#{tourStatController.shownTo}"/>
+								<ui:param name="linkTourId" value="#{tourStatController.shownTourId}"/>
+								<ui:param name="outcome" value="/TR_DSChuyen"/>
+							</ui:include>
+						</div>
+						<div class="stat-charts is-main-side">
+							<ui:include src="/WEB-INF/templates/UI_TourChart.xhtml">
+								<ui:param name="chart" value="#{tourStatController.monthChart}"/>
+								<ui:param name="title" value="#{msg['stat.chart.months']}"/>
+								<ui:param name="hint" value=""/>
+							</ui:include>
+							<ui:include src="/WEB-INF/templates/UI_TourChart.xhtml">
+								<ui:param name="chart" value="#{tourStatController.delayTrendChart}"/>
+								<ui:param name="title" value="#{msg['stat.chart.delayTrend']}"/>
+								<ui:param name="hint" value="#{msg['stat.chart.delayTrendHint']}"/>
+							</ui:include>
+						</div>
+					</h:panelGroup>
+					<ui:fragment rendered="#{empty tourStatController.overview}">
+						<ui:include src="/WEB-INF/templates/UI_TR_TrangThaiRong.xhtml">
+							<ui:param name="icon" value="pi-exclamation-circle"/>
+							<ui:param name="tone" value="is-error"/>
+							<ui:param name="title" value="#{msg['tour.error.overview']}"/>
+							<ui:param name="text" value="#{msg['tour.error.overview.text']}"/>
+							<ui:param name="actionLabel" value="#{msg['tour.error.retry']}"/>
+							<ui:param name="actionIcon" value="pi-refresh"/>
+							<ui:param name="actionOutcome" value="/TR_ThongKeTour"/>
+						</ui:include>
+					</ui:fragment>
+				</h:panelGroup>
+			</h:form>
+			<ui:include src="/WEB-INF/templates/UI_TR_DangTai.xhtml"/>
+		</main>
+	</ui:define>
+</ui:composition>
