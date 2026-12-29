@@ -66,7 +66,7 @@ public class PaymentServiceImpl extends AbstractService
 	private static final String VNPAY_RETURN_URL_PROPERTY =
 			"antravel.vnpay.returnUrl";
 	private static final String VNPAY_SANDBOX_PAY_URL =
-			"https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
+			"https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html";
 	private static final String SYSTEM_USER_ENV = "ANTRAVEL_SYSTEM_USER_ID";
 	private static final String SYSTEM_USER_PROPERTY =
 			"antravel.systemUserId";

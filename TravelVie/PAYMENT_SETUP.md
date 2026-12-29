@@ -2,10 +2,10 @@
 
 ## Cấu hình nhanh trên Windows + GlassFish
 
-GlassFish hiện phục vụ EAR tại context root `/TravelVie-war`, với cổng mặc
-định `8080`; địa chỉ local là `http://localhost:8080/TravelVie-war`. WAR
-descriptor khai báo `/TravelVie`, nên hãy kiểm tra lại context root sau mỗi
-lần redeploy và dùng đường dẫn đang thực sự truy cập được.
+GlassFish hiện phục vụ ứng dụng tại context root `/TravelVie-war`, với cổng
+mặc định `8080`; địa chỉ local là `http://localhost:8080/TravelVie-war`.
+`glassfish-web.xml` khai báo `/TravelVie`, nên kiểm tra lại context root sau
+mỗi lần deploy và dùng đường dẫn đang thực sự truy cập được.
 
 1. Đăng ký tài khoản tại VNPay Sandbox để lấy `TmnCode` và `HashSecret`.
 2. Cấu hình các biến môi trường dưới đây trên máy chạy GlassFish. Có thể đặt
@@ -23,7 +23,8 @@ lần redeploy và dùng đường dẫn đang thực sự truy cập được.
    } finally {
        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($secretPointer)
    }
-   $env:ANTRAVEL_VNPAY_RETURN_URL = Read-Host "Public HTTPS return URL"
+   $env:ANTRAVEL_VNPAY_RETURN_URL =
+       Read-Host "Return URL (public HTTPS/tunnel, or local if Sandbox allows)"
    $env:ANTRAVEL_SYSTEM_USER_ID = Read-Host "Verified system-user ID"
    ```
 
@@ -36,8 +37,11 @@ lần redeploy và dùng đường dẫn đang thực sự truy cập được.
 3. Trong cấu hình merchant VNPay Sandbox, đặt IPN URL thành
    `https://<public-host>/TravelVie-war/payment/vnpay-ipn`. VNPay phải truy cập
    được URL này. Khi phát triển local, dùng HTTPS tunnel trỏ về cổng GlassFish
-   (ví dụ `8080`); `localhost` không dùng được làm IPN URL. Nếu dùng tunnel,
-   hãy dùng cùng hostname tunnel cho return URL và IPN URL. Return URL local
+   (ví dụ `8080`); `localhost` không dùng được làm IPN URL. Nếu chưa có
+   hostname công khai, chỉ có thể thử browser return bằng URL local ở trên nếu
+   Sandbox chấp nhận; IPN và kiểm thử end-to-end phải đợi đến khi có HTTPS
+   tunnel/domain. Nếu dùng tunnel, hãy dùng cùng hostname tunnel cho return URL
+   và IPN URL. Return URL local
    có thể là `http://localhost:8080/TravelVie-war/payment/vnpay-return` nếu tài
    khoản sandbox chấp nhận; trình duyệt thanh toán phải chạy trên cùng máy.
 4. Cấu hình vé QR:
@@ -65,7 +69,8 @@ lần redeploy và dùng đường dẫn đang thực sự truy cập được.
    sau khi thanh toán sandbox thành công, kết quả phải chuyển sang `PAID` và
    vé QR xuất hiện trong tài khoản khách hàng.
 
-VNPay checkout mặc định dùng payment URL sandbox. Chỉ đặt
+VNPay checkout mặc định dùng endpoint TEST trong thông tin merchant:
+`https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html`. Chỉ đặt
 `ANTRAVEL_VNPAY_PAY_URL` khi cần đổi endpoint; không dùng chung `TmnCode` hoặc
 `HashSecret` giữa sandbox và production. Biến môi trường phải có trong chính
 tiến trình GlassFish, không chỉ trong terminal khác mở sau khi server đã chạy.
