@@ -1,0 +1,67 @@
+/*
+ *  Filename	:	event-package.css
+ *  Purpose	:	Khung them, sua goi su kien
+ *  Create date	:	29/12/2026
+ *  Author	:	Project Team
+ *  Version	:	1.0
+ *  Copyright	:	An Travel and Events
+ */
+/* Khung không cao quá màn hình, phần nội dung tự cuộn */
+.ui-dialog.pkg-dialog .ui-dialog-content {
+	max-height: calc(100vh - 110px) !important;
+	overflow-y: auto !important;
+}
+
+.pkg-dialog .ev-full,
+.pkg-dialog .ev-full input {
+	box-sizing: border-box;
+	width: 100%;
+}
+
+.pkg-row {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: .8rem;
+}
+
+.pkg-dialog #packageMap {
+	border-radius: 12px;
+}
+
+.pkg-dialog #findPlace {
+	margin-top: .4rem;
+	padding: .45rem 1.1rem;
+	border: 1px solid #277065;
+	border-radius: 8px;
+	color: #fff;
+	background: #277065;
+	cursor: pointer;
+}
+
+.pkg-view .pkg-cover {
+	width: 100%;
+	max-height: 280px;
+	object-fit: cover;
+	border-radius: 14px;
+}
+
+.pkg-view .pkg-type {
+	display: inline-block;
+	margin-top: .8rem;
+	color: #277065;
+	font-weight: 700;
+}
+
+.pkg-view .pkg-price {
+	color: #b4532a;
+	font-size: 1.15rem;
+	font-weight: 800;
+}
+
+.pkg-view .pkg-text {
+	white-space: pre-line;
+}
+
+.pkg-view #viewMap {
+	border-radius: 12px;
+}

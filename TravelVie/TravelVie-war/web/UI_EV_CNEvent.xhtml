@@ -1,0 +1,86 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<!-- Khung nổi tạo / sửa sự kiện, hiện ngay trên trang đang xem -->
+	<p:dialog id="eventDialog" widgetVar="eventDialog" modal="true"
+			visible="#{eventController.showEdit}" width="620"
+			responsive="true" draggable="false" resizable="false"
+			closeOnEscape="true" styleClass="ev-dialog"
+			header="#{eventController.updateEvent.eventId == null
+					? msg['event.editor.create'] : msg['event.editor.edit']}">
+		<p:ajax event="close" listener="#{eventController.actionCancelDialog}"
+				process="@this"/>
+		<div class="ev-dialog-body ev-form">
+			<p:messages id="eventDialogAlerts" closable="true"
+					rendered="#{eventController.showEdit}"/>
+			<p class="ev-dialog-hint">
+				<i class="pi pi-info-circle"></i>
+				#{msg['event.editor.hint']}
+			</p>
+			<div>
+				<label>#{msg['event.editor.name']}</label>
+				<p:inputText value="#{eventController.updateEvent.eventName}"
+						maxlength="200" styleClass="ev-full"/>
+			</div>
+			<div>
+				<label>#{msg['event.editor.type']}</label>
+				<p:selectOneMenu value="#{eventController.updateEvent.eventType}"
+						editable="true" required="true" style="width: 100%"
+						requiredMessage="#{msg['event.editor.requiredType']}">
+					<f:selectItem itemLabel="#{msg['event.editor.type.conference']}"
+							itemValue="Hội nghị"/>
+					<f:selectItem itemLabel="#{msg['event.editor.type.seminar']}"
+							itemValue="Hội thảo"/>
+					<f:selectItem itemLabel="#{msg['event.editor.type.gala']}"
+							itemValue="Tiệc / Gala dinner"/>
+					<f:selectItem
+							itemLabel="#{msg['event.editor.type.teamBuilding']}"
+							itemValue="Team building"/>
+					<f:selectItem itemLabel="#{msg['event.editor.type.launch']}"
+							itemValue="Lễ ra mắt"/>
+					<f:selectItem
+							itemLabel="#{msg['event.editor.type.appreciation']}"
+							itemValue="Tri ân khách hàng"/>
+				</p:selectOneMenu>
+			</div>
+			<div class="ev-grid2">
+				<div>
+					<label>#{msg['event.editor.start']}</label>
+					<p:datePicker value="#{eventController.updateEvent.startAt}"
+							pattern="dd/MM/yyyy HH:mm" showTime="true"
+							required="true" style="width: 100%"
+							inputStyle="width: 100%" appendTo="@(body)"
+							requiredMessage="#{msg['event.editor.requiredStart']}"/>
+				</div>
+				<div>
+					<label>#{msg['event.editor.end']}</label>
+					<p:datePicker value="#{eventController.updateEvent.endAt}"
+							pattern="dd/MM/yyyy HH:mm" showTime="true"
+							required="true" style="width: 100%"
+							inputStyle="width: 100%" appendTo="@(body)"
+							requiredMessage="#{msg['event.editor.requiredEnd']}"/>
+				</div>
+			</div>
+			<div>
+				<label>#{msg['event.editor.guestCount']}</label>
+				<p:spinner value="#{eventController.updateEvent.guestCount}"
+						min="1" required="true" style="width: 100%"
+						requiredMessage="#{msg['event.editor.requiredGuestCount']}"/>
+			</div>
+			<div class="ev-dialog-actions">
+				<p:commandButton value="#{msg['common.cancel']}" icon="pi pi-times"
+						styleClass="ui-button-flat"
+						action="#{eventController.actionCancelDialog}"
+						process="@this" update="@form" immediate="true"
+						oncomplete="PF('eventDialog').hide()"/>
+				<p:commandButton value="#{msg['common.save']}" icon="pi pi-check"
+						action="#{eventController.actionSaveEvent}"
+						process="@this eventDialog" update="@form"
+						oncomplete="if (args.validationFailed) PF('eventDialog').show()"/>
+			</div>
+		</div>
+	</p:dialog>
+</ui:composition>

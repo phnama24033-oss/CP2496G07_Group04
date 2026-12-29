@@ -1,0 +1,321 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<ui:define name="title">Trợ lý AI</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/event.css"/>
+		<h:outputScript name="js/event.js" target="head"/>
+	</ui:define>
+	<ui:define name="content">
+		<div class="ev-page">
+		<h:form id="eventForm">
+			<ui:include src="/UI_EV_XemHeader.xhtml">
+				<ui:param name="section" value="ai"/>
+				<ui:param name="extraOpen" value="#{false}"/>
+			</ui:include>
+			<h:panelGroup layout="block" styleClass="ev-card"
+					rendered="#{eventController.event != null
+							and not eventController.canViewAi}">
+				Chỉ điều hành phụ trách và quản trị viên dùng được trợ lý AI.
+			</h:panelGroup>
+			<h:panelGroup rendered="#{eventController.event != null
+					and eventController.canViewAi}" layout="block">
+	<div class="ai-wrap">
+		<h:panelGroup layout="block" styleClass="ai-warn"
+				rendered="#{not aiController.configured}">
+			<strong>Chưa cấu hình khóa Gemini API.</strong>
+			Hãy đặt biến môi trường GEMINI_API_KEY (hoặc JVM option
+			-Dantravel.gemini.apiKey) trên máy chủ rồi khởi động lại để dùng AI.
+		</h:panelGroup>
+		<div class="ai-intro">
+			<i class="pi pi-sparkles"></i>
+			<div>
+				<strong>Trợ lý AI cho sự kiện này.</strong>
+				Kết quả luôn là bản nháp: bạn sửa trực tiếp ngay trên kết quả, rồi
+				mới chấp nhận để lưu hoặc từ chối.
+			</div>
+		</div>
+		<h:panelGroup layout="block" rendered="#{not aiController.canUse}">
+			<p>Sự kiện đã hủy nên không dùng được trợ lý AI.</p>
+		</h:panelGroup>
+		<p:inputTextarea id="aiNote" styleClass="ai-note" rows="2"
+				maxlength="500" autoResize="true"
+				value="#{aiController.note}"
+				disabled="#{not aiController.canUse}"
+				placeholder="Ghi chú thêm cho AI (không bắt buộc), ví dụ: khách VIP, ưu tiên tiết kiệm, có tiệc ngoài trời"/>
+
+		<h:panelGroup id="aiCards" layout="block" styleClass="ai-grid">
+			<ui:repeat var="card" varStatus="st"
+					value="#{aiController.cardList}">
+				<div class="ai-card #{card.focus ? 'focus' : ''}" style="--i: #{st.index}">
+					<span class="ai-ico"><i class="#{card.icon}"></i></span>
+					<h4>#{card.title}</h4>
+					<p>#{card.text}</p>
+					<h:panelGroup rendered="#{card.choice}">
+						<p:selectOneButton value="#{aiController.timelineMode}">
+							<f:selectItem itemLabel="Timeline" itemValue="TIMELINE"/>
+							<f:selectItem itemLabel="Checklist" itemValue="CHECKLIST"/>
+							<p:ajax process="@this" update=":eventForm:aiCards"/>
+						</p:selectOneButton>
+					</h:panelGroup>
+					<p:commandButton value="Tạo gợi ý" icon="pi pi-bolt"
+							styleClass="ai-run"
+							disabled="#{not aiController.canUse}"
+							action="#{aiController.actionGenerate(card.code)}"
+							process="@this :eventForm:aiNote" update="@form"
+							onstart="EvAi.start('#{card.title}')"
+							oncomplete="EvAi.stop()" onerror="EvAi.stop()"/>
+				</div>
+			</ui:repeat>
+		</h:panelGroup>
+
+		<h:panelGroup id="aiResultPanel" layout="block"
+				rendered="#{aiController.current != null}"
+				styleClass="ai-result">
+			<div class="ai-result-head">
+				<h3>
+					<h:outputText value="#{aiController.currentFeature.label}"
+							rendered="#{aiController.currentFeature != null}"/>
+					<h:outputText value="Yêu cầu tự do"
+							rendered="#{aiController.currentFeature == null}"/>
+				</h3>
+				<span class="ev-tag #{aiController.current.status eq 'ACCEPTED' ? 'COMPLETED' : (aiController.current.status eq 'REJECTED' ? 'REJECTED' : 'PENDING')}">
+					#{aiController.statusLabel(aiController.current.status)}
+				</span>
+				<p:commandButton value="#{msg['common.close']}" icon="pi pi-times"
+						styleClass="ui-button-flat"
+						action="#{aiController.actionClose}"
+						process="@this" update="@form"/>
+			</div>
+
+			<h:panelGroup layout="block" styleClass="ev-hint"
+					rendered="#{aiController.editable}">
+				<i class="pi pi-pencil"></i>
+				<span>Bấm vào chữ, giờ, số tiền hoặc người phụ trách để sửa ngay.
+					Bản bạn chấp nhận là bản đã sửa.</span>
+			</h:panelGroup>
+
+			<h:panelGroup id="aiTotalBox" layout="block">
+				<h:panelGroup layout="block" styleClass="ai-total"
+						rendered="#{aiController.shownResult.hasAmount}">
+					<span>#{msg['common.total']}</span>
+					<strong>
+						<h:outputText value="#{aiController.shownResult.totalAmount}">
+							<f:convertNumber pattern="#,##0"/>
+						</h:outputText> đ
+					</strong>
+					<h:panelGroup rendered="#{aiController.estimateGap != null}"
+							styleClass="ai-gap #{aiController.estimateGap.signum() gt 0 ? 'up' : 'down'}">
+						so với dự toán hiện tại:
+						<h:outputText value="#{aiController.estimateGap}">
+							<f:convertNumber pattern="+#,##0;-#,##0"/>
+						</h:outputText> đ
+					</h:panelGroup>
+				</h:panelGroup>
+			</h:panelGroup>
+
+			<h:panelGroup id="aiEdit" layout="block">
+				<p:inputTextarea styleClass="ai-summary-edit" rows="3"
+						autoResize="true" maxlength="6000"
+						rendered="#{aiController.editable and aiController.hasSummary}"
+						value="#{aiController.editResult.summary}"/>
+				<h:panelGroup layout="block" styleClass="ai-summary"
+						rendered="#{not aiController.editable and aiController.hasSummary}">
+					<h:outputText value="#{aiController.currentResult.summary}"/>
+				</h:panelGroup>
+
+				<div class="ai-items">
+					<ui:repeat var="item" varStatus="ist"
+							value="#{aiController.shownResult.itemList}">
+
+						<!-- Sửa trực tiếp -->
+						<ui:fragment rendered="#{aiController.editable}">
+							<div class="ai-item edit">
+								<div class="ai-item-row">
+									<p:inputText styleClass="ai-in-title" maxlength="190"
+											value="#{item.title}" placeholder="Tên"/>
+									<p:inputText styleClass="ai-in-group" maxlength="60"
+											rendered="#{aiController.groupResult}"
+											value="#{item.groupName}" placeholder="Nhóm"/>
+									<p:selectOneMenu styleClass="ai-in-prio"
+											rendered="#{aiController.priorityResult}"
+											value="#{item.priority}">
+										<f:selectItem itemLabel="Rất thấp" itemValue="#{1}"/>
+										<f:selectItem itemLabel="Thấp" itemValue="#{2}"/>
+										<f:selectItem itemLabel="Vừa" itemValue="#{3}"/>
+										<f:selectItem itemLabel="Cao" itemValue="#{4}"/>
+										<f:selectItem itemLabel="Rất cao" itemValue="#{5}"/>
+									</p:selectOneMenu>
+									<p:inputNumber styleClass="ai-in-amount"
+											rendered="#{aiController.amountResult}"
+											value="#{item.amount}" decimalPlaces="0"
+											minValue="0" symbol=" đ" symbolPosition="s">
+										<p:ajax process="@this"
+												update=":eventForm:aiTotalBox"/>
+									</p:inputNumber>
+									<p:commandButton icon="pi pi-trash" title="Bỏ dòng này"
+											styleClass="ui-button-flat"
+											rendered="#{aiController.canAddItem}"
+											action="#{aiController.actionRemoveItem(item)}"
+											process="@this :eventForm:aiEdit" update="@form"/>
+								</div>
+								<h:panelGroup layout="block" styleClass="ai-item-row ai-sub"
+										rendered="#{aiController.taskResult}">
+									<p:datePicker showTime="true" stepMinute="5"
+											pattern="dd/MM/yyyy HH:mm" appendTo="@(body)"
+											inputStyle="width: 10.5rem"
+											value="#{item.startAt}"/>
+									<span>→</span>
+									<p:datePicker showTime="true" stepMinute="5"
+											pattern="dd/MM/yyyy HH:mm" appendTo="@(body)"
+											inputStyle="width: 10.5rem"
+											value="#{item.endAt}"/>
+									<p:selectOneMenu styleClass="ai-in-who" filter="true"
+											filterMatchMode="contains"
+											value="#{item.assigneeId}">
+										<f:selectItem itemLabel="Chưa phân công"
+												itemValue="#{null}" noSelectionOption="true"/>
+										<f:selectItems value="#{aiController.assigneeList}"
+												var="user" itemValue="#{user.userId}"
+												itemLabel="#{user.fullName}"/>
+									</p:selectOneMenu>
+									<small class="ai-rel">#{aiController.relativeLabel(item)}</small>
+								</h:panelGroup>
+								<h:panelGroup rendered="#{not empty item.partnerName}">
+									<div class="ai-partner">
+										<i class="pi pi-building"></i> Nên chọn: #{item.partnerName}
+									</div>
+								</h:panelGroup>
+								<p:inputTextarea styleClass="ai-in-detail" rows="2"
+										autoResize="true" maxlength="1500"
+										value="#{item.detail}"
+										placeholder="Chi tiết, lý do (không bắt buộc)"/>
+							</div>
+						</ui:fragment>
+
+						<!-- Chỉ xem (đã chấp nhận, từ chối hoặc không phải điều hành phụ trách) -->
+						<ui:fragment rendered="#{not aiController.editable}">
+							<div class="ai-item">
+								<h5>#{item.title}</h5>
+								<div class="ai-item-row">
+									<h:panelGroup rendered="#{not empty item.groupName}">
+										<span class="ai-group">#{item.groupName}</span>
+									</h:panelGroup>
+									<h:panelGroup rendered="#{aiController.priorityResult}">
+										<span class="ai-pill p#{item.priority}">
+											Ưu tiên #{aiController.priorityLabel(item.priority)}
+										</span>
+									</h:panelGroup>
+									<h:panelGroup rendered="#{item.amount != null}">
+										<span class="ai-amount">
+											<h:outputText value="#{item.amount}">
+												<f:convertNumber pattern="#,##0"/>
+											</h:outputText> đ
+										</span>
+									</h:panelGroup>
+									<h:panelGroup rendered="#{aiController.noticeResult}">
+										<button type="button" class="ai-copy"
+												onclick="EvAi.copy(this)">Sao chép</button>
+									</h:panelGroup>
+								</div>
+								<h:panelGroup rendered="#{item.startAt != null}">
+									<div class="ai-time">
+										<i class="pi pi-clock"></i>
+										<h:outputText value="#{item.startAt}">
+											<f:convertDateTime type="localDateTime"
+													pattern="dd/MM HH:mm"/>
+										</h:outputText>
+										→
+										<h:outputText value="#{item.endAt}">
+											<f:convertDateTime type="localDateTime"
+													pattern="HH:mm"/>
+										</h:outputText>
+										· #{aiController.relativeLabel(item)}
+										<h:outputText rendered="#{item.assigneeId != null}"
+												value=" · #{aiController.assigneeName(item.assigneeId)}"/>
+									</div>
+								</h:panelGroup>
+								<h:panelGroup rendered="#{not empty item.partnerName}">
+									<div class="ai-partner">
+										<i class="pi pi-building"></i> Nên chọn: #{item.partnerName}
+									</div>
+								</h:panelGroup>
+								<div class="ai-detail"><h:outputText value="#{item.detail}"/></div>
+							</div>
+						</ui:fragment>
+					</ui:repeat>
+				</div>
+			</h:panelGroup>
+
+			<p:commandButton value="Thêm dòng" icon="pi pi-plus"
+					styleClass="ui-button-flat"
+					rendered="#{aiController.editable and aiController.canAddItem}"
+					action="#{aiController.actionAddItem}"
+					process="@this :eventForm:aiEdit" update="@form"/>
+
+			<h:panelGroup rendered="#{not empty aiController.currentResult.noteList}">
+				<ul class="ai-notes">
+					<ui:repeat var="noteLine" value="#{aiController.currentResult.noteList}">
+						<li>#{noteLine}</li>
+					</ui:repeat>
+				</ul>
+			</h:panelGroup>
+
+			<h:panelGroup layout="block" styleClass="ev-hint"
+					rendered="#{not empty aiController.acceptNote}">
+				<i class="pi pi-info-circle"></i>
+				<span>#{aiController.acceptNote}</span>
+			</h:panelGroup>
+
+			<div class="ai-actions">
+				<p:commandButton value="#{aiController.acceptLabel}"
+						icon="pi pi-check"
+						rendered="#{aiController.canDecide}"
+						action="#{aiController.actionAccept}"
+						process="@this :eventForm:aiEdit" update="@form"/>
+				<p:commandButton value="#{msg['common.reject']}" icon="pi pi-times"
+						rendered="#{aiController.canDecide}"
+						styleClass="ui-button-secondary"
+						action="#{aiController.actionReject}"
+						process="@this" update="@form"/>
+				<h:panelGroup rendered="#{aiController.summaryResult}">
+					<button type="button" class="ai-copy"
+							onclick="EvAi.copy(this)">Sao chép bản nháp</button>
+				</h:panelGroup>
+			</div>
+		</h:panelGroup>
+
+		<p:fieldset legend="Lịch sử gợi ý" toggleable="true" collapsed="true"
+				styleClass="ai-fold">
+			<p:dataTable id="aiHistoryTable" var="hist" rows="5"
+					paginator="true" paginatorAlwaysVisible="false"
+					value="#{aiController.historyList}"
+					emptyMessage="Chưa có gợi ý nào. Chọn một tác vụ ở trên để bắt đầu.">
+				<p:column headerText="#{msg['common.time']}">
+					<h:outputText value="#{hist.createdAt}">
+						<f:convertDateTime type="localDateTime"
+								pattern="dd/MM/yyyy HH:mm"/>
+					</h:outputText>
+				</p:column>
+				<p:column headerText="Tác vụ">
+					<h:outputText value="#{aiController.featureLabel(hist)}"/>
+				</p:column>
+				<p:column headerText="#{msg['common.status']}">
+					<h:outputText value="#{aiController.statusLabel(hist.status)}"/>
+				</p:column>
+				<p:column>
+					<p:commandButton value="Xem" icon="pi pi-eye"
+							action="#{aiController.preViewSuggestion(hist)}"
+							process="@this" update="@form"/>
+				</p:column>
+			</p:dataTable>
+		</p:fieldset>
+	</div>
+			</h:panelGroup>
+		</h:form>
+		</div>
+	</ui:define>
+</ui:composition>

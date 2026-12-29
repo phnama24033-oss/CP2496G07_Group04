@@ -1,0 +1,208 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="http://primefaces.org/ui">
+    <f:metadata>
+        <f:viewAction action="#{departureController.initializeForm}"
+                      onPostback="false"/>
+    </f:metadata>
+    <ui:define name="title">Tạo chuyến khởi hành</ui:define>
+    <ui:define name="head">
+        <h:outputStylesheet name="css/tour-manage.css"/>
+    </ui:define>
+    <ui:define name="content">
+        <main class="tour-page">
+            <h:form id="departureEditForm">
+                <p:growl id="growl" showDetail="false" life="5000"/>
+
+                <header class="tour-hero">
+                    <div>
+                        <h1>Tạo chuyến khởi hành</h1>
+                        <p class="tour-subtitle">Chọn tour, phương tiện và thời gian để mở một chuyến mới.</p>
+                    </div>
+
+                </header>
+
+                <h:panelGroup layout="block"
+                              styleClass="tour-prerequisite-notice"
+                              rendered="#{empty departureController.availableTours}">
+                    <div>
+                        <strong>Chưa có tour được duyệt để mở chuyến</strong>
+                        <p>Chỉ tour đã được duyệt mới có thể mở lịch khởi hành. Hãy gửi tour để quản trị viên duyệt trước.</p>
+                    </div>
+                    <p:button value="Quản lý tour"
+                              icon="pi pi-arrow-right"
+                              outcome="/TR_DSTour"
+                              styleClass="tour-notice-button"/>
+                </h:panelGroup>
+                <p:outputPanel rendered="#{empty departureController.vehicleList}">
+                    <p class="ui-message ui-message-warn tour-inline-message">
+                        Hiện không có phương tiện đang hoạt động để chọn.
+                    </p>
+                </p:outputPanel>
+
+                <h:panelGroup layout="block"
+                               rendered="#{not empty departureController.availableTours}">
+                    <section class="tour-content-card">
+                        <div class="tour-results-heading">
+                            <div>
+                                <h2>Tour và phương tiện</h2>
+                                <p>Số chỗ được lấy tự động theo phương tiện đã chọn.</p>
+                            </div>
+                        </div>
+                        <div class="tour-form-grid">
+                            <div class="tour-field">
+                                <p:outputLabel for="tour" value="Tour"/>
+                                <p:selectOneMenu id="tour"
+                                                 value="#{departureController.current.tourId}"
+                                                 required="true"
+                                                 requiredMessage="Vui lòng chọn tour."
+                                                 disabled="#{empty departureController.availableTours}">
+                                    <f:selectItems value="#{departureController.availableTours}"
+                                                   var="tour"
+                                                   itemLabel="#{tour.tourName}"
+                                                   itemValue="#{tour.tourId}"/>
+                                    <p:ajax listener="#{departureController.onTourChange}"
+                                            update="adultPrice endAt durationHint"/>
+                                </p:selectOneMenu>
+                            </div>
+                            <div class="tour-field">
+                                <p:outputLabel for="vehicle" value="Phương tiện"/>
+                                <p:selectOneMenu id="vehicle"
+                                                 value="#{departureController.current.vehicleId}"
+                                                 required="true"
+                                                 requiredMessage="Vui lòng chọn phương tiện."
+                                                 disabled="#{empty departureController.vehicleList}">
+                                    <f:selectItem itemLabel="-- Chọn phương tiện --"
+                                                  itemValue="#{null}"/>
+                                    <f:selectItems value="#{departureController.vehicleList}"
+                                                   var="vehicle"
+                                                   itemLabel="#{departureController.vehicleLabel(vehicle)}"
+                                                   itemValue="#{vehicle.vehicleId}"/>
+                                </p:selectOneMenu>
+                            </div>
+                        </div>
+                    </section>
+                    <section class="tour-content-card">
+                        <div class="tour-results-heading">
+                            <div>
+                                <h2>Thời gian</h2>
+                                <h:panelGroup id="durationHint" layout="block">
+                                    <p>Tour kéo dài #{departureController.selectedDurationDays} ngày. Khởi hành phải cách hiện tại hơn 24 giờ; hệ thống tự kiểm tra trùng lịch xe và tài xế.</p>
+                                </h:panelGroup>
+                            </div>
+                        </div>
+                        <div class="tour-form-grid">
+                            <div class="tour-field">
+                                <p:outputLabel for="startAt" value="Thời gian khởi hành"/>
+                                <p:datePicker id="startAt"
+                                              value="#{departureController.current.startAt}"
+                                              pattern="dd/MM/yyyy HH:mm"
+                                              showTime="true"
+                                              showIcon="true"
+                                              required="true"
+                                              requiredMessage="Vui lòng chọn thời gian khởi hành."
+                                              converterMessage="Thời gian khởi hành phải theo dạng dd/MM/yyyy HH:mm.">
+                                    <p:ajax event="dateSelect"
+                                            listener="#{departureController.suggestEndAt}"
+                                            update="endAt"/>
+                                </p:datePicker>
+                            </div>
+                            <div class="tour-field">
+                                <p:outputLabel for="endAt" value="Thời gian kết thúc"/>
+                                <p:datePicker id="endAt"
+                                              value="#{departureController.current.endAt}"
+                                              pattern="dd/MM/yyyy HH:mm"
+                                              showTime="true"
+                                              showIcon="true"
+                                              required="true"
+                                              requiredMessage="Vui lòng chọn thời gian kết thúc."
+                                              converterMessage="Thời gian kết thúc phải theo dạng dd/MM/yyyy HH:mm.">
+                                    <p:ajax event="dateSelect"/>
+                                </p:datePicker>
+                            </div>
+                        </div>
+                    </section>
+                    <section class="tour-content-card">
+                        <div class="tour-results-heading">
+                            <div>
+                                <h2>Giá vé</h2>
+                                <p>Giá người lớn lấy theo giá cơ bản của tour, bạn có thể sửa cho chuyến này.</p>
+                            </div>
+                        </div>
+                        <div class="tour-form-grid">
+                            <div class="tour-field">
+                                <p:outputLabel for="adultPrice" value="Giá người lớn (₫)"/>
+                                <p:inputNumber id="adultPrice"
+                                               value="#{departureController.current.adultPrice}"
+                                               minValue="0"
+                                               maxValue="1000000000"
+                                               decimalPlaces="0"
+                                               required="true"
+                                               requiredMessage="Vui lòng nhập giá người lớn."/>
+                            </div>
+                            <div class="tour-field">
+                                <p:outputLabel for="childRate" value="Tỷ lệ giá trẻ em (%)"/>
+                                <p:inputNumber id="childRate"
+                                               value="#{departureController.current.childRate}"
+                                               minValue="0"
+                                               maxValue="100"
+                                               decimalPlaces="2"
+                                               required="true"
+                                               requiredMessage="Vui lòng nhập tỷ lệ giá trẻ em."/>
+                            </div>
+                        </div>
+                    </section>
+                    <section class="tour-content-card">
+                        <div class="tour-results-heading">
+                            <div>
+                                <h2>Đón khách</h2>
+                                <p>Có thể bỏ trống tài xế; nếu nhập thì cần đủ cả tên và số điện thoại.</p>
+                            </div>
+                        </div>
+                        <div class="tour-form-grid is-three">
+                            <div class="tour-field">
+                                <p:outputLabel for="meetingPoint" value="Điểm tập trung"/>
+                                <p:inputText id="meetingPoint"
+                                             value="#{departureController.current.meetingPoint}"
+                                             maxlength="255"
+                                             required="true"
+                                             requiredMessage="Vui lòng nhập điểm tập trung."/>
+                            </div>
+                            <div class="tour-field">
+                                <p:outputLabel for="driverName" value="Tên tài xế"/>
+                                <p:inputText id="driverName"
+                                             value="#{departureController.current.driverName}"
+                                             maxlength="100"/>
+                            </div>
+                            <div class="tour-field">
+                                <p:outputLabel for="driverPhone" value="Số điện thoại tài xế"/>
+                                <p:inputText id="driverPhone"
+                                             value="#{departureController.current.driverPhone}"
+                                             type="tel"
+                                             placeholder="0901234567"
+                                             maxlength="15"/>
+                            </div>
+                        </div>
+
+                        <div class="tour-filter-actions">
+                            <p:commandButton value="Lưu chuyến"
+                                             icon="pi pi-check"
+                                             action="#{departureController.actionSave}"
+                                             update=":departureEditForm:growl"
+                                             styleClass="tour-primary-button"
+                                             disabled="#{empty departureController.availableTours or empty departureController.vehicleList}"/>
+                            <p:button value="Quay lại"
+                                      icon="pi pi-arrow-left"
+                                      outcome="/TR_DSChuyen"
+                                      styleClass="ui-button-secondary"/>
+                        </div>
+                    </section>
+                </h:panelGroup>
+            </h:form>
+            <ui:include src="/WEB-INF/templates/UI_TR_DangTai.xhtml"/>
+        </main>
+    </ui:define>
+</ui:composition>

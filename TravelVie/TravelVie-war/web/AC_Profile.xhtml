@@ -1,0 +1,102 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<ui:define name="title">#{msg['profile.title']}</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/profile.css"/>
+	</ui:define>
+	<ui:define name="content">
+		<h2>#{msg['profile.title']}</h2>
+		<h:form id="profileForm" enctype="multipart/form-data">
+			<p:messages id="alerts" closable="true"/>
+			<div class="profile-card">
+				<aside class="profile-photo">
+					<h:panelGroup id="avatarPreview" layout="block" styleClass="profile-avatar">
+						<h:graphicImage value="#{profileController.profile.avatarUrl}" alt="#{msg['profile.avatar']}"
+							rendered="#{not empty profileController.profile.avatarUrl}"/>
+						<h:panelGroup rendered="#{empty profileController.profile.avatarUrl}"><i class="pi pi-user"></i></h:panelGroup>
+					</h:panelGroup>
+					<h:panelGroup layout="block" rendered="#{profileController.editing}">
+						<p:fileUpload mode="advanced" auto="true" dragDrop="false"
+							accept=".jpg,.jpeg,.png,.webp"
+							label="#{msg['profile.choosePhoto']}" chooseIcon="pi pi-image"
+							listener="#{profileController.handleAvatarUpload}"
+							update="profileForm:avatarPreview profileForm:alerts"/>
+						<small>#{msg['profile.avatarHint']}</small>
+					</h:panelGroup>
+					<strong>#{msg[roleBean.roleLabelKey]}</strong>
+				</aside>
+
+				<div class="profile-body">
+					<h:panelGroup layout="block" styleClass="profile-fields" rendered="#{not profileController.editing}">
+						<span>#{msg['auth.fullName']}</span><b><h:outputText value="#{profileController.profile.fullName}"/></b>
+						<span>#{msg['profile.birthDate']}</span><b><h:outputText value="#{profileController.profile.birthDate}">
+							<f:convertDateTime type="localDate" pattern="dd/MM/yyyy"/></h:outputText></b>
+						<span>#{msg['profile.gender']}</span><b><h:outputText value="#{profileController.profile.gender eq 'Nam' ? msg['profile.male'] : profileController.profile.gender eq 'Nữ' ? msg['profile.female'] : profileController.profile.gender eq 'Khác' ? msg['profile.other'] : ''}"/></b>
+						<span>#{msg['profile.address']}</span><b><h:outputText value="#{profileController.profile.address}"/></b>
+					</h:panelGroup>
+
+					<h:panelGroup layout="block" styleClass="profile-fields" rendered="#{profileController.editing}">
+						<p:outputLabel for="fullName" value="#{msg['auth.fullName']}"/>
+						<p:inputText id="fullName" value="#{profileController.profile.fullName}" maxlength="100"
+							required="true" requiredMessage="#{msg['auth.required.fullName']}"/>
+						<p:outputLabel for="birthDate" value="#{msg['profile.birthDate']}"/>
+						<p:datePicker id="birthDate" value="#{profileController.profile.birthDate}" pattern="dd/MM/yyyy"
+							maxdate="#{profileController.today}" monthNavigator="true" yearNavigator="true" yearRange="1900:c"/>
+						<p:outputLabel for="gender" value="#{msg['profile.gender']}"/>
+						<p:selectOneMenu id="gender" value="#{profileController.profile.gender}">
+							<f:selectItem itemLabel="#{msg['profile.gender']}" itemValue="" noSelectionOption="true"/>
+							<f:selectItem itemLabel="#{msg['profile.male']}" itemValue="Nam"/>
+							<f:selectItem itemLabel="#{msg['profile.female']}" itemValue="Nữ"/>
+							<f:selectItem itemLabel="#{msg['profile.other']}" itemValue="Khác"/>
+						</p:selectOneMenu>
+						<p:outputLabel for="address" value="#{msg['profile.address']}"/>
+						<p:inputText id="address" value="#{profileController.profile.address}" maxlength="255"/>
+					</h:panelGroup>
+
+					<div class="profile-actions">
+						<p:commandButton value="#{msg['profile.edit']}" icon="pi pi-pencil" rendered="#{not profileController.editing}"
+							action="#{profileController.actionEdit}" process="@this" update="profileForm"/>
+						<p:commandButton value="#{msg['profile.save']}" icon="pi pi-check" rendered="#{profileController.editing}"
+							action="#{profileController.actionSaveProfile}" process="@form" update="profileForm layoutForm"/>
+						<p:commandButton value="#{msg['common.cancel']}" styleClass="ui-button-secondary" rendered="#{profileController.editing}"
+							action="#{profileController.actionCancel}" process="@this" update="profileForm"/>
+						<h:link value="#{msg['auth.changePassword.title']}" outcome="/AC_CNPassword"/>
+					</div>
+
+					<h:panelGroup layout="block" rendered="#{not profileController.editing}">
+						<div class="profile-contact">
+							<span>#{msg['profile.email']}</span><b><h:outputText value="#{profileController.profile.email}"/></b>
+							<p:commandLink value="#{msg['profile.change']}" action="#{profileController.actionChangeEmail}" process="@this" update="profileForm"/>
+						</div>
+						<div class="profile-contact">
+							<span>#{msg['profile.phone']}</span><b><h:outputText value="#{profileController.profile.phone}"/></b>
+							<p:commandLink value="#{msg['profile.change']}" action="#{profileController.actionChangePhone}" process="@this" update="profileForm"/>
+						</div>
+
+						<h:panelGroup layout="block" styleClass="profile-otp" rendered="#{not empty profileController.contactType}">
+							<p:outputLabel for="newContact" value="#{profileController.contactType eq 'EMAIL' ? msg['profile.newEmail'] : msg['profile.newPhone']}"/>
+							<div>
+								<p:inputText id="newContact" value="#{profileController.newContact}" maxlength="100"/>
+								<p:commandButton value="#{msg['profile.sendCode']}" action="#{profileController.actionSendCode}"
+									process="@this newContact" update="profileForm"/>
+							</div>
+							<h:panelGroup layout="block" rendered="#{profileController.codeSent}">
+								<p:outputLabel for="otp" value="#{msg['profile.otp']}"/>
+								<div>
+									<p:inputText id="otp" value="#{profileController.otp}" maxlength="6" autocomplete="one-time-code"/>
+									<p:commandButton value="#{msg['profile.confirm']}" action="#{profileController.actionConfirmCode}"
+										process="@this otp" update="profileForm"/>
+								</div>
+							</h:panelGroup>
+							<p:commandLink value="#{msg['common.cancel']}" action="#{profileController.actionCancelContact}" process="@this" update="profileForm"/>
+						</h:panelGroup>
+					</h:panelGroup>
+				</div>
+			</div>
+		</h:form>
+	</ui:define>
+</ui:composition>
