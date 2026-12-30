@@ -108,7 +108,8 @@ public class TourServiceImpl extends AbstractService
 
 		if (creating) {
 			validateTour(tour, actor.getUserId());
-			validateItinerary(tour, dayList, stopList, policyList);
+			validateItinerary(tour, dayList, stopList, policyList,
+					new ArrayList<TourStop>());
 			savedTour = new Tour();
 			copyEditableFields(tour, savedTour);
 			savedTour.setCreatorId(actor.getUserId());
@@ -128,16 +129,16 @@ public class TourServiceImpl extends AbstractService
 					savedTour.getTourId(), TourRules.ERROR_EDIT_RUNNING);
 			checkEditable(savedTour);
 			validateTour(tour, actor.getUserId());
+			oldDays = findDays(savedTour.getTourId());
+			oldStops = findStops(savedTour.getTourId());
+			oldPolicies = findTourPolicies(savedTour.getTourId());
 			// Chuyến đã mở có ngày về tính theo số ngày của tour
 			check(scheduled.isEmpty()
 					|| tour.getDurationDays().equals(
 							savedTour.getDurationDays())
 					&& tour.getTourType().equals(savedTour.getTourType()),
 					TourRules.ERROR_EDIT_OPEN_DEPARTURE);
-			validateItinerary(tour, dayList, stopList, policyList);
-			oldDays = findDays(savedTour.getTourId());
-			oldStops = findStops(savedTour.getTourId());
-			oldPolicies = findTourPolicies(savedTour.getTourId());
+			validateItinerary(tour, dayList, stopList, policyList, oldStops);
 			oldData = tourJson(savedTour, oldDays, oldStops,
 					findPolicies(savedTour.getTourId()));
 			copyEditableFields(tour, savedTour);
@@ -852,9 +853,11 @@ public class TourServiceImpl extends AbstractService
 	 * @param dayList Danh sách ngày
 	 * @param stopList Danh sách điểm dừng
 	 * @param policyList Danh sách chính sách
+	 * @param existingStops Điểm dừng cũ được phép giữ nguyên tài nguyên đã ẩn
 	 */
 	private void validateItinerary(Tour tour, List<TourDay> dayList,
-			List<TourStop> stopList, List<CancelPolicy> policyList) {
+			List<TourStop> stopList, List<CancelPolicy> policyList,
+			List<TourStop> existingStops) {
 		Set<Integer> dayNumbers = new HashSet<Integer>();
 		for (TourDay day : dayList) {
 			check(day != null && day.getDayNumber() != null
@@ -908,7 +911,7 @@ public class TourServiceImpl extends AbstractService
 			}
 		}
 		validateStopTimes(stopList);
-		validateVisiblePlaces(selectedPlaceIds);
+		validateVisiblePlaces(selectedPlaceIds, existingStops);
 
 		Set<Integer> policyDays = new HashSet<Integer>();
 		for (CancelPolicy policy : policyList) {
@@ -928,14 +931,24 @@ public class TourServiceImpl extends AbstractService
 	}
 
 	/**
-	 * Xác nhận các địa điểm được chọn đang tồn tại và chưa bị ẩn.
+	 * Xác nhận địa điểm đang hoạt động, trừ tài nguyên đã gắn với tour hiện tại.
 	 * @param selectedPlaceIds Mã các địa điểm cần kiểm tra
+	 * @param existingStops Điểm dừng đã lưu của tour hiện tại
 	 */
-	private void validateVisiblePlaces(Set<Integer> selectedPlaceIds) {
+	private void validateVisiblePlaces(Set<Integer> selectedPlaceIds,
+			List<TourStop> existingStops) {
 		if (selectedPlaceIds.isEmpty()) {
 			return;
 		}
 		Set<Integer> visiblePlaceIds = new HashSet<Integer>();
+		Set<Integer> existingPlaceIds = new HashSet<Integer>();
+		if (existingStops != null) {
+			for (TourStop stop : existingStops) {
+				if (stop != null && stop.getPlaceId() != null) {
+					existingPlaceIds.add(stop.getPlaceId());
+				}
+			}
+		}
 		for (String placeType : TourRules.PLACE_TYPES) {
 			List<DmPlace> places = placeService.findByType(placeType, false);
 			for (DmPlace place : places) {
@@ -943,7 +956,8 @@ public class TourServiceImpl extends AbstractService
 			}
 		}
 		for (Integer placeId : selectedPlaceIds) {
-			check(visiblePlaceIds.contains(placeId),
+			check(visiblePlaceIds.contains(placeId)
+					|| existingPlaceIds.contains(placeId),
 					TourRules.ERROR_PLACE_INVALID);
 		}
 	}

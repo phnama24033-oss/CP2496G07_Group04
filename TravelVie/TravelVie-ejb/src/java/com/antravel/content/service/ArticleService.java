@@ -53,7 +53,7 @@ public interface ArticleService {
 	 * @param approved true nếu đồng ý
 	 * @param reason Lý do
 	 */
-	void reviewArticle(Integer articleId, Integer adminId, boolean approved,
+	Article reviewArticle(Integer articleId, Integer adminId, boolean approved,
 			String reason);
 
 	Article findForReview(Integer articleId, Integer adminId);

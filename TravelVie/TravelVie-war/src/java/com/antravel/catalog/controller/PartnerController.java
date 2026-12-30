@@ -81,18 +81,6 @@ public class PartnerController extends BaseController {
 		loadPartnerList();
 	}
 
-	// [BỔ SUNG CỦA LOAN - DANH MỤC] Xóa khi không còn tham chiếu.
-	public void actionDelete(DmPartner partner) {
-		if (partner == null) {
-			addError("Không tìm thấy đối tác.");
-			return;
-		}
-		if (runAction(() -> partnerService.delete(getCurrentUserId(), partner.getPartnerId()),
-				"Đã xóa đối tác.")) {
-			loadPartnerList();
-		}
-	}
-
 	public void loadPartnerList() {
 		partnerList = partnerService.findAll(showHidden);
 	}

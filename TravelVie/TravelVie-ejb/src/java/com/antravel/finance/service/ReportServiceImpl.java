@@ -33,6 +33,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Cài đặt ReportService. Người phụ trách module finance viết code trong file
@@ -120,8 +121,7 @@ public class ReportServiceImpl extends AbstractService
 		BigDecimal totalOut = nativeSum(
 				"SELECT COALESCE(SUM(c.amount),0) FROM CashEntry c "
 				+ inFilter
-				+ " AND c.direction='OUT' "
-				+ "AND c.entryType IN ('PARTNER','COMMISSION','EVENT','OTHER')",
+				+ " AND c.direction='OUT'",
 				from, toExclusive, tourId, categoryId);
 		BigDecimal outputTax = nativeSum(
 				"SELECT COALESCE(SUM(CASE "
@@ -145,8 +145,12 @@ public class ReportServiceImpl extends AbstractService
 				from, toExclusive, tourId, categoryId, groupBy);
 		List<ReportView.AmountRow> typeRows = typeFinanceRows(
 				from, toExclusive, tourId, categoryId);
-		BigDecimal debtRemaining = nativePartnerDebt(
+		List<ReportView.DebtRow> debtRows = partnerDebtRows(
 				tourId, categoryId);
+		BigDecimal debtRemaining = debtRows.stream()
+				.map(ReportView.DebtRow::getRemainingAmount)
+				.reduce(BigDecimal.ZERO, BigDecimal::add)
+				.setScale(0, RoundingMode.HALF_UP);
 		BigDecimal pendingRefund = nativeSum(
 				"SELECT COALESCE(SUM(c.amount),0) FROM CashEntry c "
 				+ join
@@ -162,8 +166,6 @@ public class ReportServiceImpl extends AbstractService
 		BigDecimal payableTax = outputTax.subtract(inputTax)
 				.setScale(0, RoundingMode.HALF_UP);
 
-		List<ReportView.DebtRow> debtRows = partnerDebtRows(
-				tourId, categoryId);
 		ReportView.FinanceReport current = new ReportView.FinanceReport(
 				totalIn, totalOut, difference, outputTax, inputTax,
 				payableTax, debtRemaining, pendingRefund,
@@ -339,57 +341,72 @@ public class ReportServiceImpl extends AbstractService
 	 return rows;
 	}
 
-	private BigDecimal nativePartnerDebt(Integer tourId,
-			Integer categoryId) {
-		String debtSql = "SELECT COALESCE(SUM(pd.amount),0) "
-				+ "FROM PartnerDebt pd";
-	 if (tourId != null || categoryId != null) {
-			debtSql += " LEFT JOIN Departure d ON pd.departureId=d.departureId "
-					+ " LEFT JOIN Tour t ON d.tourId=t.tourId";
-	 }
-	 if (tourId != null) debtSql += " WHERE d.tourId=:tourId";
-	 if (categoryId != null) debtSql += (tourId == null ? " WHERE " : " AND ")
-				+ "t.categoryId=:categoryId";
-	 BigDecimal debt = nativeSumNoDate(debtSql, tourId, categoryId);
-	 String paidSql = "SELECT COALESCE(SUM(c.amount),0) "
-				+ "FROM CashEntry c "
-				+ "WHERE c.debtId IS NOT NULL "
-				+ "AND c.status='PAID' "
-				+ "AND c.direction='OUT' "
-				+ "AND c.entryType='PARTNER'";
-	 BigDecimal paid = nativeSumNoDate(paidSql, null, null);
-	 return debt.subtract(paid).max(BigDecimal.ZERO)
-				.setScale(0, RoundingMode.HALF_UP);
-	}
-
 	private List<ReportView.DebtRow> partnerDebtRows(
 			Integer tourId, Integer categoryId) {
-		String sql = "SELECT p.partnerName, p.partnerType, "
+		String joins = "";
+		if (tourId != null || categoryId != null) {
+			joins = "LEFT JOIN Departure d ON pd.departureId=d.departureId "
+					+ "LEFT JOIN Tour t ON d.tourId=t.tourId ";
+		}
+		String filters = "";
+		if (tourId != null) {
+			filters += " AND d.tourId=:tourId";
+		}
+		if (categoryId != null) {
+			filters += " AND t.categoryId=:categoryId";
+		}
+
+		String debtSql = "SELECT pd.partnerId,p.partnerName,p.partnerType,"
 				+ "COALESCE(SUM(pd.amount),0) "
 				+ "FROM PartnerDebt pd "
-				+ "LEFT JOIN DmPartner p ON pd.partnerId=p.partnerId ";
-	 if (tourId != null || categoryId != null) {
-			sql += "LEFT JOIN Departure d ON pd.departureId=d.departureId "
-					+ "LEFT JOIN Tour t ON d.tourId=t.tourId ";
-	 }
-	 if (tourId != null) sql += "WHERE d.tourId=:tourId ";
-	 if (categoryId != null) sql += (tourId == null ? "WHERE " : "AND ")
-				+ "t.categoryId=:categoryId ";
-	 sql += "GROUP BY p.partnerName,p.partnerType";
-	 jakarta.persistence.Query query = em.createNativeQuery(sql);
-	 if (tourId != null) query.setParameter("tourId", tourId);
-	 if (categoryId != null) query.setParameter("categoryId", categoryId);
-	 List<ReportView.DebtRow> rows = new ArrayList<>();
-	 for (Object rowObject : query.getResultList()) {
+				+ "LEFT JOIN DmPartner p ON pd.partnerId=p.partnerId "
+				+ joins + "WHERE 1=1" + filters
+				+ " GROUP BY pd.partnerId,p.partnerName,p.partnerType "
+				+ "ORDER BY p.partnerName";
+		jakarta.persistence.Query debtQuery =
+				em.createNativeQuery(debtSql);
+		if (tourId != null) debtQuery.setParameter("tourId", tourId);
+		if (categoryId != null) {
+			debtQuery.setParameter("categoryId", categoryId);
+		}
+
+		String paidSql = "SELECT pd.partnerId,COALESCE(SUM(c.amount),0) "
+				+ "FROM PartnerDebt pd "
+				+ "JOIN CashEntry c ON c.debtId=pd.debtId "
+				+ joins
+				+ "WHERE c.status='PAID' AND c.direction='OUT' "
+				+ "AND c.entryType='PARTNER'" + filters
+				+ " GROUP BY pd.partnerId";
+		jakarta.persistence.Query paidQuery =
+				em.createNativeQuery(paidSql);
+		if (tourId != null) paidQuery.setParameter("tourId", tourId);
+		if (categoryId != null) {
+			paidQuery.setParameter("categoryId", categoryId);
+		}
+		Map<Integer, BigDecimal> paidByPartner =
+				new java.util.HashMap<>();
+		for (Object value : paidQuery.getResultList()) {
+			Object[] row = (Object[]) value;
+			Integer partnerId = row[0] == null ? null
+					: ((Number) row[0]).intValue();
+			paidByPartner.put(partnerId, number(row[1]));
+		}
+
+		List<ReportView.DebtRow> rows = new ArrayList<>();
+		for (Object rowObject : debtQuery.getResultList()) {
 			Object[] row = (Object[]) rowObject;
-			BigDecimal debt = number(row[2]);
+			Integer partnerId = row[0] == null ? null
+					: ((Number) row[0]).intValue();
+			BigDecimal debt = number(row[3]);
+			BigDecimal paid = paidByPartner.getOrDefault(
+					partnerId, BigDecimal.ZERO);
 			rows.add(new ReportView.DebtRow(
-					row[0] == null ? "-" : String.valueOf(row[0]),
 					row[1] == null ? "-" : String.valueOf(row[1]),
-					debt, BigDecimal.ZERO,
-					debt));
-	 }
-	 return rows;
+					row[2] == null ? "-" : String.valueOf(row[2]),
+					debt, paid,
+					debt.subtract(paid).max(BigDecimal.ZERO)));
+		}
+		return rows;
 	}
 
 	private BigDecimal nativeSumNoDate(String sql,

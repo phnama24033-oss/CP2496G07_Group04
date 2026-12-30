@@ -46,7 +46,7 @@ public class PlaceServiceImpl extends AbstractCatalogImpl<DmPlace>
 
 	/**
 	 * Chặn các hàm dùng chung vì chữ ký không có người thực hiện, không kiểm
-	 * tra quyền và ghi audit được. Dùng savePlace và changePlaceHidden.
+	 * tra quyền và ghi audit được. Dùng các thao tác có adminId tương ứng.
 	 */
 	@Override
 	public DmPlace save(DmPlace entity) {
@@ -118,8 +118,30 @@ public class PlaceServiceImpl extends AbstractCatalogImpl<DmPlace>
 				: em.find(DmPlace.class, placeId);
 		check(place != null, "Không tìm thấy địa điểm.");
 		String oldData = placeAudit(place);
-		delete(placeId);
+		deleteUnusedPlace(placeId);
 		writeAudit(adminId, IConstants.ACTION_DELETE, placeId, oldData, null);
+	}
+
+	@Override
+	public void delete(Integer placeId) {
+		throw new BusinessException(ERROR_ACTOR_REQUIRED);
+	}
+
+	private void deleteUnusedPlace(Integer placeId) {
+		check(placeId != null && em.find(DmPlace.class, placeId) != null,
+				"Không tìm thấy địa điểm.");
+		long itineraryCount = countUsedInItineraries(placeId);
+		long eventPlanCount = countUsedInEvents(placeId);
+		Long eventCostCount = em.createQuery(
+				"SELECT COUNT(c) FROM EventCost c "
+				+ "WHERE c.placeId = :placeId", Long.class)
+				.setParameter("placeId", placeId)
+				.getSingleResult();
+		check(itineraryCount + eventPlanCount
+				+ (eventCostCount == null ? 0 : eventCostCount) == 0,
+				"Địa điểm đã được sử dụng trong lịch trình hoặc sự kiện và "
+				+ "không thể xóa. Hãy ẩn địa điểm để giữ dữ liệu lịch sử.");
+		super.delete(placeId);
 	}
 
 	@Override
@@ -171,7 +193,10 @@ public class PlaceServiceImpl extends AbstractCatalogImpl<DmPlace>
 		StringBuilder jpql = new StringBuilder(
 				"SELECT p FROM DmPlace p WHERE p.placeType = :placeType");
 		if (!includeHidden) {
-			jpql.append(" AND p.isHidden = FALSE");
+			jpql.append(" AND p.isHidden = FALSE "
+					+ "AND (p.partnerId IS NULL OR p.partnerId IN "
+					+ "(SELECT partner.partnerId FROM DmPartner partner "
+					+ "WHERE partner.isHidden = FALSE))");
 		}
 		jpql.append(" ORDER BY p.priority DESC, p.placeName");
 		return em.createQuery(jpql.toString(), DmPlace.class)

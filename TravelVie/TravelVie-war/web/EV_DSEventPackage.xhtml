@@ -20,7 +20,8 @@
 			<h:panelGroup id="list" layout="block">
 				<p:commandButton value="Thêm gói" rendered="#{roleBean.hasRole('OPERATOR')}" action="#{eventPackageController.actionNew()}" update="form:dialogBody" process="@this" oncomplete="PF('pkgDialog').show(); showPackageMap()"/>
 				<p:inputText id="note" value="#{eventPackageController.note}"
-					placeholder="Lý do (khi từ chối)"/>
+					placeholder="Lý do (khi từ chối)"
+					rendered="#{roleBean.hasRole('ADMIN')}"/>
 				<p:dataTable var="item"
 					value="#{eventPackageController.packageList}">
 					<p:column headerText="Tên gói">
@@ -35,47 +36,133 @@
 							<f:convertNumber pattern="#,##0"/>
 						</h:outputText>
 					</p:column>
-					<p:column headerText="Trạng thái">#{item.status}
+					<p:column headerText="Trạng thái">
+						#{eventPackageController.statusLabel(item.status)}
 						<small>#{item.reviewNote}</small></p:column>
 					<p:column headerText="Thao tác">
-						<p:commandButton value="Sửa" rendered="#{roleBean.hasRole('OPERATOR')}" action="#{eventPackageController.actionEdit(item)}" update="form:dialogBody" process="@this" oncomplete="PF('pkgDialog').show(); showPackageMap()"/>
+						<p:commandButton value="Sửa" rendered="#{(item.status eq 'DRAFT' or item.status eq 'REJECTED') and roleBean.hasRole('OPERATOR')}" action="#{eventPackageController.actionEdit(item)}" update="form:dialogBody" process="@this" oncomplete="PF('pkgDialog').show(); showPackageMap()"/>
 						<p:commandButton value="Gửi duyệt" action="#{eventPackageController.actionStatus(item.packageId, 'PENDING')}" update="form:alerts form:list" process="@this form:note" rendered="#{(item.status eq 'DRAFT' or item.status eq 'REJECTED') and roleBean.hasRole('OPERATOR')}"/>
 						<p:commandButton value="Duyệt" action="#{eventPackageController.actionStatus(item.packageId, 'APPROVED')}" update="form:alerts form:list" process="@this form:note" rendered="#{item.status eq 'PENDING' and roleBean.hasRole('ADMIN')}"/>
 						<p:commandButton value="Từ chối" action="#{eventPackageController.actionStatus(item.packageId, 'REJECTED')}" update="form:alerts form:list" process="@this form:note" rendered="#{item.status eq 'PENDING' and roleBean.hasRole('ADMIN')}"/>
+						<p:commandButton value="Hiện lại" action="#{eventPackageController.actionStatus(item.packageId, 'APPROVED')}" update="form:alerts form:list" process="@this form:note" rendered="#{item.status eq 'HIDDEN' and roleBean.hasRole('ADMIN')}"/>
 						<p:commandButton value="Ẩn" action="#{eventPackageController.actionStatus(item.packageId, 'HIDDEN')}" update="form:alerts form:list" process="@this form:note" rendered="#{item.status eq 'APPROVED' and roleBean.hasRole('ADMIN')}"/>
 					</p:column>
 				</p:dataTable>
 			</h:panelGroup>
 
-			<p:dialog widgetVar="viewDialog" modal="true" width="760"
+			<p:dialog widgetVar="viewDialog" modal="true" width="1100"
 				responsive="true" fitViewport="true" draggable="false"
 				resizable="false" styleClass="ev-dialog pkg-dialog"
 				header="Thông tin gói sự kiện">
 				<h:panelGroup id="viewBody" layout="block">
 					<h:panelGroup layout="block" styleClass="pkg-view"
 						rendered="#{not empty eventPackageController.viewed}">
-						<h:graphicImage styleClass="pkg-cover" alt=""
-							value="#{eventPackageController.viewed.imageUrl}"
-							rendered="#{not empty
-								eventPackageController.viewed.imageUrl}"/>
-						<span class="pkg-type">
-							#{eventPackageController.viewed.eventType}</span>
-						<h2>#{eventPackageController.viewed.packageName}</h2>
-						<p class="pkg-price">Giá từ
-							<h:outputText
-								value="#{eventPackageController.viewed.basePrice}">
-								<f:convertNumber pattern="#,##0"/>
-							</h:outputText> VND</p>
-						<p><i class="pi pi-users"></i>
-							#{eventPackageController.viewed.minGuests} -
-							#{eventPackageController.viewed.maxGuests} khách</p>
-						<p class="pkg-text">
-							#{eventPackageController.viewed.description}</p>
-						<p><i class="pi pi-map-marker"></i>
-							#{eventPackageController.viewed.locationName}</p>
-						<div id="viewMap" style="height:280px"
-							data-lat="#{eventPackageController.viewed.latitude}"
-							data-lng="#{eventPackageController.viewed.longitude}">
+						<div class="pkg-head">
+							<div>
+								<h2>#{eventPackageController.viewed.packageName}</h2>
+								<small>Gói số #{eventPackageController.viewed.packageId} · Tạo lúc
+									<h:outputText value="#{eventPackageController.viewed.createdAt}">
+										<f:convertDateTime type="localDateTime"
+											pattern="dd/MM/yyyy HH:mm"/>
+									</h:outputText></small>
+							</div>
+							<span class="pkg-badge pkg-#{eventPackageController.viewed.status}">
+								#{eventPackageController.statusLabel(eventPackageController.viewed.status)}
+							</span>
+						</div>
+						<div class="pkg-cols">
+							<div>
+								<div class="pkg-box">
+									<i class="pi pi-tag"></i> #{eventPackageController.viewed.eventType}
+								</div>
+								<div class="pkg-box">
+									<i class="pi pi-users"></i>
+									#{eventPackageController.viewed.minGuests} - #{eventPackageController.viewed.maxGuests} khách
+								</div>
+								<div class="pkg-box pkg-price">
+									<i class="pi pi-wallet"></i> Giá từ
+									<h:outputText value="#{eventPackageController.viewed.basePrice}">
+										<f:convertNumber pattern="#,##0"/>
+									</h:outputText> VND
+								</div>
+								<h:panelGroup layout="block" styleClass="pkg-box pkg-warn"
+									rendered="#{not empty eventPackageController.viewed.reviewNote}">
+									Ghi chú duyệt: #{eventPackageController.viewed.reviewNote}
+								</h:panelGroup>
+								<p><i class="pi pi-map-marker"></i>
+									#{eventPackageController.viewed.locationName}<br/>
+									<small>#{eventPackageController.viewed.latitude}, #{eventPackageController.viewed.longitude}</small></p>
+								<h:panelGroup layout="block" styleClass="pkg-person"
+									rendered="#{not empty eventPackageController.creator}">
+									<small>Người phụ trách gói</small>
+									<strong>#{eventPackageController.creator.fullName}</strong>
+									<span>#{eventPackageController.creator.phone}</span>
+									<span>#{eventPackageController.creator.email}</span>
+									<h:outputLink styleClass="pkg-link"
+										value="tel:#{eventPackageController.creator.phone}"
+										rendered="#{not empty
+											eventPackageController.creator.phone}">
+										<i class="pi pi-phone"></i> Gọi điện</h:outputLink>
+									<h:outputLink styleClass="pkg-link"
+										value="mailto:#{eventPackageController.creator.email}"
+										rendered="#{not empty
+											eventPackageController.creator.email}">
+										<i class="pi pi-envelope"></i> Email</h:outputLink>
+								</h:panelGroup>
+							</div>
+							<div>
+								<h:graphicImage styleClass="pkg-cover" alt=""
+									value="#{eventPackageController.viewed.imageUrl}"
+									rendered="#{not empty eventPackageController.viewed.imageUrl}"/>
+								<div id="viewMap" style="height:340px"
+									data-lat="#{eventPackageController.viewed.latitude}"
+									data-lng="#{eventPackageController.viewed.longitude}"></div>
+							</div>
+						</div>
+						<h3>Mô tả</h3>
+						<p class="pkg-text">#{eventPackageController.viewed.description}</p>
+						<h:panelGroup layout="block" styleClass="pkg-box"
+							rendered="#{eventPackageController.viewed.status eq 'APPROVED'}">
+							<p:commandButton value="Đăng bài" process="@this"
+								action="#{packageRequestController.actionPublish(eventPackageController.viewed.packageId, true)}"
+								update="form:alerts form:viewBody"
+								oncomplete="showViewMap()"
+								rendered="#{not packageRequestController.isPublished(eventPackageController.viewed.packageId)}"/>
+							<p:commandButton value="Gỡ bài" process="@this"
+								action="#{packageRequestController.actionPublish(eventPackageController.viewed.packageId, false)}"
+								update="form:alerts form:viewBody"
+								oncomplete="showViewMap()"
+								rendered="#{packageRequestController.isPublished(eventPackageController.viewed.packageId)}"/>
+							<h:link value="Xem bài đã đăng" outcome="/NT_GoiSuKien"
+								rendered="#{packageRequestController.isPublished(eventPackageController.viewed.packageId)}">
+								<f:param name="packageId" value="#{eventPackageController.viewed.packageId}"/>
+							</h:link>
+						</h:panelGroup>
+						<div class="pkg-actions">
+							<p:inputText id="viewNote"
+								value="#{eventPackageController.note}"
+								placeholder="Lý do (khi từ chối)"
+								rendered="#{eventPackageController.viewed.status eq 'PENDING' and roleBean.hasRole('ADMIN')}"/>
+							<p:commandButton value="Duyệt" process="@this form:viewNote"
+									action="#{eventPackageController.actionStatus(eventPackageController.viewed.packageId, 'APPROVED')}"
+									update="form:alerts form:list form:viewBody"
+									oncomplete="showViewMap()"
+									rendered="#{eventPackageController.viewed.status eq 'PENDING' and roleBean.hasRole('ADMIN')}"/>
+							<p:commandButton value="Từ chối" styleClass="ui-button-danger" process="@this form:viewNote"
+									action="#{eventPackageController.actionStatus(eventPackageController.viewed.packageId, 'REJECTED')}"
+									update="form:alerts form:list form:viewBody"
+									oncomplete="showViewMap()"
+									rendered="#{eventPackageController.viewed.status eq 'PENDING' and roleBean.hasRole('ADMIN')}"/>
+							<p:commandButton value="Hiện lại" process="@this"
+									action="#{eventPackageController.actionStatus(eventPackageController.viewed.packageId, 'APPROVED')}"
+									update="form:alerts form:list form:viewBody"
+									oncomplete="showViewMap()"
+									rendered="#{eventPackageController.viewed.status eq 'HIDDEN' and roleBean.hasRole('ADMIN')}"/>
+							<p:commandButton value="Ẩn gói" process="@this form:viewNote"
+									action="#{eventPackageController.actionStatus(eventPackageController.viewed.packageId, 'HIDDEN')}"
+									update="form:alerts form:list form:viewBody"
+									oncomplete="showViewMap()"
+									rendered="#{eventPackageController.viewed.status eq 'APPROVED' and roleBean.hasRole('ADMIN')}"/>
 						</div>
 					</h:panelGroup>
 				</h:panelGroup>

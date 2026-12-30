@@ -71,6 +71,9 @@ public class CashEntry implements Serializable {
 	@Column(name = "debtId")
 	private Integer debtId;
 
+	@Column(name = "taxDeclarationId")
+	private Integer taxDeclarationId;
+
 	@Column(name = "departureId")
 	private Integer departureId;
 
@@ -183,6 +186,14 @@ public class CashEntry implements Serializable {
 
 	public void setDebtId(Integer debtId) {
 		this.debtId = debtId;
+	}
+
+	public Integer getTaxDeclarationId() {
+		return taxDeclarationId;
+	}
+
+	public void setTaxDeclarationId(Integer taxDeclarationId) {
+		this.taxDeclarationId = taxDeclarationId;
 	}
 
 	public Integer getDepartureId() {

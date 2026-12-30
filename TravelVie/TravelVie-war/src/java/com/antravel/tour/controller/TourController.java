@@ -133,6 +133,7 @@ public class TourController extends BaseController
 						current.getImageUrl()));
 				dayList = tourService.findDays(tourId);
 				stopList = tourService.findStops(tourId);
+				includeExistingStopPlaces();
 				policyList = tourService.findPolicies(tourId);
 			}
 		}, null);
@@ -645,9 +646,25 @@ public class TourController extends BaseController
 		for (String placeType : Arrays.asList(IConstants.PLACE_ATTRACTION,
 				IConstants.PLACE_HOTEL, IConstants.PLACE_VENUE,
 				IConstants.PLACE_RESTAURANT, IConstants.PLACE_OTHER)) {
-			placeList.addAll(placeService.findByType(placeType, true));
+			placeList.addAll(placeService.findByType(placeType, false));
 		}
 		lookupsLoaded = true;
+	}
+
+	private void includeExistingStopPlaces() {
+		for (TourStop stop : stopList) {
+			if (stop == null || stop.getPlaceId() == null) {
+				continue;
+			}
+			boolean alreadyListed = placeList.stream().anyMatch(place ->
+					stop.getPlaceId().equals(place.getPlaceId()));
+			if (!alreadyListed) {
+				DmPlace place = placeService.find(stop.getPlaceId());
+				if (place != null) {
+					placeList.add(place);
+				}
+			}
+		}
 	}
 
 	/**

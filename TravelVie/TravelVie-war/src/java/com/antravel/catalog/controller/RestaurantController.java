@@ -31,6 +31,7 @@ public class RestaurantController extends BaseController
 
 	private static final long serialVersionUID = 1L;
 
+	// [LIÊN KẾT CHỨC NĂNG - LOAN] Nhà hàng dùng chung DmPlace và dữ liệu đối tác của danh mục địa điểm.
 	@EJB
 	private PlaceService placeService;
 

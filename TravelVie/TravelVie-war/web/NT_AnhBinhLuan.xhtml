@@ -19,7 +19,7 @@
                               rendered="#{roleBean.canAccess('/NT_QlyFAQ.xhtml')}"/>
                     <p>QUẢN TRỊ NỘI DUNG</p>
                     <h1>Ảnh đính kèm bình luận</h1>
-                    <span>Ảnh của khách ẩn danh chỉ hiển thị tại khu vực này; ảnh thành viên cần được duyệt trước khi công khai.</span>
+                    <span>Ảnh thành viên được giữ ẩn cho đến khi duyệt. Từ chối ảnh spam hoặc phản cảm để ảnh không xuất hiện công khai.</span>
                 </div>
                 <div class="content-admin-hero-badge">
                     <i class="pi pi-images"/>
@@ -57,7 +57,7 @@
                                                      action="#{commentImageReviewController.approve(image)}"
                                                      process="@this"
                                                      update="@form"/>
-                                    <p:commandButton value="Từ chối"
+                                    <p:commandButton value="Từ chối / ẩn ảnh"
                                                      icon="pi pi-times"
                                                      styleClass="ui-button-secondary"
                                                      action="#{commentImageReviewController.reject(image)}"

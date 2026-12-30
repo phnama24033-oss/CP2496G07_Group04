@@ -5,11 +5,15 @@
 	xmlns:ui="jakarta.faces.facelets"
 	xmlns:p="http://primefaces.org/ui">
 	<ui:define name="title">#{msg['home.customer.title']}</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/public-feed.css"/>
+	</ui:define>
 	<ui:define name="content">
 		<ui:include src="/UI_HM_Hero.xhtml">
 			<ui:param name="roleLabel" value="#{msg['role.customer']}"/>
 			<ui:param name="text" value="#{msg['home.customer.roleText']}"/>
 		</ui:include>
+		<ui:include src="/WEB-INF/templates/UI_KhamPha.xhtml"/>
 		<div class="hm-section-head">
 			<div>
 				<span>#{msg['home.workspace']}</span>

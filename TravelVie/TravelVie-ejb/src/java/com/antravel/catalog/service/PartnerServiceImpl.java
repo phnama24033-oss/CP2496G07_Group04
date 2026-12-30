@@ -15,7 +15,7 @@ package com.antravel.catalog.service;
 
 // [BỔ SUNG CỦA LOAN - DANH MỤC ĐỐI TÁC]
 // Chuẩn hóa và kiểm tra trùng email, điện thoại, mã số thuế;
-// xác thực ưu tiên và quyền quản trị khi lưu/ẩn/xóa đối tác.
+// xác thực dữ liệu, hỗ trợ ẩn/kích hoạt lại và chặn xóa vật lý đối tác.
 
 import com.antravel.common.IConstants;
 import com.antravel.entity.AuditLog;
@@ -152,18 +152,17 @@ public class PartnerServiceImpl extends AbstractCatalogImpl<DmPartner>
 
 	@Override
 	public void delete(Integer partnerId) {
-		super.delete(partnerId);
+		check(partnerId != null
+				&& em.find(DmPartner.class, partnerId) != null,
+				"Không tìm thấy đối tác.");
+		check(false, "Không thể xóa đối tác. Hãy tạm ngừng hợp tác để ẩn "
+				+ "đối tác; dữ liệu lịch sử sẽ được giữ nguyên.");
 	}
 
 	@Override
 	public void delete(Integer adminId, Integer partnerId) {
 		requireAdmin(adminId);
-		DmPartner partner = partnerId == null ? null
-				: em.find(DmPartner.class, partnerId);
-		check(partner != null, "Không tìm thấy đối tác.");
-		String oldData = partnerAudit(partner);
 		delete(partnerId);
-		audit(adminId, partnerId, IConstants.ACTION_DELETE, oldData, "{}");
 	}
 
 	@Override

@@ -65,6 +65,22 @@ public class VehicleServiceImpl extends AbstractCatalogImpl<DmVehicle>
 	}
 
 	@Override
+	public void delete(Integer vehicleId) {
+		check(vehicleId != null
+				&& em.find(DmVehicle.class, vehicleId) != null,
+				"Không tìm thấy phương tiện.");
+		Long usageCount = em.createQuery(
+				"SELECT COUNT(d) FROM Departure d "
+				+ "WHERE d.vehicleId = :vehicleId", Long.class)
+				.setParameter("vehicleId", vehicleId)
+				.getSingleResult();
+		check(usageCount == null || usageCount == 0,
+				"Phương tiện đã được sử dụng trong chuyến đi và không thể "
+				+ "xóa. Hãy ẩn phương tiện để giữ dữ liệu lịch sử.");
+		super.delete(vehicleId);
+	}
+
+	@Override
 	public boolean existsPlate(String plateNumber) {
 		String normalized = normalize(plateNumber);
 		return em.createQuery("SELECT e FROM DmVehicle e", DmVehicle.class)

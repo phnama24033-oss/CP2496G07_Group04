@@ -29,7 +29,17 @@ public final class ContentReportView implements Serializable {
     private long staffOnlyImageCount;
     private long approvedImageCount;
     private long rejectedImageCount;
+    private long totalArticleViews;
+    private long totalTourClicks;
+    private long completedBookingCount;
+    private long submittedReviewCount;
+    private double reviewResponseRate;
     private List<ArticleRow> articles = new ArrayList<>();
+    private List<ReviewRatingRow> reviewRatings = new ArrayList<>();
+    private List<ResourceSummaryRow> resourceSummaries = new ArrayList<>();
+    private List<ResourcePriorityRow> resourcePriorities = new ArrayList<>();
+    private List<ContractTemplateRow> contractTemplateCounts =
+            new ArrayList<>();
 
     public long getDraftCount() { return draftCount; }
     public void setDraftCount(long draftCount) { this.draftCount = draftCount; }
@@ -69,8 +79,43 @@ public final class ContentReportView implements Serializable {
     public void setApprovedImageCount(long approvedImageCount) { this.approvedImageCount = approvedImageCount; }
     public long getRejectedImageCount() { return rejectedImageCount; }
     public void setRejectedImageCount(long rejectedImageCount) { this.rejectedImageCount = rejectedImageCount; }
+    public long getTotalArticleViews() { return totalArticleViews; }
+    public void setTotalArticleViews(long totalArticleViews) { this.totalArticleViews = totalArticleViews; }
+    public long getTotalTourClicks() { return totalTourClicks; }
+    public void setTotalTourClicks(long totalTourClicks) { this.totalTourClicks = totalTourClicks; }
+    public long getCompletedBookingCount() { return completedBookingCount; }
+    public void setCompletedBookingCount(long completedBookingCount) { this.completedBookingCount = completedBookingCount; }
+    public long getSubmittedReviewCount() { return submittedReviewCount; }
+    public void setSubmittedReviewCount(long submittedReviewCount) { this.submittedReviewCount = submittedReviewCount; }
+    public double getReviewResponseRate() { return reviewResponseRate; }
+    public void setReviewResponseRate(double reviewResponseRate) { this.reviewResponseRate = reviewResponseRate; }
     public List<ArticleRow> getArticles() { return articles; }
     public void setArticles(List<ArticleRow> articles) { this.articles = articles; }
+    public List<ReviewRatingRow> getReviewRatings() { return reviewRatings; }
+    public void setReviewRatings(List<ReviewRatingRow> reviewRatings) {
+        this.reviewRatings = reviewRatings;
+    }
+    public List<ResourceSummaryRow> getResourceSummaries() {
+        return resourceSummaries;
+    }
+    public void setResourceSummaries(
+            List<ResourceSummaryRow> resourceSummaries) {
+        this.resourceSummaries = resourceSummaries;
+    }
+    public List<ResourcePriorityRow> getResourcePriorities() {
+        return resourcePriorities;
+    }
+    public void setResourcePriorities(
+            List<ResourcePriorityRow> resourcePriorities) {
+        this.resourcePriorities = resourcePriorities;
+    }
+    public List<ContractTemplateRow> getContractTemplateCounts() {
+        return contractTemplateCounts;
+    }
+    public void setContractTemplateCounts(
+            List<ContractTemplateRow> contractTemplateCounts) {
+        this.contractTemplateCounts = contractTemplateCounts;
+    }
 
     public long getTotalArticles() {
         return draftCount + pendingCount + approvedCount + rejectedCount + publishedCount;
@@ -104,5 +149,72 @@ public final class ContentReportView implements Serializable {
         public void setStatus(String status) { this.status = status; }
         public LocalDateTime getCreatedAt() { return createdAt; }
         public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+    }
+
+    public static final class ReviewRatingRow implements Serializable {
+        private static final long serialVersionUID = 1L;
+        private String labelKey;
+        private double average;
+        private long sampleCount;
+
+        public String getLabelKey() { return labelKey; }
+        public void setLabelKey(String labelKey) { this.labelKey = labelKey; }
+        public double getAverage() { return average; }
+        public void setAverage(double average) { this.average = average; }
+        public long getSampleCount() { return sampleCount; }
+        public void setSampleCount(long sampleCount) {
+            this.sampleCount = sampleCount;
+        }
+    }
+
+    public static final class ResourceSummaryRow implements Serializable {
+        private static final long serialVersionUID = 1L;
+        private String labelKey;
+        private long total;
+        private long active;
+        private long hidden;
+
+        public String getLabelKey() { return labelKey; }
+        public void setLabelKey(String labelKey) { this.labelKey = labelKey; }
+        public long getTotal() { return total; }
+        public void setTotal(long total) { this.total = total; }
+        public long getActive() { return active; }
+        public void setActive(long active) { this.active = active; }
+        public long getHidden() { return hidden; }
+        public void setHidden(long hidden) { this.hidden = hidden; }
+    }
+
+    public static final class ResourcePriorityRow implements Serializable {
+        private static final long serialVersionUID = 1L;
+        private String labelKey;
+        private Short priority;
+        private long count;
+
+        public String getLabelKey() { return labelKey; }
+        public void setLabelKey(String labelKey) { this.labelKey = labelKey; }
+        public Short getPriority() { return priority; }
+        public void setPriority(Short priority) { this.priority = priority; }
+        public long getCount() { return count; }
+        public void setCount(long count) { this.count = count; }
+    }
+
+    public static final class ContractTemplateRow implements Serializable {
+        private static final long serialVersionUID = 1L;
+        private Integer templateId;
+        private String templateName;
+        private long issuedCount;
+
+        public Integer getTemplateId() { return templateId; }
+        public void setTemplateId(Integer templateId) {
+            this.templateId = templateId;
+        }
+        public String getTemplateName() { return templateName; }
+        public void setTemplateName(String templateName) {
+            this.templateName = templateName;
+        }
+        public long getIssuedCount() { return issuedCount; }
+        public void setIssuedCount(long issuedCount) {
+            this.issuedCount = issuedCount;
+        }
     }
 }

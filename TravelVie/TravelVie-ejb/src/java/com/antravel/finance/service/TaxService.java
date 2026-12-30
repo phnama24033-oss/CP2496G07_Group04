@@ -69,7 +69,7 @@ public interface TaxService {
 	 * @author Project Team
 	 * @return Danh sách TaxDeclaration
 	 */
-	List<TaxDeclaration> findDeclarations();
+	List<TaxDeclaration> findDeclarations(Integer accountantId);
 
 	TaxDeclaration calculate(Integer accountantId, LocalDate periodMonth);
 
@@ -87,5 +87,9 @@ public interface TaxService {
 	java.util.List<com.antravel.entity.CashEntry> findMonthEntries(
 			Integer accountantId, LocalDate periodMonth);
 
-	TaxDeclaration findDeclaration(Integer declarationId);
+	java.util.List<com.antravel.entity.CashEntry> findPayments(
+			Integer accountantId, Integer declarationId);
+
+	TaxDeclaration findDeclaration(Integer accountantId,
+			Integer declarationId);
 }

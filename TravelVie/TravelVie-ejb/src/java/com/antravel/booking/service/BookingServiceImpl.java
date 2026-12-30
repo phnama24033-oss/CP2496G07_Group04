@@ -816,6 +816,8 @@ public class BookingServiceImpl extends AbstractService
 			notification.setCreatedAt(now);
 			em.persist(notification);
 		}
+		documentService.trySendMail(IConstants.TEMPLATE_CANCEL_MAIL,
+				bookingId);
 
 		AuditLog audit = new AuditLog();
 		audit.setUserId(staffId);
@@ -1350,6 +1352,7 @@ public class BookingServiceImpl extends AbstractService
 					booking.getDepartureId());
 			Tour tour = departure == null ? null
 					: em.find(Tour.class, departure.getTourId());
+			DmVehicle vehicle = findDepartureVehicle(departure);
 			Long transactionCount = em.createQuery(
 					"SELECT COUNT(c) FROM CashEntry c "
 					+ "WHERE c.bookingId = :bookingId",
@@ -1363,6 +1366,8 @@ public class BookingServiceImpl extends AbstractService
 					tour == null ? null : tour.getImageUrl(),
 					departure == null ? null : departure.getStartAt(),
 					departure == null ? null : departure.getEndAt(),
+					vehicle == null ? null : vehicle.getVehicleName(),
+					vehicle == null ? null : vehicle.getPlateNumber(),
 					departure == null ? null : departure.getStatus(),
 					transactionCount != null && transactionCount > 0,
 					findLatestPaidTransactionAt(booking.getBookingId()),
@@ -1399,6 +1404,7 @@ public class BookingServiceImpl extends AbstractService
 				booking.getDepartureId());
 		Tour tour = departure == null ? null
 				: em.find(Tour.class, departure.getTourId());
+		DmVehicle vehicle = findDepartureVehicle(departure);
 		List<Passenger> passengers = em.createQuery(
 				"SELECT p FROM Passenger p WHERE p.bookingId = :bookingId "
 				+ "ORDER BY p.passengerId", Passenger.class)
@@ -1438,6 +1444,8 @@ public class BookingServiceImpl extends AbstractService
 				departure == null ? null : departure.getStartAt(),
 				departure == null ? null : departure.getEndAt(),
 				departure == null ? null : departure.getMeetingPoint(),
+				vehicle == null ? null : vehicle.getVehicleName(),
+				vehicle == null ? null : vehicle.getPlateNumber(),
 				passengers, insurance, transactions, documents, timeline);
 	}
 
@@ -1559,16 +1567,7 @@ public class BookingServiceImpl extends AbstractService
 			counts.put((String) row[0], ((Number) row[1]).longValue());
 		}
 
-		String vehicleName = null;
-		String plateNumber = null;
-		if (departure.getVehicleId() != null) {
-			DmVehicle vehicle = em.find(DmVehicle.class,
-					departure.getVehicleId());
-			if (vehicle != null) {
-				vehicleName = vehicle.getVehicleName();
-				plateNumber = vehicle.getPlateNumber();
-			}
-		}
+		DmVehicle vehicle = findDepartureVehicle(departure);
 		List<String> guideNames = em.createQuery(
 				"SELECT u.fullName FROM TripAssignment assignment, UserAccount u "
 				+ "WHERE assignment.userId = u.userId "
@@ -1580,7 +1579,9 @@ public class BookingServiceImpl extends AbstractService
 				.getResultList();
 		return new BookingView.DepartureSummary(departureId,
 				tour.getTourName(), departure.getStartAt(), departure.getEndAt(),
-				vehicleName, plateNumber, departure.getDriverName(),
+				vehicle == null ? null : vehicle.getVehicleName(),
+				vehicle == null ? null : vehicle.getPlateNumber(),
+				departure.getDriverName(),
 				String.join(", ", guideNames), seatCount, soldCount, freeCount,
 				counts);
 	}
@@ -2454,7 +2455,7 @@ public class BookingServiceImpl extends AbstractService
 				"SELECT insuranceId, partnerId, planName, benefits, feeType, "
 				+ "feeAmount, minAge, maxAge, validFrom, validTo "
 				+ "FROM DmInsurance WHERE isHidden = 0 "
-				+ "ORDER BY priority, planName")
+				+ "ORDER BY priority DESC, planName")
 				.getResultList();
 		return rows.stream().map(this::toInsurancePlan)
 				.collect(Collectors.toList());
@@ -2497,6 +2498,16 @@ public class BookingServiceImpl extends AbstractService
 					&& today.isAfter(insurance.getValidTo())) {
 				return InsuranceEvaluation.invalid(
 						"Gói bảo hiểm đã hết thời gian mở bán.");
+			}
+			if (departure.getStartAt() != null
+					&& (insurance.getValidFrom() != null
+							&& departure.getStartAt().toLocalDate()
+									.isBefore(insurance.getValidFrom())
+							|| insurance.getValidTo() != null
+									&& departure.getStartAt().toLocalDate()
+											.isAfter(insurance.getValidTo()))) {
+				return InsuranceEvaluation.invalid(
+						"Chuyến đi nằm ngoài thời hạn hiệu lực của gói.");
 			}
 		} else if (departure.getStartAt() == null
 				|| departure.getEndAt() == null
@@ -2681,5 +2692,10 @@ public class BookingServiceImpl extends AbstractService
 		private String getErrorMessage() {
 			return errorMessage;
 		}
+	}
+
+	private DmVehicle findDepartureVehicle(Departure departure) {
+		return departure == null || departure.getVehicleId() == null
+				? null : em.find(DmVehicle.class, departure.getVehicleId());
 	}
 }

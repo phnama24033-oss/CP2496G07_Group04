@@ -17,12 +17,16 @@ package com.antravel.content.controller;
 // Form đánh giá 5 tiêu chí cho đơn/chuyến đã hoàn thành.
 
 import com.antravel.common.BaseController;
+import com.antravel.common.IConstants;
 import com.antravel.content.service.ReviewService;
 import com.antravel.entity.TourReview;
+import jakarta.annotation.PostConstruct;
 import jakarta.ejb.EJB;
 import jakarta.faces.view.ViewScoped;
 import jakarta.inject.Named;
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -56,11 +60,19 @@ public class ReviewController extends BaseController
 	private Integer priceRating = 5;
 	private String content = "";
 	private Boolean reviewEnabled;
+	private List<TourReview> flaggedReviews = new ArrayList<>();
 
 
 	// Constructors -------------------------------------------------
 
 	public ReviewController() {
+	}
+
+	@PostConstruct
+	public void init() {
+		if (IConstants.ROLE_ADMIN.equals(getCurrentRole())) {
+			refreshFlaggedReviews();
+		}
 	}
 
 	public void openReview(Integer id) {
@@ -94,9 +106,59 @@ public class ReviewController extends BaseController
 		review.setGuideRating(toShort(guideRating));
 		review.setPriceRating(toShort(priceRating));
 		review.setContent(content);
-		if (runAction(() -> reviewService.submitReview(review, getCurrentUserId()),
-				"Cảm ơn bạn, đánh giá đã được gửi.")) {
+		TourReview[] submitted = new TourReview[1];
+		if (runAction(() -> submitted[0] = reviewService.submitReview(
+				review, getCurrentUserId()), null)) {
+			boolean flagged = submitted[0] != null
+					&& IConstants.REVIEW_FLAGGED.equals(
+							submitted[0].getStatus());
+			addInfo(flagged
+					? "Đánh giá đã được ghi nhận và chuyển Admin rà soát."
+					: "Cảm ơn bạn, đánh giá đã được gửi.");
 			bookingId = null;
+		}
+	}
+
+	public void refreshFlaggedReviews() {
+		if (!IConstants.ROLE_ADMIN.equals(getCurrentRole())) {
+			flaggedReviews = new ArrayList<>();
+			return;
+		}
+		Integer adminId = getCurrentUserId();
+		if (adminId == null) {
+			addError("Không xác định được tài khoản quản trị.");
+			return;
+		}
+		if (!runAction(() -> flaggedReviews =
+				reviewService.findFlaggedReviews(adminId), null)) {
+			flaggedReviews = new ArrayList<>();
+		}
+	}
+
+	public void approveFlagged(Integer bookingId) {
+		resolveFlagged(bookingId, IConstants.REVIEW_VISIBLE,
+				"Đánh giá đã được duyệt và công khai.");
+	}
+
+	public void hideFlagged(Integer bookingId) {
+		resolveFlagged(bookingId, IConstants.REVIEW_HIDDEN,
+				"Đánh giá đã được ẩn.");
+	}
+
+	private void resolveFlagged(Integer bookingId, String status,
+			String successMessage) {
+		if (!IConstants.ROLE_ADMIN.equals(getCurrentRole())) {
+			addError("Chỉ quản trị viên được xử lý đánh giá.");
+			return;
+		}
+		Integer adminId = getCurrentUserId();
+		if (adminId == null) {
+			addError("Không xác định được tài khoản quản trị.");
+			return;
+		}
+		if (runAction(() -> reviewService.resolveFlaggedReview(
+				bookingId, adminId, status), successMessage)) {
+			refreshFlaggedReviews();
 		}
 	}
 
@@ -104,8 +166,8 @@ public class ReviewController extends BaseController
 		return value == null ? null : value.shortValue();
 	}
 
-	// Enable after integration with -Dantravel.review.enabled=true
-	// or ANTRAVEL_REVIEW_ENABLED=true; missing configuration stays disabled.
+	// Reviews are enabled by default; either configuration can explicitly
+	// disable them with false.
 	public boolean isReviewEnabled() {
 		if (reviewEnabled != null) {
 			return reviewEnabled;
@@ -115,16 +177,16 @@ public class ReviewController extends BaseController
 			configured = System.getenv(REVIEW_ENABLED_ENV);
 		}
 		if (configured == null || configured.trim().isEmpty()) {
-			reviewEnabled = false;
+			reviewEnabled = true;
 		} else if ("true".equalsIgnoreCase(configured.trim())) {
 			reviewEnabled = true;
 		} else if ("false".equalsIgnoreCase(configured.trim())) {
 			reviewEnabled = false;
 		} else {
 			LOGGER.log(Level.WARNING,
-					"Invalid {0} value; post-tour review remains disabled.",
+					"Invalid {0} value; post-tour review remains enabled.",
 					REVIEW_ENABLED_PROPERTY);
-			reviewEnabled = false;
+			reviewEnabled = true;
 		}
 		return reviewEnabled;
 	}
@@ -143,6 +205,7 @@ public class ReviewController extends BaseController
 	public void setPriceRating(Integer priceRating) { this.priceRating = priceRating; }
 	public String getContent() { return content; }
 	public void setContent(String content) { this.content = content; }
+	public List<TourReview> getFlaggedReviews() { return flaggedReviews; }
 
 
 	// Listeners -------------------------------------------------

@@ -1,0 +1,82 @@
+<ui:composition template="/WEB-INF/templates/public_layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<ui:define name="title">Gói sự kiện | An Travel</ui:define>
+	<ui:define name="head">
+		<h:outputStylesheet name="css/public-guides.css"/>
+		<h:outputStylesheet name="css/event-package.css"/>
+		<link rel="stylesheet"
+			href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+		<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+		<h:outputScript name="js/package-map.js" target="head"/>
+	</ui:define>
+	<ui:define name="content">
+		<div class="pkg-page">
+			<h:panelGroup layout="block" rendered="#{empty packageRequestController.chosen}">
+				<h1>Gói sự kiện</h1>
+				<h:form id="packageListForm">
+				<p:messages id="listAlerts" closable="true"><p:autoUpdate/></p:messages>
+				<div class="feed-grid">
+					<ui:repeat value="#{packageRequestController.published}" var="pack">
+						<article class="feed-card">
+					<h:link outcome="/NT_GoiSuKien" styleClass="feed-link">
+						<f:param name="packageId" value="#{pack.packageId}"/>
+						<h:graphicImage value="/package-image?id=#{pack.packageId}" alt="" styleClass="feed-cover"
+							rendered="#{not empty pack.imageUrl}"/>
+						<h:panelGroup layout="block" styleClass="feed-cover feed-empty-cover" rendered="#{empty pack.imageUrl}">
+							<i class="pi pi-calendar" aria-hidden="true"></i>
+						</h:panelGroup>
+						<span class="feed-tag">#{pack.eventType}</span>
+						<h3>#{pack.packageName}</h3>
+						<p>#{pack.minGuests} - #{pack.maxGuests} #{msg['feed.guests']} · #{msg['feed.priceFrom']}
+							<h:outputText value="#{pack.basePrice}"><f:convertNumber pattern="#,##0"/></h:outputText> VND</p>
+					</h:link>
+					<h:panelGroup rendered="#{not empty reactionController.articleOfPackage(pack.packageId)}">
+						<ui:include src="/WEB-INF/templates/UI_Reaction.xhtml">
+							<ui:param name="itemId" value="#{reactionController.articleOfPackage(pack.packageId)}"/>
+						</ui:include>
+					</h:panelGroup>
+				</article>
+					</ui:repeat>
+				</div>
+				</h:form>
+				<h:panelGroup layout="block" styleClass="feed-none"
+					rendered="#{empty packageRequestController.published}">#{msg['feed.noPackages']}</h:panelGroup>
+			</h:panelGroup>
+
+			<h:panelGroup layout="block" styleClass="pkg-view"
+				rendered="#{not empty packageRequestController.chosen}">
+				<h:link outcome="/NT_GoiSuKien" value="← Tất cả gói"/>
+				<h:graphicImage value="/package-image?id=#{packageRequestController.chosen.packageId}" alt=""
+							styleClass="pkg-cover"
+							rendered="#{not empty packageRequestController.chosen.imageUrl}"/>
+				<span class="pkg-type">#{packageRequestController.chosen.eventType}</span>
+				<h1>#{packageRequestController.chosen.packageName}</h1>
+				<p class="pkg-price">Giá từ <h:outputText value="#{packageRequestController.chosen.basePrice}"><f:convertNumber pattern="#,##0"/></h:outputText> VND</p>
+				<p>#{packageRequestController.chosen.minGuests} - #{packageRequestController.chosen.maxGuests} khách</p>
+				<p class="pkg-text">#{packageRequestController.chosen.description}</p>
+				<p>#{packageRequestController.chosen.locationName}</p>
+				<div id="viewMap" style="height:320px"
+					data-lat="#{packageRequestController.chosen.latitude}"
+					data-lng="#{packageRequestController.chosen.longitude}"></div>
+				<h:form id="packageForm">
+					<div class="react-inline">
+						<h:panelGroup rendered="#{not empty reactionController.articleOfPackage(packageRequestController.chosen.packageId)}">
+							<ui:include src="/WEB-INF/templates/UI_Reaction.xhtml">
+								<ui:param name="itemId" value="#{reactionController.articleOfPackage(packageRequestController.chosen.packageId)}"/>
+							</ui:include>
+						</h:panelGroup>
+					</div>
+				</h:form>
+				<p><h:link value="Đặt gói này" outcome="/CUS_DatGoiSuKien"
+					styleClass="pkg-cta">
+					<f:param name="packageId" value="#{packageRequestController.chosen.packageId}"/>
+				</h:link></p>
+			</h:panelGroup>
+		</div>
+		<script>window.addEventListener('load', showViewMap);</script>
+	</ui:define>
+</ui:composition>

@@ -174,7 +174,7 @@
                             #{item.isHidden ? msg['cat.43'] : msg['cat.44']}
                         </span>
                     </p:column>
-                    <p:column headerText="#{msg['cat.34']}" style="width:245px;text-align:center;"
+                    <p:column headerText="#{msg['cat.34']}" style="width:190px;text-align:center;"
                               rendered="#{roleBean.hasRole('ADMIN')}">
                         <div class="place-actions">
                             <p:commandButton value="#{msg['cat.35']}" icon="pi pi-pencil"
@@ -187,21 +187,9 @@
                                              process="@this" action="#{partnerController.actionChangeHidden(item)}"
                                              update=":partnerForm:partnerTable :partnerForm:alerts"
                                              styleClass="#{item.isHidden ? 'ui-button-success ui-button-outlined' : 'ui-button-warning ui-button-outlined'}"/>
-                            <p:commandButton value="#{msg['cat.37']}" icon="pi pi-trash"
-                                             process="@this" action="#{partnerController.actionDelete(item)}"
-                                             update=":partnerForm:partnerTable :partnerForm:alerts"
-                                             styleClass="ui-button-danger ui-button-outlined">
-                                <p:confirm header="#{msg['cat.38']}"
-                                           message="#{msg['cat.39']}"
-                                           icon="pi pi-exclamation-triangle"/>
-                            </p:commandButton>
                         </div>
                     </p:column>
                 </p:dataTable>
-                <p:confirmDialog global="true" showEffect="fade" hideEffect="fade" responsive="true" width="380">
-                    <p:commandButton value="#{msg['cat.27']}" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
-                    <p:commandButton value="#{msg['cat.40']}" type="button" styleClass="ui-confirmdialog-yes ui-button-danger"/>
-                </p:confirmDialog>
             </h:form>
         </main>
     </ui:define>

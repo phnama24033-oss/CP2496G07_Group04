@@ -52,7 +52,8 @@ public class CommentImageReviewController extends BaseController
 			return;
 		}
 		if (runAction(() -> commentService.reviewImage(image.getImageId(),
-				getCurrentUserId(), REJECTED), "Đã từ chối ảnh thành viên.")) {
+				getCurrentUserId(), REJECTED),
+				"Đã từ chối và ẩn ảnh thành viên.")) {
 			load();
 		}
 	}
@@ -71,7 +72,8 @@ public class CommentImageReviewController extends BaseController
 			return "";
 		}
 		return "STAFF_ONLY".equals(image.getVisibility())
-				? "Riêng tư - chỉ nhân viên xem" : "Chờ kiểm duyệt";
+				? "Ảnh ẩn danh cũ - chỉ nhân viên xem"
+				: "Chờ duyệt - chưa công khai";
 	}
 
 	public List<ArticleCommentImage> getImages() {

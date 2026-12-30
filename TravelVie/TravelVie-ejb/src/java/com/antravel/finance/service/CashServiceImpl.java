@@ -132,7 +132,7 @@ public class CashServiceImpl extends AbstractService
 			jpql.append(" AND c.entryAt >= :fromTime");
 	 }
 	 if (toTime != null) {
-			jpql.append(" AND c.entryAt <= :toTime");
+			jpql.append(" AND c.entryAt < :toTime");
 	 }
 	 jpql.append(" ORDER BY c.entryAt DESC, c.entryId DESC");
 	 jakarta.persistence.TypedQuery<CashEntry> query =
@@ -330,6 +330,19 @@ public class CashServiceImpl extends AbstractService
 		check(IConstants.CASH_STATUS_PAID.equals(original.getStatus()),
 				"Chỉ dòng đã thanh toán mới tạo dòng bù trừ.");
 		checkClosedMonth(original.getEntryAt());
+		if (IConstants.ENTRY_TAX.equals(original.getEntryType())) {
+			check(IConstants.CASH_OUT.equals(original.getDirection()),
+					"Chỉ khoản nộp thuế gốc mới được tạo dòng bù trừ.");
+			Long existingOffsets = em.createQuery(
+					"SELECT COUNT(c) FROM CashEntry c "
+					+ "WHERE c.referenceCode LIKE :prefix",
+					Long.class)
+					.setParameter("prefix",
+							"TV-OFFSET-" + entryId + "-%")
+					.getSingleResult();
+			check(existingOffsets == null || existingOffsets == 0,
+					"Khoản nộp thuế này đã có dòng bù trừ.");
+		}
 
 		CashEntry offset = new CashEntry();
 		offset.setDirection(IConstants.CASH_IN.equals(original.getDirection())
@@ -338,6 +351,7 @@ public class CashServiceImpl extends AbstractService
 		offset.setStatus(IConstants.CASH_STATUS_PAID);
 		offset.setAmount(original.getAmount());
 		offset.setTaxRate(original.getTaxRate());
+		offset.setTaxDeclarationId(original.getTaxDeclarationId());
 		offset.setPayMethod(original.getPayMethod());
 		offset.setReferenceCode("TV-OFFSET-" + entryId + "-"
 				+ java.util.UUID.randomUUID().toString()
@@ -362,6 +376,9 @@ public class CashServiceImpl extends AbstractService
 				+ jsonEscape(offset.getReferenceCode())
 				+ "\",\"amount\":"
 				+ offset.getAmount().toPlainString()
+				+ (offset.getTaxDeclarationId() == null ? ""
+						: ",\"taxDeclarationId\":"
+								+ offset.getTaxDeclarationId())
 				+ ",\"reason\":\""
 				+ jsonEscape(reason == null ? "" : reason.trim())
 				+ "\"}");

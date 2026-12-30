@@ -59,6 +59,7 @@ public class AuthFilter implements Filter {
 	private static final String TRIP_SOCKET_PATH = "/ws/trip";
 	private static final Set<String> PUBLIC_PATH_SET = Set.of(
 			"/", "/index.xhtml", "/NT_CamNang.xhtml",
+			"/NT_GoiSuKien.xhtml", "/package-image",
 			"/AC_Login.xhtml", "/AC_Register.xhtml",
 			// @regotp
 			"/AC_VerifyEmail.xhtml",

@@ -56,6 +56,22 @@ public interface ReviewService {
 	List<TourReview> findByCreator(Integer creatorId);
 
 	/**
+	 * Danh sách đánh giá bị gắn cờ dành cho quản trị viên.
+	 * @param adminId Mã quản trị viên
+	 * @return Danh sách đánh giá cần rà soát
+	 */
+	List<TourReview> findFlaggedReviews(Integer adminId);
+
+	/**
+	 * Quản trị viên duyệt công khai hoặc ẩn một đánh giá đang bị gắn cờ.
+	 * @param bookingId Mã đơn đặt tour
+	 * @param adminId Mã quản trị viên
+	 * @param status Trạng thái VISIBLE hoặc HIDDEN
+	 */
+	void resolveFlaggedReview(Integer bookingId, Integer adminId,
+			String status);
+
+	/**
 	 * Hướng dẫn viên xem đánh giá
 	 * @author Project Team
 	 * @param guideId Mã hướng dẫn viên

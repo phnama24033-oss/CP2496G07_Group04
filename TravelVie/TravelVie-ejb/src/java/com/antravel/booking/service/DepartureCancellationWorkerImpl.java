@@ -139,6 +139,9 @@ public class DepartureCancellationWorkerImpl extends AbstractService
 				}
 			}
 
+			documentService.trySendMail(IConstants.TEMPLATE_CANCEL_MAIL,
+					bookingId);
+
 			Tour tour = em.find(Tour.class, departure.getTourId());
 			if (booking.getCustomerId() != null) {
 				Notification notification = new Notification();

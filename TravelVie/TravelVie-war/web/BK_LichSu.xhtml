@@ -125,6 +125,21 @@
 											value="Sắp khởi hành"
 											styleClass="soon-chip"/>
 								</p>
+								<h:panelGroup rendered="#{row.booking.status eq 'CONFIRMED' and bookingHistoryController.isUpcoming(row.startAt)}"
+										layout="block" styleClass="history-vehicle-info">
+									<h:panelGroup rendered="#{not empty row.plateNumber}">
+										<i class="pi pi-car" aria-hidden="true"/>
+										<span>Xe khởi hành:
+											<h:outputText value="#{row.vehicleName}"/>
+										</span>
+										<span>Biển số:
+											<strong><h:outputText value="#{row.plateNumber}"/></strong>
+										</span>
+									</h:panelGroup>
+									<h:panelGroup rendered="#{empty row.plateNumber}">
+										Thông tin xe và biển số sẽ được cập nhật trước giờ khởi hành.
+									</h:panelGroup>
+								</h:panelGroup>
 								<div class="history-meta">
 									<span>Người lớn: <strong>#{row.booking.adultCount}</strong></span>
 									<span>Trẻ em: <strong>#{row.booking.childCount}</strong></span>
@@ -294,6 +309,21 @@
 							<p>Khởi hành:
 								#{bookingHistoryController.formatDate(bookingHistoryController.selectedDetail.startAt)}
 							</p>
+							<h:panelGroup rendered="#{bookingHistoryController.selectedDetail.booking.status eq 'CONFIRMED' and bookingHistoryController.isUpcoming(bookingHistoryController.selectedDetail.startAt)}"
+									layout="block" styleClass="history-vehicle-info">
+								<h:panelGroup rendered="#{not empty bookingHistoryController.selectedDetail.plateNumber}">
+									<i class="pi pi-car" aria-hidden="true"/>
+									<span>Xe khởi hành:
+										<h:outputText value="#{bookingHistoryController.selectedDetail.vehicleName}"/>
+									</span>
+									<span>Biển số:
+										<strong><h:outputText value="#{bookingHistoryController.selectedDetail.plateNumber}"/></strong>
+									</span>
+								</h:panelGroup>
+								<h:panelGroup rendered="#{empty bookingHistoryController.selectedDetail.plateNumber}">
+									Thông tin xe và biển số sẽ được cập nhật trước giờ khởi hành.
+								</h:panelGroup>
+							</h:panelGroup>
 							<h3>Thông tin liên hệ</h3>
 							<p>#{bookingHistoryController.selectedDetail.booking.contactName}
 								- #{bookingHistoryController.selectedDetail.booking.contactPhone}

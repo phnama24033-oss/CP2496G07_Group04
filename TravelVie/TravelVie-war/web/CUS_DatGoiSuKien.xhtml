@@ -1,0 +1,40 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<ui:define name="title">Đặt gói sự kiện</ui:define>
+	<ui:define name="content">
+		<h:form id="form">
+			<p:messages id="alerts" closable="true"/>
+			<h:panelGroup layout="block"
+				rendered="#{not empty packageRequestController.chosen}">
+				<h2>#{packageRequestController.chosen.packageName}</h2>
+				<p>#{packageRequestController.chosen.locationName} · #{packageRequestController.chosen.minGuests} -
+					#{packageRequestController.chosen.maxGuests} khách · Giá từ
+					<h:outputText value="#{packageRequestController.chosen.basePrice}"><f:convertNumber pattern="#,##0"/></h:outputText> VND</p>
+				<p style="white-space: pre-line">#{packageRequestController.chosen.description}</p>
+				<p>Ngày tổ chức<br/>
+					<p:datePicker value="#{packageRequestController.form.startAt}" showTime="true"
+						pattern="dd/MM/yyyy"/></p>
+				<p>Số khách<br/>
+					<p:inputNumber value="#{packageRequestController.form.guestCount}"
+						decimalPlaces="0"/></p>
+				<p>Ghi chú<br/>
+					<p:inputTextarea value="#{packageRequestController.form.note}" rows="3" cols="50"
+						maxlength="500"/></p>
+				<p:commandButton value="Gửi yêu cầu" process="@form" update="form"
+					action="#{packageRequestController.actionSend}"/>
+			</h:panelGroup>
+			<h3>Yêu cầu của tôi</h3>
+			<p:dataTable value="#{packageRequestController.mine}" var="item"
+				emptyMessage="Bạn chưa gửi yêu cầu nào.">
+				<p:column headerText="Gói">#{packageRequestController.packageName(item.packageId)}</p:column>
+				<p:column headerText="Ngày tổ chức"><h:outputText value="#{item.startAt}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText></p:column>
+				<p:column headerText="Số khách">#{item.guestCount}</p:column>
+				<p:column headerText="Trạng thái">#{packageRequestController.statusLabel(item.status)}</p:column>
+			</p:dataTable>
+		</h:form>
+	</ui:define>
+</ui:composition>

@@ -39,14 +39,7 @@
                               rendered="#{articleController.creator or articleController.admin}"
                               layout="block" styleClass="article-tabs">
                     <p:selectOneButton value="#{articleController.viewMode}">
-                        <f:selectItem itemLabel="#{msg['common.all']}"
-                                      itemValue="ALL"
-                                      rendered="#{articleController.admin or articleController.operator}"/>
-                        <f:selectItem itemLabel="#{msg['guide.tab.mine']}"
-                                      itemValue="MY" rendered="#{articleController.creator}"/>
-                        <f:selectItem itemLabel="#{msg['guide.tab.pending']}"
-                                      itemValue="PENDING" rendered="#{articleController.admin}"/>
-                        <f:selectItem itemLabel="#{msg['guide.tab.published']}" itemValue="PUBLIC"/>
+                        <f:selectItems value="#{articleController.articleTabItems}"/>
                         <p:ajax listener="#{articleController.loadList}"
                                 update="articleTable articleFeedWrap articleDetailWrap approveGrowl"/>
                     </p:selectOneButton>
@@ -133,72 +126,102 @@
 
                     <h:panelGroup rendered="#{articleController.showEdit}" layout="block"
                                   styleClass="article-tag-box">
-                        <h3>#{msg['guide.tours.title']}</h3>
-                        <p class="article-upload-note">
-                            #{msg['guide.tours.note']}
-                        </p>
-                        <div class="article-tag-add">
-                            <p:selectOneMenu id="selectedTour" value="#{articleController.selectedTourId}">
-                                <f:selectItem itemLabel="#{msg['guide.tours.choose']}" itemValue="#{null}"/>
-                                <f:selectItems value="#{articleController.availableTours}"
-                                               var="tour" itemLabel="#{tour.tourName}"
-                                               itemValue="#{tour.tourId}"/>
-                            </p:selectOneMenu>
-                            <p:commandButton value="#{msg['guide.tours.attach']}" icon="pi pi-link"
-                                             action="#{articleController.actionTagTour}"
-                                             process="@this selectedTour"
-                                             update="selectedTour tagList eventTagList approveGrowl"/>
-                        </div>
-                        <h:panelGroup rendered="#{empty articleController.availableTours}"
-                                      layout="block" styleClass="article-upload-note">
-                            #{msg['guide.tours.empty']}
-                        </h:panelGroup>
-                        <h:panelGroup id="tagList" layout="block">
-                            <ui:repeat value="#{articleController.linkedTours}" var="tour">
-                                <span class="article-tag">
-                                    #{tour.tourName}
-                                    <p:commandLink value="×"
-                                                   action="#{articleController.actionUntagTour(tour.tourId)}"
-                                                   process="@this" update="tagList approveGrowl"
-                                                   title="#{msg['guide.tours.remove']}"/>
-                                </span>
-                            </ui:repeat>
-                        </h:panelGroup>
-                        <h3>#{msg['guide.events.title']}</h3>
-                        <div class="article-tag-add">
-                            <p:selectOneMenu id="selectedEvent"
-                                             value="#{articleController.selectedEventId}">
-                                <f:selectItem itemLabel="#{msg['guide.events.choose']}"
-                                              itemValue="#{null}"/>
-                                <f:selectItems value="#{articleController.availableEvents}"
-                                               var="event"
-                                               itemLabel="#{event.eventName} — #{event.eventType} — #{articleController.eventStatusLabel(event.status)}"
-                                               itemValue="#{event.eventId}"
-                                               itemDisabled="#{not event.linkable}"/>
-                            </p:selectOneMenu>
-                            <p:commandButton value="#{msg['guide.events.attach']}"
-                                             icon="pi pi-calendar-plus"
-                                             action="#{articleController.actionTagEvent}"
-                                             process="@this selectedEvent"
-                                             update="selectedEvent eventTagList approveGrowl"/>
-                        </div>
-                        <h:panelGroup rendered="#{empty articleController.availableEvents}"
-                                      layout="block" styleClass="article-upload-note">
-                            #{msg['guide.events.empty']}
-                        </h:panelGroup>
-                        <h:panelGroup id="eventTagList" layout="block">
-                            <ui:repeat value="#{articleController.linkedEvents}"
-                                       var="event">
-                                <span class="article-tag">
-                                    #{event.eventName} — #{articleController.eventStatusLabel(event.status)}
-                                    <p:commandLink value="×"
-                                                   action="#{articleController.actionUntagEvent(event.eventId)}"
-                                                   process="@this"
-                                                   update="eventTagList approveGrowl"
-                                                   title="#{msg['guide.events.remove']}"/>
-                                </span>
-                            </ui:repeat>
-                        </h:panelGroup>
+                        <section class="article-link-section">
+                            <div class="article-link-heading">
+                                <span class="article-link-icon"><i class="pi pi-map-marker"/></span>
+                                <div>
+                                    <h3>#{msg['guide.tours.title']}</h3>
+                                    <p>#{msg['guide.tours.note']}</p>
+                                </div>
+                            </div>
+                            <div class="article-tag-add article-link-controls">
+                                <p:selectOneMenu id="selectedTour"
+                                                 value="#{articleController.selectedTourId}">
+                                    <f:selectItem itemLabel="#{msg['guide.tours.choose']}" itemValue="#{null}"/>
+                                    <f:selectItems value="#{articleController.availableTours}"
+                                                   var="tour" itemLabel="#{tour.tourName}"
+                                                   itemValue="#{tour.tourId}"/>
+                                </p:selectOneMenu>
+                                <p:commandButton value="#{msg['guide.tours.attach']}" icon="pi pi-link"
+                                                 action="#{articleController.actionTagTour}"
+                                                 process="@this selectedTour"
+                                                 update="selectedTour tagList eventTagList approveGrowl"/>
+                            </div>
+                            <h:panelGroup rendered="#{empty articleController.availableTours}"
+                                          layout="block" styleClass="article-link-availability">
+                                #{msg['guide.tours.empty']}
+                            </h:panelGroup>
+                            <h:panelGroup id="tagList" layout="block"
+                                          styleClass="article-linked-list">
+                                <h:panelGroup rendered="#{empty articleController.linkedTours}"
+                                              layout="block" styleClass="article-linked-empty">
+                                    <i class="pi pi-info-circle"/>
+                                    <span>Chưa có tour nào được gắn với bài viết.</span>
+                                </h:panelGroup>
+                                <ui:repeat value="#{articleController.linkedTours}" var="tour">
+                                    <span class="article-tag">
+                                        <span class="article-tag-name">#{tour.tourName}</span>
+                                        <p:commandLink value="×" styleClass="article-tag-remove"
+                                                       action="#{articleController.actionUntagTour(tour.tourId)}"
+                                                       process="@this"
+                                                       update=":articleForm:tagList :articleForm:approveGrowl"
+                                                       title="#{msg['guide.tours.remove']}"/>
+                                    </span>
+                                </ui:repeat>
+                            </h:panelGroup>
+                        </section>
+
+                        <section class="article-link-section">
+                            <div class="article-link-heading">
+                                <span class="article-link-icon is-event"><i class="pi pi-calendar"/></span>
+                                <div>
+                                    <h3>#{msg['guide.events.title']}</h3>
+                                    <p>Chọn sự kiện liên quan trực tiếp đến nội dung cẩm nang.</p>
+                                </div>
+                            </div>
+                            <div class="article-tag-add article-link-controls">
+                                <p:selectOneMenu id="selectedEvent"
+                                                 value="#{articleController.selectedEventId}">
+                                    <f:selectItem itemLabel="#{msg['guide.events.choose']}"
+                                                  itemValue="#{null}"/>
+                                    <f:selectItems value="#{articleController.availableEvents}"
+                                                   var="event"
+                                                   itemLabel="#{event.eventName} — #{event.eventType} — #{articleController.eventStatusLabel(event.status)}"
+                                                   itemValue="#{event.eventId}"
+                                                   itemDisabled="#{not event.linkable}"/>
+                                </p:selectOneMenu>
+                                <p:commandButton value="#{msg['guide.events.attach']}"
+                                                 icon="pi pi-calendar-plus"
+                                                 action="#{articleController.actionTagEvent}"
+                                                 process="@this selectedEvent"
+                                                 update="selectedEvent eventTagList approveGrowl"/>
+                            </div>
+                            <h:panelGroup rendered="#{empty articleController.availableEvents}"
+                                          layout="block" styleClass="article-link-availability">
+                                #{msg['guide.events.empty']}
+                            </h:panelGroup>
+                            <h:panelGroup id="eventTagList" layout="block"
+                                          styleClass="article-linked-list">
+                                <h:panelGroup rendered="#{empty articleController.linkedEvents}"
+                                              layout="block" styleClass="article-linked-empty">
+                                    <i class="pi pi-info-circle"/>
+                                    <span>Chưa có sự kiện nào được gắn với bài viết.</span>
+                                </h:panelGroup>
+                                <ui:repeat value="#{articleController.linkedEvents}"
+                                           var="event">
+                                    <span class="article-tag is-event">
+                                        <span class="article-tag-name">
+                                            #{event.eventName} — #{articleController.eventStatusLabel(event.status)}
+                                        </span>
+                                        <p:commandLink value="×" styleClass="article-tag-remove"
+                                                       action="#{articleController.actionUntagEvent(event.eventId)}"
+                                                       process="@this"
+                                                       update=":articleForm:eventTagList :articleForm:approveGrowl"
+                                                       title="#{msg['guide.events.remove']}"/>
+                                    </span>
+                                </ui:repeat>
+                            </h:panelGroup>
+                        </section>
                     </h:panelGroup>
                 </h:panelGroup>
 
@@ -258,11 +281,12 @@
                                     </p>
                                     <div class="article-card-actions">
                                         <span class="article-card-date">#{articleController.getArticleDate(item)}</span>
-                                        <p:commandButton value="#{msg['guide.action.readMore']}" icon="pi pi-arrow-right"
-                                                         action="#{articleController.openArticle(item)}"
-                                                         process="@this"
-                                                         update=":articleForm:articleDetailWrap :articleForm:approveGrowl"
-                                                         oncomplete="document.getElementById('articleDetailWrap')?.scrollIntoView({behavior:'smooth', block:'start'});"/>
+                                        <h:link outcome="/NT_CamNang"
+                                                styleClass="ui-button ui-widget ui-state-default ui-corner-all">
+                                            <f:param name="articleId" value="#{item.articleId}"/>
+                                            <span class="ui-button-text">#{msg['guide.action.readMore']}</span>
+                                            <i class="pi pi-arrow-right"/>
+                                        </h:link>
                                     </div>
                                 </div>
                             </article>
@@ -298,7 +322,7 @@
                                          action="#{articleController.openArticle(item)}"
                                          process="@this"
                                          update=":articleForm:articleDetailWrap :articleForm:approveGrowl"
-                                         oncomplete="document.getElementById('articleDetailWrap')?.scrollIntoView({behavior:'smooth', block:'start'});"/>
+                                         oncomplete="document.getElementById('articleForm:articleDetailWrap')?.scrollIntoView({behavior:'smooth', block:'start'});"/>
                         <p:commandButton value="#{msg['common.edit']}" icon="pi pi-pencil"
                                          rendered="#{articleController.canEditArticle(item)}"
                                          action="#{articleController.preEdit(item)}"
@@ -308,7 +332,7 @@
                                          action="#{articleController.openForReview(item)}"
                                          process="@this"
                                          update=":articleForm:articleDetailWrap :articleForm:approveGrowl"
-                                         oncomplete="document.getElementById('articleDetailWrap')?.scrollIntoView({behavior:'smooth', block:'start'});"/>
+                                         oncomplete="document.getElementById('articleForm:articleDetailWrap')?.scrollIntoView({behavior:'smooth', block:'start'});"/>
                         <p:commandButton value="#{msg['guide.action.submit']}" icon="pi pi-send"
                                          rendered="#{articleController.creator and (item.status eq 'DRAFT' or item.status eq 'REJECTED')}"
                                          action="#{articleController.actionSubmit(item)}"
@@ -418,8 +442,8 @@
 
                                 <h:panelGroup rendered="#{not empty articleController.tags}" layout="block"
                                               styleClass="article-booking-cta">
-                                    <div>
-                                        <span>#{msg['guide.booking.kicker']}</span>
+                                    <div class="article-booking-copy">
+                                        <span class="article-booking-kicker">#{msg['guide.booking.kicker']}</span>
                                         <h2>#{msg['guide.booking.title']}</h2>
                                     </div>
                                     <div class="article-tour-card-grid">

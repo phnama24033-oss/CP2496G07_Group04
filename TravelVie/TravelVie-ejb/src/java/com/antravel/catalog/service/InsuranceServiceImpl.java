@@ -103,18 +103,30 @@ public class InsuranceServiceImpl extends AbstractCatalogImpl<DmInsurance>
 	 LocalDate today = LocalDate.now(
 				java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
 	 if ("ACTIVE".equals(effectiveStatus)) {
-			jpql.append(" AND (i.validFrom IS NULL OR i.validFrom <= :today)"
+			jpql.append(" AND i.isHidden = FALSE"
+					+ " AND (i.validFrom IS NULL OR i.validFrom <= :today)"
 					+ " AND (i.validTo IS NULL OR i.validTo >= :today)");
 	 } else if ("UPCOMING".equals(effectiveStatus)) {
-			jpql.append(" AND i.validFrom IS NOT NULL"
+			jpql.append(" AND i.isHidden = FALSE"
+					+ " AND i.validFrom IS NOT NULL"
 					+ " AND i.validFrom > :today");
 	 } else if ("EXPIRED".equals(effectiveStatus)) {
-			jpql.append(" AND i.validTo IS NOT NULL"
+			jpql.append(" AND i.isHidden = FALSE"
+					+ " AND i.validTo IS NOT NULL"
 					+ " AND i.validTo < :today");
 	 } else if ("HIDDEN".equals(effectiveStatus)) {
 			jpql.setLength(0);
 			jpql.append("SELECT i FROM DmInsurance i "
 					+ "WHERE i.isHidden = TRUE");
+			if (partnerId != null) {
+				jpql.append(" AND i.partnerId = :partnerId");
+		 }
+		 if (feeType != null && !feeType.isBlank()) {
+				jpql.append(" AND i.feeType = :feeType");
+		 }
+		 if (searchText != null && !searchText.trim().isEmpty()) {
+				jpql.append(" AND LOWER(i.planName) LIKE :search");
+		 }
 	 }
 	 jpql.append(" ORDER BY i.priority DESC, i.planName");
 	 jakarta.persistence.TypedQuery<DmInsurance> query =
@@ -278,9 +290,17 @@ public class InsuranceServiceImpl extends AbstractCatalogImpl<DmInsurance>
 				: em.find(DmInsurance.class, insuranceId);
 		check(source != null,
 				"Không tìm thấy gói bảo hiểm.");
+		String baseName = source.getPlanName() == null
+				? "Gói bảo hiểm" : source.getPlanName().trim();
+		String cloneName = baseName + " - Sao chép";
+		int copyNumber = 2;
+		while (countPlanName(source.getPartnerId(), cloneName) > 0) {
+			cloneName = baseName + " - Sao chép " + copyNumber;
+			copyNumber++;
+	 }
 		DmInsurance clone = new DmInsurance();
 		clone.setPartnerId(source.getPartnerId());
-		clone.setPlanName(source.getPlanName() + " - Sao chép");
+		clone.setPlanName(cloneName);
 		clone.setBenefits(source.getBenefits());
 		clone.setFeeType(source.getFeeType());
 		clone.setFeeAmount(source.getFeeAmount());
@@ -314,6 +334,20 @@ public class InsuranceServiceImpl extends AbstractCatalogImpl<DmInsurance>
 				+ "WHERE b.insuranceId = :insuranceId",
 				Long.class)
 				.setParameter("insuranceId", insuranceId)
+				.getSingleResult();
+		return count == null ? 0 : count;
+	}
+
+	private long countPlanName(Integer partnerId, String planName) {
+		if (partnerId == null || planName == null) return 0;
+		Long count = em.createQuery(
+				"SELECT COUNT(i) FROM DmInsurance i "
+				+ "WHERE i.partnerId = :partnerId "
+				+ "AND LOWER(i.planName) = :planName",
+				Long.class)
+				.setParameter("partnerId", partnerId)
+				.setParameter("planName",
+						planName.toLowerCase(java.util.Locale.ROOT))
 				.getSingleResult();
 		return count == null ? 0 : count;
 	}

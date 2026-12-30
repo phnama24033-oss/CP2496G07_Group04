@@ -51,6 +51,7 @@ public class TourDetailController extends BaseController
 	@EJB
 	private CategoryService categoryService;
 
+	// [LIÊN KẾT CHỨC NĂNG - LOAN] Ghép TourStop với DmPlace để dựng chi tiết hành trình.
 	@EJB
 	private PlaceService placeService;
 

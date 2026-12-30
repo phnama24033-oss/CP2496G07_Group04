@@ -68,6 +68,8 @@ public class DocumentServiceImpl extends AbstractService
 			"antravel.systemUserId";
 	private static final String DEPARTURE_REMINDER_ACTION =
 			"DEPARTURE_REMINDER_SENT";
+	private static final long REMINDER_LEAD_HOURS = 72;
+	private static final long REMINDER_RETRY_WINDOW_HOURS = 2;
 
 	// Methods ---------------------------------------------------
 
@@ -606,6 +608,11 @@ public class DocumentServiceImpl extends AbstractService
 
 	@Override
 	public void sendMail(String templateType, Integer bookingId) {
+		sendMail(templateType, bookingId, Map.of());
+	}
+
+	private void sendMail(String templateType, Integer bookingId,
+			Map<String, String> fieldOverrides) {
 		// [EMAIL-AUTO][LOAN] Lấy mẫu active theo loại, điền dữ liệu booking,
 		// rồi gửi tới contactEmail hoặc email tài khoản khách.
 		check(templateType != null && !templateType.trim().isEmpty(),
@@ -632,6 +639,7 @@ public class DocumentServiceImpl extends AbstractService
 
 		Map<String, String> fields = buildDocumentFields(
 				booking, LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")));
+		fields.putAll(fieldOverrides);
 		String subject = render(template.getSubject() == null
 				? "" : template.getSubject(), fields);
 		String body = render(template.getContent(), fields);
@@ -641,9 +649,29 @@ public class DocumentServiceImpl extends AbstractService
 
 	@Override
 	public boolean trySendMail(String templateType, Integer bookingId) {
+		return trySendMail(templateType, bookingId, Map.of());
+	}
+
+	@Override
+	public boolean trySendRefundMail(Integer bookingId,
+			BigDecimal refundAmount) {
+		if (refundAmount == null || refundAmount.signum() <= 0) {
+			java.util.logging.Logger.getLogger(
+					DocumentServiceImpl.class.getName()).log(
+					java.util.logging.Level.WARNING,
+					"Không gửi email hoàn tiền cho đơn #{0}: số tiền hoàn không hợp lệ.",
+					bookingId);
+			return false;
+		}
+		return trySendMail(IConstants.TEMPLATE_REFUND_MAIL, bookingId,
+				Map.of("amount",
+						DocumentTextUtils.formatMoney(refundAmount)));
+	}
+
+	private boolean trySendMail(String templateType, Integer bookingId,
+			Map<String, String> fieldOverrides) {
 		try {
-			// Gọi nội bộ nên lỗi không đánh dấu rollback giao dịch
-			sendMail(templateType, bookingId);
+			sendMail(templateType, bookingId, fieldOverrides);
 			return true;
 		} catch (RuntimeException e) {
 			java.util.logging.Logger.getLogger(
@@ -657,8 +685,8 @@ public class DocumentServiceImpl extends AbstractService
 
 	@Override
 	public List<Integer> findDepartureReminderBookingIds() {
-		// [LIÊN KẾT CHỨC NĂNG - LOAN] Lấy đơn đã xác nhận trong cửa sổ 72 giờ;
-		// loại các booking đã có bản ghi gửi thành công trong AuditLog.
+		// Gửi lần đầu gần mốc 72 giờ; cửa sổ hai giờ cho phép timer thử lại
+		// nếu SMTP tạm lỗi mà không cần thêm bảng/outbox trong cơ sở dữ liệu.
 		LocalDateTime now = LocalDateTime.now(
 				ZoneId.of("Asia/Ho_Chi_Minh"));
 		List<Integer> candidates = em.createQuery(
@@ -671,8 +699,9 @@ public class DocumentServiceImpl extends AbstractService
 				Integer.class)
 				.setParameter("confirmed", IConstants.BOOKING_CONFIRMED)
 				.setParameter("scheduled", IConstants.DEPARTURE_SCHEDULED)
-				.setParameter("fromTime", now.plusHours(72))
-				.setParameter("toTime", now.plusHours(72).plusMinutes(2))
+				.setParameter("fromTime", now.plusHours(
+						REMINDER_LEAD_HOURS - REMINDER_RETRY_WINDOW_HOURS))
+				.setParameter("toTime", now.plusHours(REMINDER_LEAD_HOURS))
 				.getResultList();
 		List<Integer> unsent = new ArrayList<>();
 		for (Integer bookingId : candidates) {
@@ -704,10 +733,11 @@ public class DocumentServiceImpl extends AbstractService
 		check(departure != null
 				&& IConstants.DEPARTURE_SCHEDULED.equals(departure.getStatus())
 				&& departure.getStartAt() != null
-				&& departure.getStartAt().isAfter(now.plusHours(72))
+				&& departure.getStartAt().isAfter(now.plusHours(
+						REMINDER_LEAD_HOURS - REMINDER_RETRY_WINDOW_HOURS))
 				&& !departure.getStartAt().isAfter(
-						now.plusHours(72).plusMinutes(2)),
-				"Chuyến không còn trong khung gửi nhắc lịch 72 giờ.");
+						now.plusHours(REMINDER_LEAD_HOURS)),
+				"Chuyến không còn trong cửa sổ nhắc lịch trước khởi hành.");
 		if (departureReminderWasSent(
 				departure.getDepartureId(), bookingId)) {
 			return;

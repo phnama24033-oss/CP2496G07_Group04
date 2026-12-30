@@ -235,6 +235,10 @@ public class PublicArticleController extends BaseController
 	}
 
 	public synchronized void handleCommentImageUpload(FileUploadEvent event) {
+		if (getCurrentUserId() == null) {
+			addError("Đăng nhập tài khoản để đính kèm ảnh vào bình luận.");
+			return;
+		}
 		if (selected == null) {
 			addError("Hãy mở bài viết trước khi tải ảnh.");
 			return;

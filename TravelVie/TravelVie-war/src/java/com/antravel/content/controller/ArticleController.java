@@ -29,6 +29,7 @@ import com.antravel.tour.service.TourService;
 import jakarta.annotation.PostConstruct;
 import jakarta.ejb.EJB;
 import jakarta.faces.context.FacesContext;
+import jakarta.faces.model.SelectItem;
 import jakarta.faces.view.ViewScoped;
 import jakarta.inject.Named;
 import java.io.IOException;
@@ -99,7 +100,7 @@ public class ArticleController extends BaseController implements Serializable {
 	@PostConstruct
 	public void init() {
 		if (isAdmin()) {
-			viewMode = "PENDING";
+			viewMode = "ALL";
 		} else if (isCreator()) {
 			viewMode = "ALL";
 		} else {
@@ -138,6 +139,29 @@ public class ArticleController extends BaseController implements Serializable {
 		}
 	}
 
+	public List<SelectItem> getArticleTabItems() {
+		List<SelectItem> items = new ArrayList<>();
+		if (isAdmin() || isOperator()) {
+			items.add(new SelectItem("ALL", getMessage("common.all")));
+		}
+		if (isCreator()) {
+			items.add(new SelectItem("MY", getMessage("guide.tab.mine")));
+		}
+		if (isAdmin()) {
+			items.add(new SelectItem("PENDING",
+					getMessage("guide.tab.pending")));
+		}
+		items.add(new SelectItem("PUBLIC",
+				getMessage("guide.tab.published")));
+		return items;
+	}
+
+	private String getMessage(String key) {
+		FacesContext context = FacesContext.getCurrentInstance();
+		return context.getApplication()
+				.getResourceBundle(context, "msg").getString(key);
+	}
+
 	public void preAdd() {
 		if (!isCreator() && !isAdmin()) return;
 		current = new Article();
@@ -151,10 +175,9 @@ public class ArticleController extends BaseController implements Serializable {
 
 	public void preEdit(Article article) {
 		if (article == null) return;
-		if (!isAdmin() && !isOperator()
-				&& !article.getAuthorId().equals(getCurrentUserId())) return;
-		if (isOperator() && !canOperatorManageArticle(article)) {
-			addError("Chỉ được sửa bài trong 24 giờ sau khi đăng.");
+		if (!canEditArticle(article)) {
+			addError("Bạn chỉ có thể sửa bài viết của mình khi bài đang soạn "
+					+ "hoặc bị từ chối.");
 			return;
 		}
 		selected = article;
@@ -184,9 +207,8 @@ public class ArticleController extends BaseController implements Serializable {
 		toSave.setReviewNote(current.getReviewNote());
 		toSave.setContent(composeContentWithImages(current.getContent(), articleImages));
 		if (runAction(() -> {
-			Article saved = isAdmin()
-					? articleService.saveArticle(toSave, getCurrentUserId())
-					: articleService.saveArticle(toSave);
+			Article saved = articleService.saveArticle(toSave,
+					getCurrentUserId());
 			current = saved;
 			selected = saved;
 			for (Integer tourId : pendingTourIds) {
@@ -283,11 +305,17 @@ public class ArticleController extends BaseController implements Serializable {
 			addError("Không tìm thấy bài viết.");
 			return;
 		}
-		if (runAction(() -> articleService.reviewArticle(
+		Article[] reviewed = new Article[1];
+		if (runAction(() -> reviewed[0] = articleService.reviewArticle(
 				article.getArticleId(), getCurrentUserId(), true, null),
-				"Đã duyệt và xuất bản bài viết.")) {
+				null)) {
+			boolean rejectedForBannedWord =
+					"REJECTED".equals(reviewed[0].getStatus());
+			addInfo(rejectedForBannedWord
+					? "Bài viết chứa từ khóa cấm nên đã bị từ chối."
+					: "Đã duyệt và xuất bản bài viết.");
 			resetSelection();
-			viewMode = "PUBLIC";
+			viewMode = rejectedForBannedWord ? "ALL" : "PUBLIC";
 			loadList();
 		}
 	}
@@ -626,8 +654,12 @@ public class ArticleController extends BaseController implements Serializable {
 
 	public boolean canEditArticle(Article article) {
 		if (isAdmin()) return true;
-		if (isOperator()) return canOperatorManageArticle(article);
-		return isCreator() && article != null
+		return isCreator() && isOwnEditableArticle(article);
+	}
+
+	private boolean isOwnEditableArticle(Article article) {
+		return article != null
+				&& article.getAuthorId() != null
 				&& article.getAuthorId().equals(getCurrentUserId())
 				&& ("DRAFT".equals(article.getStatus())
 						|| "REJECTED".equals(article.getStatus()));

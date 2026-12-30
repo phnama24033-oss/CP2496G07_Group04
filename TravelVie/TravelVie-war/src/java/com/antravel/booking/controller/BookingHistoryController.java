@@ -309,6 +309,11 @@ public class BookingHistoryController extends BaseController
 				&& row.getStartAt().isBefore(now.plusDays(3));
 	}
 
+	public boolean isUpcoming(LocalDateTime startAt) {
+		return startAt != null
+				&& startAt.isAfter(LocalDateTime.now(BUSINESS_ZONE));
+	}
+
 	public String formatDate(LocalDateTime value) {
 		return value == null ? "" : value.format(DATE_TIME_FORMAT);
 	}

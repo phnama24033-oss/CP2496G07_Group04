@@ -16,6 +16,7 @@ import com.antravel.common.AbstractService;
 import com.antravel.common.IConstants;
 import com.antravel.entity.Booking;
 import com.antravel.entity.Departure;
+import com.antravel.entity.DmVehicle;
 import com.antravel.entity.FormTemplate;
 import com.antravel.entity.Tour;
 import com.antravel.entity.UserAccount;
@@ -50,7 +51,8 @@ public class TemplateServiceImpl extends AbstractService implements TemplateServ
             IConstants.TEMPLATE_CANCEL_MAIL, IConstants.TEMPLATE_REFUND_MAIL);
 
     private static final Set<String> CUSTOMER_FIELDS = Set.of(
-            "customerName", "tourName", "startDate", "amount");
+            "customerName", "tourName", "startDate", "amount",
+            "plateNumber");
 
     private static final Set<String> PARTNER_FIELDS = Set.of(
             "partnerName", "partnerTaxCode", "partnerAddress",
@@ -62,7 +64,8 @@ public class TemplateServiceImpl extends AbstractService implements TemplateServ
             "customerName", "Nguyễn Văn A",
             "tourName", "Phú Quốc 3 ngày 2 đêm",
             "startDate", "20/01/2027",
-            "amount", "5.400.000 đ");
+            "amount", "5.400.000 đ",
+            "plateNumber", "65A-123.45");
 
     private static final Map<String, String> PARTNER_SAMPLE = Map.of(
             "partnerName", "Công ty TNHH Vận Tải Du Lịch Phương Nam",
@@ -154,7 +157,8 @@ public class TemplateServiceImpl extends AbstractService implements TemplateServ
     @Override
     public String fillTemplate(Integer templateId, Integer bookingId) {
         // [EMAIL-AUTO][LOAN] Điền dữ liệu thật của booking vào mẫu email.
-        // Các trường hiện hỗ trợ: customerName, tourName, startDate, amount.
+        // Các trường hiện hỗ trợ: customerName, tourName, startDate, amount,
+        // plateNumber.
         Booking booking = bookingId == null ? null
                 : em.find(Booking.class, bookingId);
         check(booking != null, "Không tìm thấy đơn đặt tour.");
@@ -183,6 +187,12 @@ public class TemplateServiceImpl extends AbstractService implements TemplateServ
                 || departure.getStartAt() == null ? ""
                 : departure.getStartAt().format(
                         DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
+        DmVehicle vehicle = departure == null
+                || departure.getVehicleId() == null ? null
+                : em.find(DmVehicle.class, departure.getVehicleId());
+        values.put("plateNumber", vehicle == null
+                || vehicle.getPlateNumber() == null ? ""
+                : vehicle.getPlateNumber());
         values.put("amount", booking.getTotalAmount() == null ? ""
                 : booking.getTotalAmount().setScale(0).toPlainString() + " đ");
         return fillTemplate(templateId, values);
@@ -244,7 +254,7 @@ public class TemplateServiceImpl extends AbstractService implements TemplateServ
         }
         String hint = isPartner
                 ? "{{partnerName}}, {{partnerTaxCode}}, {{partnerAddress}}, {{partnerPhone}}, {{partnerEmail}}, {{partnerField}}"
-                : "{{customerName}}, {{tourName}}, {{startDate}}, {{amount}}";
+                : "{{customerName}}, {{tourName}}, {{startDate}}, {{amount}}, {{plateNumber}}";
         check(unknown.isEmpty(), "Trường không hợp lệ: " + unknown + ". Chỉ dùng " + hint + ".");
     }
 

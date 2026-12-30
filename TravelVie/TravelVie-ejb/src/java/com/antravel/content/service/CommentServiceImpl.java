@@ -76,6 +76,8 @@ public class CommentServiceImpl extends AbstractService
 		check(articleId != null, "Thiếu bài viết.");
 		List<String> safeImageNames = imageNames == null
 				? List.of() : new ArrayList<>(imageNames);
+		check(userId != null || safeImageNames.isEmpty(),
+				"Vui lòng đăng nhập để đính kèm ảnh vào bình luận.");
 		check(safeImageNames.size() <= MAX_IMAGES_PER_COMMENT,
 				"Mỗi bình luận được gửi tối đa 3 ảnh.");
 		check(parentId == null || safeImageNames.isEmpty(),
@@ -162,7 +164,7 @@ public class CommentServiceImpl extends AbstractService
 			ArticleCommentImage image = new ArticleCommentImage();
 			image.setComment(comment);
 			image.setFileName(fileName);
-			image.setVisibility(userId == null ? STAFF_ONLY : PENDING_REVIEW);
+			image.setVisibility(PENDING_REVIEW);
 			image.setCreatedAt(LocalDateTime.now());
 			em.persist(image);
 		}
@@ -213,8 +215,10 @@ public class CommentServiceImpl extends AbstractService
 			boolean includeHidden) {
 		String jpql = includeHidden
 				? "SELECT c FROM ArticleComment c WHERE c.articleId = :article "
+				+ "AND (c.content IS NULL OR c.content <> '#') "
 				+ "ORDER BY c.createdAt ASC"
 				: "SELECT c FROM ArticleComment c WHERE c.articleId = :article "
+				+ "AND (c.content IS NULL OR c.content <> '#') "
 				+ "AND c.status = 'VISIBLE' ORDER BY c.createdAt ASC";
 		return em.createQuery(jpql, ArticleComment.class)
 				.setParameter("article", articleId)
@@ -237,6 +241,7 @@ public class CommentServiceImpl extends AbstractService
 				+ "WHERE c.articleId IN "
 				+ "(SELECT a.articleId FROM Article a WHERE a.authorId = :author) "
 				+ "AND c.parentId IS NULL "
+				+ "AND (c.content IS NULL OR c.content <> '#') "
 				+ "AND c.status = 'VISIBLE' "
 				+ "AND NOT EXISTS (SELECT r FROM ArticleComment r "
 				+ "WHERE r.parentId = c.commentId)",
@@ -286,6 +291,7 @@ public class CommentServiceImpl extends AbstractService
 	public List<ArticleComment> findAllComments() {
 		// [BỔ SUNG CỦA LOAN] Trang quản trị cần cả bình luận visible/hidden/flagged.
 		return em.createQuery("SELECT c FROM ArticleComment c "
+				+ "WHERE c.content IS NULL OR c.content <> '#' "
 				+ "ORDER BY c.articleId ASC, c.createdAt DESC, "
 				+ "c.commentId DESC",
 				ArticleComment.class).getResultList();

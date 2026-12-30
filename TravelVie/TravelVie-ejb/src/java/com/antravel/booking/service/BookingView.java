@@ -561,6 +561,8 @@ public final class BookingView {
 		private final String imageUrl;
 		private final LocalDateTime startAt;
 		private final LocalDateTime endAt;
+		private final String vehicleName;
+		private final String plateNumber;
 		private final String departureStatus;
 		private final boolean hasTransactions;
 		private final LocalDateTime latestPaidAt;
@@ -568,7 +570,8 @@ public final class BookingView {
 
 		public CustomerHistoryRow(Booking booking, Integer tourId,
 				String tourName, String imageUrl, LocalDateTime startAt,
-				LocalDateTime endAt, String departureStatus,
+				LocalDateTime endAt, String vehicleName, String plateNumber,
+				String departureStatus,
 				boolean hasTransactions,
 				LocalDateTime latestPaidAt, BigDecimal paidAmount) {
 			this.booking = booking;
@@ -577,6 +580,8 @@ public final class BookingView {
 			this.imageUrl = imageUrl;
 			this.startAt = startAt;
 			this.endAt = endAt;
+			this.vehicleName = vehicleName;
+			this.plateNumber = plateNumber;
 			this.departureStatus = departureStatus;
 			this.hasTransactions = hasTransactions;
 			this.latestPaidAt = latestPaidAt;
@@ -589,6 +594,8 @@ public final class BookingView {
 		public String getImageUrl() { return imageUrl; }
 		public LocalDateTime getStartAt() { return startAt; }
 		public LocalDateTime getEndAt() { return endAt; }
+		public String getVehicleName() { return vehicleName; }
+		public String getPlateNumber() { return plateNumber; }
 		public String getDepartureStatus() { return departureStatus; }
 		public boolean isHasTransactions() { return hasTransactions; }
 		public LocalDateTime getLatestPaidAt() { return latestPaidAt; }
@@ -612,6 +619,8 @@ public final class BookingView {
 		private final LocalDateTime startAt;
 		private final LocalDateTime endAt;
 		private final String meetingPoint;
+		private final String vehicleName;
+		private final String plateNumber;
 		private final List<Passenger> passengers;
 		private final DmInsurance insurance;
 		private final List<CashEntry> transactions;
@@ -620,7 +629,8 @@ public final class BookingView {
 
 		public CustomerBookingDetail(Booking booking, Integer tourId,
 				String tourName, String imageUrl, LocalDateTime startAt,
-				LocalDateTime endAt, String meetingPoint,
+				LocalDateTime endAt, String meetingPoint, String vehicleName,
+				String plateNumber,
 				List<Passenger> passengers, DmInsurance insurance,
 				List<CashEntry> transactions, List<BookingDocument> documents,
 				List<AuditLog> timeline) {
@@ -631,6 +641,8 @@ public final class BookingView {
 			this.startAt = startAt;
 			this.endAt = endAt;
 			this.meetingPoint = meetingPoint;
+			this.vehicleName = vehicleName;
+			this.plateNumber = plateNumber;
 			this.passengers = List.copyOf(passengers);
 			this.insurance = insurance;
 			this.transactions = List.copyOf(transactions);
@@ -645,6 +657,8 @@ public final class BookingView {
 		public LocalDateTime getStartAt() { return startAt; }
 		public LocalDateTime getEndAt() { return endAt; }
 		public String getMeetingPoint() { return meetingPoint; }
+		public String getVehicleName() { return vehicleName; }
+		public String getPlateNumber() { return plateNumber; }
 		public List<Passenger> getPassengers() { return passengers; }
 		public DmInsurance getInsurance() { return insurance; }
 		public List<CashEntry> getTransactions() { return transactions; }

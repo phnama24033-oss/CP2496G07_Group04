@@ -77,9 +77,11 @@ public class FieldController extends BaseController
 	@EJB
 	private TourService tourService;
 
+	// [LIÊN KẾT CHỨC NĂNG - LOAN] Lấy DmPlace để hiển thị điểm dừng và hỗ trợ check-in thực địa.
 	@EJB
 	private PlaceService placeService;
 
+	// [LIÊN KẾT CHỨC NĂNG - LOAN] Dùng BookingService để lấy danh sách khách/phòng theo chuyến.
 	@EJB
 	private BookingService bookingService;
 

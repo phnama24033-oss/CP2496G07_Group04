@@ -75,8 +75,12 @@ public class FaqServiceImpl extends AbstractService
 		for (Faq faq : em.createQuery("SELECT f FROM Faq f"
 				+ " WHERE f.isActive = TRUE ORDER BY f.faqId", Faq.class)
 				.getResultList()) {
+			String keywords = faq.getKeywords();
+			if (keywords == null || keywords.trim().isEmpty()) {
+				continue;
+			}
 			int score = 0;
-			for (String word : faq.getKeywords().split("[,;]")) {
+			for (String word : keywords.split("[,;]")) {
 				String key = normalize(word);
 				if (!key.isBlank() && question.contains(key)) {
 					score += key.length();

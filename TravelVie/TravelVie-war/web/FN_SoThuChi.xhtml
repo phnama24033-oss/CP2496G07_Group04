@@ -11,21 +11,24 @@
 	<ui:define name="title">Sổ thu chi</ui:define>
 	<ui:define name="head">
 		<h:outputStylesheet name="css/booking.css"/>
+		<h:outputStylesheet name="css/finance-print.css"/>
 	</ui:define>
 	<ui:define name="content">
-		<main class="booking-page">
+		<h:form id="ledgerForm">
+		<main class="booking-page finance-print-page">
 			<header class="booking-heading">
 				<div>
 					<p class="booking-eyebrow">KẾ TOÁN</p>
 					<h1>Sổ thu chi</h1>
 				</div>
-				<div>
+				<div class="finance-no-print">
 					<p:commandButton value="In sổ"
 							icon="pi pi-print" type="button"
 							onclick="window.print()"/>
-					<p:commandButton value="#{msg['common.exportExcel']}"
+					<p:commandButton value="Xuất CSV"
 							icon="pi pi-file-excel"
 							action="#{ledgerController.exportLedger}"
+							process="@this"
 							ajax="false"/>
 					<p:commandButton value="Thêm khoản"
 							icon="pi pi-plus"
@@ -34,13 +37,15 @@
 							oncomplete="PF('ledgerDialog').show()"/>
 				</div>
 			</header>
-			<h:form id="ledgerForm">
+				<p class="finance-print-only">
+					Kỳ sổ: #{ledgerController.fromDate} - #{ledgerController.toDate}
+				</p>
 				<p:growl id="growl" showDetail="true" life="5000">
 					<p:autoUpdate/>
 				</p:growl>
 				<p:messages id="messages" showDetail="true" closable="true"/>
 
-				<section class="booking-card">
+				<section class="booking-card history-filter-card">
 					<div class="post-check-filter-grid">
 						<div class="booking-field">
 							<h:outputLabel for="ledgerFrom" value="#{msg['common.date.from']}"/>
@@ -127,15 +132,18 @@
 				</section>
 
 				<section class="booking-card" id="ledgerSummary">
-					<p:panelGrid columns="4" layout="grid">
+					<p:panelGrid columns="3" layout="grid">
 						<strong>Tổng thu: #{ledgerController.formatMoney(ledgerController.totalIn)}</strong>
 						<strong>Tổng chi: #{ledgerController.formatMoney(ledgerController.totalOut)}</strong>
 						<strong>Chênh lệch: #{ledgerController.formatMoney(ledgerController.difference)}</strong>
-						<strong>Tổng thuế: #{ledgerController.formatMoney(ledgerController.totalTax)}</strong>
+						<strong>Thuế đầu ra: #{ledgerController.formatMoney(ledgerController.outputTax)}</strong>
+						<strong>Thuế đầu vào: #{ledgerController.formatMoney(ledgerController.inputTax)}</strong>
+						<strong>Chênh lệch thuế (dương: tạm phải nộp): #{ledgerController.formatMoney(ledgerController.payableTax)}</strong>
 					</p:panelGrid>
 				</section>
 
 				<p:dataTable id="ledgerTable"
+						styleClass="finance-screen-table"
 						value="#{ledgerController.filteredEntries}"
 						var="entry" paginator="true" rows="20"
 						rowsPerPageTemplate="10,20,50"
@@ -175,10 +183,14 @@
 					<p:column headerText="#{msg['common.note']}">
 						#{entry.note}
 					</p:column>
-					<p:column headerText="#{msg['common.action']}" style="width:12rem">
+					<p:column headerText="#{msg['common.action']}"
+							styleClass="finance-no-print"
+							headerClass="finance-no-print" style="width:12rem">
 						<p:commandButton value="#{msg['common.detail']}"
-								type="button"
-								onclick="alert('Đơn ##{entry.bookingId}; chuyến ##{entry.departureId}; công nợ ##{entry.debtId}; sự kiện ##{entry.eventId}')"/>
+								icon="pi pi-search"
+								action="#{ledgerController.openDetail(entry)}"
+								process="@this" update="entryDetailDialog"
+								oncomplete="PF('entryDetailDialog').show()"/>
 						<p:commandButton rendered="#{entry.status eq 'PAID'}"
 								value="Tạo dòng bù trừ"
 								styleClass="ui-button-danger"
@@ -192,6 +204,59 @@
 								oncomplete="PF('pendingDialog').show()"/>
 					</p:column>
 				</p:dataTable>
+				<h:panelGroup layout="block" styleClass="finance-print-only">
+					<p:dataTable value="#{ledgerController.filteredEntries}"
+							var="entry" emptyMessage="Không có dòng thu chi.">
+						<p:column headerText="Mã giao dịch">#{entry.entryId}</p:column>
+						<p:column headerText="Mã tham chiếu">#{entry.referenceCode}</p:column>
+						<p:column headerText="Hướng">#{ledgerController.getDirectionLabel(entry.direction)}</p:column>
+						<p:column headerText="Loại">#{entry.entryType}</p:column>
+						<p:column headerText="Số tiền">#{ledgerController.formatMoney(entry.amount)}</p:column>
+						<p:column headerText="Thuế suất">#{entry.taxRate}%</p:column>
+						<p:column headerText="Đơn / công nợ / kỳ thuế">
+							#{entry.bookingId} / #{entry.debtId} / #{entry.taxDeclarationId}
+						</p:column>
+						<p:column headerText="Trạng thái">#{entry.status}</p:column>
+						<p:column headerText="Ngày giờ">#{ledgerController.formatDateTime(entry.entryAt)}</p:column>
+						<p:column headerText="Ghi chú">#{entry.note}</p:column>
+					</p:dataTable>
+				</h:panelGroup>
+
+				<p:dialog id="entryDetailDialog"
+						widgetVar="entryDetailDialog"
+						header="Chi tiết giao dịch" modal="true" width="720">
+					<p:panelGrid columns="2" layout="grid"
+							rendered="#{not empty ledgerController.selectedEntry}">
+						<h:outputText value="Mã giao dịch"/>
+						<h:outputText value="#{ledgerController.selectedEntry.entryId}"/>
+						<h:outputText value="Mã tham chiếu"/>
+						<h:outputText value="#{ledgerController.selectedEntry.referenceCode}"/>
+						<h:outputText value="Hướng / loại"/>
+						<h:outputText value="#{ledgerController.getDirectionLabel(ledgerController.selectedEntry.direction)} / #{ledgerController.selectedEntry.entryType}"/>
+						<h:outputText value="Số tiền"/>
+						<h:outputText value="#{ledgerController.formatMoney(ledgerController.selectedEntry.amount)}"/>
+						<h:outputText value="Thuế suất / tiền thuế"/>
+						<h:outputText value="#{ledgerController.selectedEntry.taxRate}% / #{ledgerController.formatMoney(ledgerController.getEntryTaxAmount(ledgerController.selectedEntry))}"/>
+						<h:outputText value="Phương thức / trạng thái"/>
+						<h:outputText value="#{ledgerController.selectedEntry.payMethod} / #{ledgerController.selectedEntry.status}"/>
+						<h:outputText value="Đơn đặt tour"/>
+						<h:outputText value="#{ledgerController.selectedEntry.bookingId}"/>
+						<h:outputText value="Công nợ đối tác"/>
+						<h:outputText value="#{ledgerController.selectedEntry.debtId}"/>
+						<h:outputText value="Kỳ kê khai thuế"/>
+						<h:outputText value="#{ledgerController.selectedEntry.taxDeclarationId}"/>
+						<h:outputText value="Chuyến / sự kiện"/>
+						<h:outputText value="#{ledgerController.selectedEntry.departureId} / #{ledgerController.selectedEntry.eventId}"/>
+						<h:outputText value="Người nhận / người tạo"/>
+						<h:outputText value="#{ledgerController.selectedEntry.payeeId} / #{ledgerController.selectedEntry.createdBy}"/>
+						<h:outputText value="Ngày giờ"/>
+						<h:outputText value="#{ledgerController.formatDateTime(ledgerController.selectedEntry.entryAt)}"/>
+						<h:outputText value="Đối chiếu"/>
+						<h:outputText value="#{ledgerController.selectedEntry.reconciledAt == null ? 'Chưa đối chiếu' : ledgerController.formatDateTime(ledgerController.selectedEntry.reconciledAt)}"/>
+						<h:outputText value="#{msg['common.note']}"/>
+						<h:outputText value="#{ledgerController.selectedEntry.note}"/>
+					</p:panelGrid>
+				</p:dialog>
 
 				<p:dialog id="ledgerDialog" widgetVar="ledgerDialog"
 						header="Thêm khoản thu/chi" modal="true" width="760">
@@ -233,7 +298,7 @@
 							update="ledgerTable ledgerSummary growl messages"
 							oncomplete="PF('pendingDialog').hide()"/>
 				</p:dialog>
-			</h:form>
 		</main>
+		</h:form>
 	</ui:define>
 </ui:composition>

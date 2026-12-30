@@ -46,6 +46,7 @@ public class InsuranceController extends BaseController
 
 	@EJB
 	private InsuranceService insuranceService;
+	// [LIÊN KẾT CHỨC NĂNG - LOAN] Danh mục bảo hiểm dùng chung PartnerService để chọn đối tác.
 	@EJB
 	private PartnerService partnerService;
 	private List<DmInsurance> insuranceList = new ArrayList<>();
@@ -132,6 +133,10 @@ public class InsuranceController extends BaseController
 			addError("Gói này đang có " + usage
 					+ " đơn sử dụng. Gói bị ẩn sẽ không còn hiển thị "
 					+ "khi đặt tour mới.");
+			// Restore the submitted state instead of leaving the plan hidden
+			// while existing bookings still reference it.
+			insurance.setIsHidden(false);
+			return;
 	 }
 	 try {
 			insuranceService.hide(getCurrentUserId(),

@@ -11,27 +11,41 @@
 	<ui:define name="title">Báo cáo tài chính</ui:define>
 	<ui:define name="head">
 		<h:outputStylesheet name="css/booking.css"/>
+		<h:outputStylesheet name="css/finance-print.css"/>
 	</ui:define>
 	<ui:define name="content">
-		<main class="booking-page">
+		<h:form id="financeReportForm">
+		<main class="booking-page finance-print-page">
 			<header class="booking-heading">
 				<div><p class="booking-eyebrow">KẾ TOÁN / QUẢN TRỊ</p><h1>Báo cáo tài chính</h1></div>
-				<div>
+				<div class="finance-no-print">
+					<p:commandButton value="In báo cáo"
+							type="button" icon="pi pi-print"
+							disabled="#{empty reportController.financeReport}"
+							onclick="window.print()"/>
 					<p:commandButton value="Excel" ajax="false"
+							process="@this"
+							disabled="#{empty reportController.financeReport}"
 							onclick="PrimeFaces.monitorDownload(null,null)">
-						<p:dataExporter type="xls" target="financeTypeTable"
+						<p:dataExporter type="xls" target="financeExportTable"
 								fileName="BaoCaoTaiChinh_#{reportController.formatDateFile(reportController.fromDate)}_#{reportController.formatDateFile(reportController.toDate)}"/>
 					</p:commandButton>
-					<p:commandButton value="PDF" ajax="false">
-						<p:dataExporter type="pdf" target="financeTypeTable"
+					<p:commandButton value="PDF" ajax="false"
+							process="@this"
+							disabled="#{empty reportController.financeReport}">
+						<p:dataExporter type="pdf" target="financeExportTable"
 								fileName="BaoCaoTaiChinh_#{reportController.formatDateFile(reportController.fromDate)}_#{reportController.formatDateFile(reportController.toDate)}"/>
 					</p:commandButton>
 					<p:commandButton value="CSV"
 							action="#{reportController.exportCsv('FINANCE')}"
+							process="@this"
+							disabled="#{empty reportController.financeReport}"
 							ajax="false"/>
 				</div>
 			</header>
-			<h:form id="financeReportForm">
+				<p class="finance-print-only">
+					Kỳ báo cáo: #{reportController.fromDate} - #{reportController.toDate}
+				</p>
 				<p:growl id="growl" showDetail="true" life="5000"><p:autoUpdate/></p:growl>
 				<p:messages id="messages" showDetail="true" closable="true"/>
 				<section class="booking-card history-filter-card">
@@ -41,42 +55,57 @@
 						<div class="booking-field"><h:outputLabel for="group" value="Nhóm theo"/><p:selectOneMenu id="group" value="#{reportController.groupBy}"><f:selectItem itemLabel="#{msg['common.date']}" itemValue="DAY"/><f:selectItem itemLabel="Tháng" itemValue="MONTH"/><f:selectItem itemLabel="Quý" itemValue="QUARTER"/></p:selectOneMenu></div>
 						<div class="booking-field"><h:outputLabel for="tour" value="Tour"/><p:selectOneMenu id="tour" value="#{reportController.tourId}"><f:selectItem itemLabel="#{msg['common.all']}" itemValue="#{null}"/><f:selectItems value="#{reportController.tourOptions}" var="tour" itemLabel="#{tour.tourName}" itemValue="#{tour.tourId}"/></p:selectOneMenu></div>
 						<div class="booking-field"><h:outputLabel for="category" value="#{msg['common.category']}"/><p:selectOneMenu id="category" value="#{reportController.categoryId}"><f:selectItem itemLabel="#{msg['common.all']}" itemValue="#{null}"/><f:selectItems value="#{reportController.categoryOptions}" var="category" itemLabel="#{category.categoryName}" itemValue="#{category.categoryId}"/></p:selectOneMenu></div>
-						<p:commandButton value="#{msg['common.reload']}" icon="pi pi-refresh" action="#{reportController.loadFinance}" process="@form" update="financeCards financePeriod financeTypeTable debtTable growl"/>
+						<p:commandButton value="#{msg['common.reload']}" icon="pi pi-refresh" action="#{reportController.loadFinance}" process="@form" update="financeCards financePeriod financeTypeTable debtTable financeExportTable growl"/>
 					</div>
 				</section>
-				<h:panelGroup id="financeCards" layout="block" rendered="#{not empty reportController.financeReport}">
+				<h:panelGroup id="financeCards" layout="block"
+						styleClass="finance-screen-summary"
+						rendered="#{not empty reportController.financeReport}">
 					<section class="booking-card"><p:panelGrid columns="4" layout="grid">
-						<strong title="Tổng thực thu PAID IN trừ PAID OUT">Tổng thu: #{reportController.formatMoney(reportController.financeReport.totalIn)}</strong>
-						<strong title="Chi phí PAID OUT, loại PARTNER/COMMISSION/EVENT/OTHER">Tổng chi: #{reportController.formatMoney(reportController.financeReport.totalOut)}</strong>
+						<strong title="Tổng các khoản thu đã thanh toán trong kỳ">Tổng thu: #{reportController.formatMoney(reportController.financeReport.totalIn)}</strong>
+						<strong title="Tổng mọi khoản chi đã thanh toán, gồm hoàn tiền và nộp thuế">Tổng chi: #{reportController.formatMoney(reportController.financeReport.totalOut)}</strong>
 						<strong>Chênh lệch: #{reportController.formatMoney(reportController.financeReport.difference)}</strong>
 						<strong>Công nợ còn lại: #{reportController.formatMoney(reportController.financeReport.debtRemaining)}</strong>
 					</p:panelGrid></section>
 					<section class="booking-card"><p:panelGrid columns="3" layout="grid">
 						<strong>Thuế đầu ra: #{reportController.formatMoney(reportController.financeReport.outputTax)}</strong>
 						<strong>Thuế đầu vào: #{reportController.formatMoney(reportController.financeReport.inputTax)}</strong>
-						<strong>Thuế phải nộp tạm tính: #{reportController.formatMoney(reportController.financeReport.payableTax)}</strong>
+						<strong>Chênh lệch thuế (dương: tạm phải nộp): #{reportController.formatMoney(reportController.financeReport.payableTax)}</strong>
 					</p:panelGrid><p>Hoàn tiền chờ xử lý: #{reportController.formatMoney(reportController.financeReport.pendingRefund)}</p></section>
 				</h:panelGroup>
-				<p:dataTable id="financePeriod" value="#{reportController.financeReport.periodRows}" var="row" paginator="true" rows="20" emptyMessage="Không có dữ liệu trong khoảng thời gian đã chọn.">
+				<p:dataTable id="financePeriod" styleClass="finance-screen-table" value="#{reportController.financeReport.periodRows}" var="row" paginator="true" rows="20" emptyMessage="Không có dữ liệu trong khoảng thời gian đã chọn.">
 					<p:column headerText="#{msg['common.time']}">#{row.label}</p:column>
 					<p:column headerText="Thu">#{reportController.formatMoney(row.inAmount)}</p:column>
 					<p:column headerText="Chi">#{reportController.formatMoney(row.outAmount)}</p:column>
 					<p:column headerText="Chênh lệch">#{reportController.formatMoney(row.amount)}</p:column>
 				</p:dataTable>
-				<p:dataTable id="financeTypeTable" value="#{reportController.financeReport.typeRows}" var="row" paginator="true" rows="20" emptyMessage="Không có dữ liệu trong khoảng thời gian đã chọn.">
+				<p:dataTable id="financeTypeTable" styleClass="finance-screen-table" value="#{reportController.financeReport.typeRows}" var="row" paginator="true" rows="20" emptyMessage="Không có dữ liệu trong khoảng thời gian đã chọn.">
 					<p:column headerText="#{msg['common.type']}" exportHeader="Loại">#{row.label}</p:column>
 					<p:column headerText="Thu" exportHeader="Thu">#{reportController.formatMoney(row.inAmount)}</p:column>
 					<p:column headerText="Chi" exportHeader="Chi">#{reportController.formatMoney(row.outAmount)}</p:column>
 					<p:column headerText="Chênh lệch" exportHeader="Chênh lệch">#{reportController.formatMoney(row.amount)}</p:column>
 				</p:dataTable>
-				<p:dataTable id="debtTable" value="#{reportController.financeReport.debtRows}" var="row" paginator="true" rows="20" emptyMessage="Không có công nợ.">
+				<p:dataTable id="debtTable" styleClass="finance-screen-table" value="#{reportController.financeReport.debtRows}" var="row" paginator="true" rows="20" emptyMessage="Không có công nợ.">
 					<p:column headerText="Đối tác">#{row.partnerName}</p:column>
 					<p:column headerText="#{msg['common.type']}">#{row.partnerType}</p:column>
 					<p:column headerText="Công nợ">#{reportController.formatMoney(row.debtAmount)}</p:column>
 					<p:column headerText="Đã trả">#{reportController.formatMoney(row.paidAmount)}</p:column>
 					<p:column headerText="#{msg['common.remaining']}">#{reportController.formatMoney(row.remainingAmount)}</p:column>
 				</p:dataTable>
-			</h:form>
+				<h:panelGroup layout="block" styleClass="finance-print-only-table">
+					<p:dataTable id="financeExportTable"
+							value="#{reportController.financeExportRows}" var="row">
+						<p:column headerText="Phần">#{row.section}</p:column>
+						<p:column headerText="Chỉ tiêu">#{row.label}</p:column>
+						<p:column headerText="Chỉ số 1">#{row.metric1}</p:column>
+						<p:column headerText="Giá trị 1">#{row.value1}</p:column>
+						<p:column headerText="Chỉ số 2">#{row.metric2}</p:column>
+						<p:column headerText="Giá trị 2">#{row.value2}</p:column>
+						<p:column headerText="Chỉ số 3">#{row.metric3}</p:column>
+						<p:column headerText="Giá trị 3">#{row.value3}</p:column>
+					</p:dataTable>
+				</h:panelGroup>
 		</main>
+		</h:form>
 	</ui:define>
 </ui:composition>

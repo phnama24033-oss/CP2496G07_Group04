@@ -1,0 +1,37 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<ui:define name="title">Yêu cầu đặt gói</ui:define>
+	<ui:define name="content">
+		<h2>Yêu cầu đặt gói sự kiện</h2>
+		<h:form id="form">
+			<p:messages closable="true"/>
+			<p:dataTable value="#{packageRequestController.all}" var="item"
+				emptyMessage="Chưa có yêu cầu.">
+				<p:column headerText="Gói">#{packageRequestController.packageName(item.packageId)}</p:column>
+				<p:column headerText="Khách hàng">
+					<ui:param name="who" value="#{packageRequestController.customer(item.customerId)}"/>
+					<strong>#{who.fullName}</strong><br/>
+					#{who.phone}<br/>#{who.email}</p:column>
+				<p:column headerText="Ngày tổ chức"><h:outputText value="#{item.startAt}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText></p:column>
+				<p:column headerText="Số khách">#{item.guestCount}</p:column>
+				<p:column headerText="Ghi chú">#{item.note}</p:column>
+				<p:column headerText="Trạng thái">#{packageRequestController.statusLabel(item.status)}</p:column>
+				<p:column headerText="Thao tác">
+					<p:commandButton value="Tư vấn" process="@this" update="form"
+						action="#{packageRequestController.actionStatus(item.requestId, 'CONSULTING')}"
+						rendered="#{(item.status eq 'NEW') and roleBean.hasRole('OPERATOR')}"/>
+					<p:commandButton value="Chốt" process="@this" update="form"
+						action="#{packageRequestController.actionStatus(item.requestId, 'CONFIRMED')}"
+						rendered="#{(item.status eq 'CONSULTING') and roleBean.hasRole('OPERATOR')}"/>
+					<p:commandButton value="Hủy" process="@this" update="form"
+						action="#{packageRequestController.actionStatus(item.requestId, 'CANCELLED')}"
+						rendered="#{(item.status eq 'NEW' or item.status eq 'CONSULTING') and roleBean.hasRole('OPERATOR')}"/>
+				</p:column>
+			</p:dataTable>
+		</h:form>
+	</ui:define>
+</ui:composition>

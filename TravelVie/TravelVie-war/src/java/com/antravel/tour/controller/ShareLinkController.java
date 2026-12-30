@@ -64,6 +64,7 @@ public class ShareLinkController extends BaseController
 	@EJB
 	private TourService tourService;
 
+	// [LIÊN KẾT CHỨC NĂNG - LOAN] Link theo dõi chuyến hiển thị các điểm dừng từ danh mục DmPlace.
 	@EJB
 	private PlaceService placeService;
 

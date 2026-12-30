@@ -1,0 +1,123 @@
+.finance-print-only,
+.finance-print-only-table {
+	display: none;
+}
+
+@media print {
+	@page {
+		size: A4 landscape;
+		margin: 12mm;
+	}
+
+	body {
+		background: #fff !important;
+	}
+
+	.side,
+	#layoutForm,
+	.language-switch,
+	.side-mask,
+	.nav-toggle,
+	.app-footer,
+	#chatWidget,
+	.finance-no-print,
+	.history-filter-card,
+	.post-check-actions,
+	.ui-growl,
+	.ui-messages,
+	.ui-dialog,
+	.ui-paginator,
+	.ui-button,
+	button {
+		display: none !important;
+	}
+
+	.app-shell,
+	.app-main,
+	.app-main > .page-content,
+	.page-content,
+	main.finance-print-page {
+		width: 100% !important;
+		min-width: 0 !important;
+		min-height: 0 !important;
+		max-width: none !important;
+		margin: 0 !important;
+		padding: 0 !important;
+		overflow: visible !important;
+		background: #fff !important;
+		box-shadow: none !important;
+	}
+
+	.app-main {
+		display: block !important;
+	}
+
+	.finance-print-page .booking-heading {
+		display: flex !important;
+		margin: 0 0 10mm !important;
+		padding: 0 !important;
+		border: 0 !important;
+		background: #fff !important;
+		box-shadow: none !important;
+		color: #000 !important;
+	}
+
+	.finance-print-page .booking-heading h1,
+	.finance-print-page .booking-eyebrow {
+		color: #000 !important;
+	}
+
+	.finance-print-page .booking-card {
+		break-inside: avoid;
+		border: 1px solid #999 !important;
+		box-shadow: none !important;
+	}
+
+	.finance-print-page .finance-screen-table,
+	.finance-print-page .finance-screen-summary {
+		display: none !important;
+	}
+
+	.finance-print-page .finance-print-only,
+	.finance-print-page .finance-print-only-table {
+		display: block !important;
+		overflow: visible !important;
+	}
+
+	.finance-print-page .ui-datatable,
+	.finance-print-page .ui-datatable-tablewrapper {
+		width: 100% !important;
+		overflow: visible !important;
+	}
+
+	.finance-print-page .ui-datatable table {
+		width: 100% !important;
+		border-collapse: collapse !important;
+		font-size: 8pt !important;
+	}
+
+	.finance-print-page .ui-datatable th,
+	.finance-print-page .ui-datatable td {
+		padding: 4px !important;
+		border: 1px solid #888 !important;
+		color: #000 !important;
+	}
+
+	.finance-print-page .ui-datatable thead {
+		display: table-header-group;
+	}
+
+	.finance-print-page .ui-datatable tr {
+		break-inside: avoid;
+	}
+
+	.finance-print-page a,
+	.finance-print-page a:visited {
+		color: #000 !important;
+		text-decoration: none !important;
+	}
+
+	.finance-print-page a[href]::after {
+		content: none !important;
+	}
+}

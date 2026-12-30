@@ -83,6 +83,128 @@
                     <section class="content-report-quick-links">
                         <div class="content-report-section-heading">
                             <div>
+                                <p>#{msg['report.articles.performance.eyebrow']}</p>
+                                <h2>#{msg['report.articles.performance.title']}</h2>
+                            </div>
+                        </div>
+                        <div class="content-report-link-grid">
+                            <div class="content-report-link">
+                                <span class="content-report-link-icon"><i class="pi pi-eye"/></span>
+                                <span class="content-report-link-copy">
+                                    <strong>#{msg['report.articles.views']}</strong>
+                                    <small>#{contentReportController.report.totalArticleViews}</small>
+                                </span>
+                            </div>
+                            <div class="content-report-link">
+                                <span class="content-report-link-icon is-blue"><i class="pi pi-external-link"/></span>
+                                <span class="content-report-link-copy">
+                                    <strong>#{msg['report.articles.tourClicks']}</strong>
+                                    <small>#{contentReportController.report.totalTourClicks}</small>
+                                </span>
+                            </div>
+                            <div class="content-report-link">
+                                <span class="content-report-link-icon is-orange"><i class="pi pi-chart-line"/></span>
+                                <span class="content-report-link-copy">
+                                    <strong>#{msg['report.articles.conversion']}</strong>
+                                    <small>#{msg['report.articles.conversionUnavailable']}</small>
+                                </span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="content-report-card content-report-table-card">
+                        <div class="content-report-card-head">
+                            <h2>#{msg['report.review.title']}</h2>
+                            <span>
+                                #{msg['report.review.completedBookings']}:
+                                #{contentReportController.report.completedBookingCount}
+                                · #{msg['report.review.submitted']}:
+                                #{contentReportController.report.submittedReviewCount}
+                                · #{msg['report.review.responseRate']}:
+                                <h:outputText value="#{contentReportController.report.reviewResponseRate}">
+                                    <f:convertNumber minFractionDigits="1" maxFractionDigits="1"/>
+                                </h:outputText>%
+                            </span>
+                        </div>
+                        <p:dataTable value="#{contentReportController.report.reviewRatings}"
+                                     var="rating" emptyMessage="#{msg['report.review.empty']}"
+                                     styleClass="content-report-table">
+                            <p:column headerText="#{msg['report.review.category']}">
+                                #{msg[rating.labelKey]}
+                            </p:column>
+                            <p:column headerText="#{msg['report.review.average']}" style="width:150px">
+                                <h:outputText value="#{rating.average}">
+                                    <f:convertNumber minFractionDigits="1" maxFractionDigits="1"/>
+                                </h:outputText> / 5
+                            </p:column>
+                            <p:column headerText="#{msg['report.review.sample']}" style="width:150px">
+                                #{rating.sampleCount}
+                            </p:column>
+                        </p:dataTable>
+                    </section>
+
+                    <section class="content-report-card content-report-table-card">
+                        <div class="content-report-card-head">
+                            <h2>#{msg['report.resources.title']}</h2>
+                            <span>#{msg['report.resources.hint']}</span>
+                        </div>
+                        <p:dataTable value="#{contentReportController.report.resourceSummaries}"
+                                     var="resource" styleClass="content-report-table">
+                            <p:column headerText="#{msg['report.resources.category']}">
+                                #{msg[resource.labelKey]}
+                            </p:column>
+                            <p:column headerText="#{msg['report.resources.total']}" style="width:110px">
+                                #{resource.total}
+                            </p:column>
+                            <p:column headerText="#{msg['report.resources.active']}" style="width:130px">
+                                #{resource.active}
+                            </p:column>
+                            <p:column headerText="#{msg['report.resources.hidden']}" style="width:130px">
+                                #{resource.hidden}
+                            </p:column>
+                        </p:dataTable>
+                    </section>
+
+                    <section class="content-report-card content-report-table-card">
+                        <div class="content-report-card-head">
+                            <h2>#{msg['report.priority.title']}</h2>
+                            <span>#{msg['report.priority.hint']}</span>
+                        </div>
+                        <p:dataTable value="#{contentReportController.report.resourcePriorities}"
+                                     var="priority" styleClass="content-report-table">
+                            <p:column headerText="#{msg['report.resources.category']}">
+                                #{msg[priority.labelKey]}
+                            </p:column>
+                            <p:column headerText="#{msg['report.priority.level']}" style="width:150px">
+                                #{empty priority.priority ? msg['report.priority.unset'] : priority.priority}
+                            </p:column>
+                            <p:column headerText="#{msg['report.priority.count']}" style="width:150px">
+                                #{priority.count}
+                            </p:column>
+                        </p:dataTable>
+                    </section>
+
+                    <section class="content-report-card content-report-table-card">
+                        <div class="content-report-card-head">
+                            <h2>#{msg['report.contracts.title']}</h2>
+                            <span>#{msg['report.contracts.hint']}</span>
+                        </div>
+                        <p:dataTable value="#{contentReportController.report.contractTemplateCounts}"
+                                     var="template"
+                                     emptyMessage="#{msg['report.contracts.empty']}"
+                                     styleClass="content-report-table">
+                            <p:column headerText="#{msg['report.contracts.template']}">
+                                #{template.templateName}
+                            </p:column>
+                            <p:column headerText="#{msg['report.contracts.issued']}" style="width:200px">
+                                #{template.issuedCount}
+                            </p:column>
+                        </p:dataTable>
+                    </section>
+
+                    <section class="content-report-quick-links">
+                        <div class="content-report-section-heading">
+                            <div>
                                 <p>#{msg['report.workspace.eyebrow']}</p>
                                 <h2>#{msg['report.workspace.title']}</h2>
                             </div>

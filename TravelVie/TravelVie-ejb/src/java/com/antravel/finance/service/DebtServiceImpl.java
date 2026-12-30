@@ -409,14 +409,18 @@ public class DebtServiceImpl extends AbstractService
 	private BigDecimal findInsurancePayoutRate(Integer insuranceId) {
 		try {
 			List<Object[]> rows = em.createNativeQuery(
-				"SELECT feeType, feeAmount "				+ "FROM DmInsurance WHERE insuranceId = ?")				.setParameter(1, insuranceId)				.getResultList();			if (rows.isEmpty()) {
-			return BigDecimal.ZERO;		 }
-		 Object feeType = rows.get(0)[0];
-		 Object feeAmount = rows.get(0)[1];
-		 if (!"PERCENT".equalsIgnoreCase(
-				feeType == null ? "" : feeType.toString())) {			return BigDecimal.ZERO;		 }
-		 return feeAmount == null ? BigDecimal.ZERO
-				: new BigDecimal(feeAmount.toString());	 } catch (RuntimeException e) {
+	 		"SELECT payoutRate FROM DmInsurance "
+	 		+ "WHERE insuranceId = ?")
+	 		.setParameter(1, insuranceId)
+	 		.getResultList();
+	 	if (rows.isEmpty()) {
+	 		return BigDecimal.ZERO;
+	  }
+	  if (rows.get(0)[0] == null) {
+	 		return BigDecimal.valueOf(100);
+	  }
+	  return new BigDecimal(rows.get(0)[0].toString());
+	 } catch (RuntimeException e) {
 			return BigDecimal.ZERO;
 	 }
 	}

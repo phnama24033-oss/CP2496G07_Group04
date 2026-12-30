@@ -48,6 +48,7 @@ public class LedgerController extends BaseController
 	private String reconciliationFilter;
 	private String searchText;
 	private CashEntry formEntry = new CashEntry();
+	private CashEntry selectedEntry;
 	private Integer selectedEntryId;
 	private String offsetReason;
 	private String pendingNote;
@@ -90,6 +91,10 @@ public class LedgerController extends BaseController
 		formEntry.setStatus(IConstants.CASH_STATUS_PAID);
 		formEntry.setTaxRate(BigDecimal.ZERO);
 		formEntry.setEntryAt(LocalDateTime.now(BUSINESS_ZONE));
+	}
+
+	public void openDetail(CashEntry entry) {
+		selectedEntry = entry;
 	}
 
 	public void recordEntry() {
@@ -180,24 +185,47 @@ public class LedgerController extends BaseController
 		return getTotalIn().subtract(getTotalOut())
 				.setScale(0, RoundingMode.HALF_UP);
 	}
-	public BigDecimal getTotalTax() {
+	public BigDecimal getOutputTax() {
 		BigDecimal tax = BigDecimal.ZERO;
 		for (CashEntry entry : getFilteredEntries()) {
 			if (!IConstants.CASH_STATUS_PAID.equals(entry.getStatus())
-					|| entry.getAmount() == null
-					|| entry.getTaxRate() == null) {
+					|| !IConstants.ENTRY_BOOKING.equals(
+							entry.getEntryType())
+							&& !IConstants.ENTRY_REFUND.equals(
+									entry.getEntryType())) {
 				continue;
 		 }
-		 BigDecimal rate = entry.getTaxRate();
-		 if (rate.signum() > 0) {
-				BigDecimal taxAmount = entry.getAmount()
-						.multiply(rate)
-						.divide(BigDecimal.valueOf(100).add(rate), 0,
-								RoundingMode.HALF_UP);
+		 BigDecimal taxAmount = getEntryTaxAmount(entry);
+		 if (IConstants.CASH_IN.equals(entry.getDirection())
+					&& IConstants.ENTRY_BOOKING.equals(
+							entry.getEntryType())) {
 				tax = tax.add(taxAmount);
+		 } else if (IConstants.CASH_OUT.equals(entry.getDirection())
+					&& IConstants.ENTRY_REFUND.equals(
+							entry.getEntryType())) {
+				tax = tax.subtract(taxAmount);
 		 }
 	 }
 	 return tax.setScale(0, RoundingMode.HALF_UP);
+	}
+	public BigDecimal getInputTax() {
+		BigDecimal tax = BigDecimal.ZERO;
+		for (CashEntry entry : getFilteredEntries()) {
+			if (IConstants.CASH_STATUS_PAID.equals(entry.getStatus())
+					&& IConstants.CASH_OUT.equals(entry.getDirection())
+					&& (IConstants.ENTRY_PARTNER.equals(entry.getEntryType())
+							|| IConstants.ENTRY_EVENT.equals(
+									entry.getEntryType())
+							|| IConstants.ENTRY_OTHER.equals(
+									entry.getEntryType()))) {
+				tax = tax.add(getEntryTaxAmount(entry));
+			}
+		}
+		return tax.setScale(0, RoundingMode.HALF_UP);
+	}
+	public BigDecimal getPayableTax() {
+		return getOutputTax().subtract(getInputTax())
+				.setScale(0, RoundingMode.HALF_UP);
 	}
 	private BigDecimal total(List<CashEntry> source, String direction) {
 		BigDecimal sum = BigDecimal.ZERO;
@@ -223,25 +251,51 @@ public class LedgerController extends BaseController
 						RoundingMode.HALF_UP);
 	}
 
+	public BigDecimal getEntryTaxAmount(CashEntry entry) {
+		if (entry == null) {
+			return BigDecimal.ZERO;
+		}
+		if (entry.getTaxAmount() != null) {
+			return entry.getTaxAmount();
+		}
+		if (entry.getAmount() == null || entry.getTaxRate() == null
+				|| entry.getTaxRate().signum() <= 0) {
+			return BigDecimal.ZERO;
+		}
+		return entry.getAmount().multiply(entry.getTaxRate())
+				.divide(BigDecimal.valueOf(100).add(entry.getTaxRate()),
+						0, RoundingMode.HALF_UP);
+	}
+
 	public void exportLedger() {
 		List<CashEntry> source = getFilteredEntries();
 		if (source.isEmpty()) {
 			addError("Không có dữ liệu để xuất.");
 			return;
 	 }
-	 StringBuilder csv = new StringBuilder(
-			 "Mã tham chiếu,Đơn,Chuyến,Hướng,Loại,Số tiền,Thuế suất,Phương thức,Trạng thái,Người tạo,Ngày giờ,Đối chiếu,Ghi chú\r\n");
+	 StringBuilder csv = new StringBuilder("\uFEFF")
+				.append("Mã giao dịch,Mã tham chiếu,Đơn,Chuyến,Công nợ,"
+						+ "Kỳ thuế,Sự kiện,"
+						+ "Hướng,Loại,Số tiền,Thuế suất,Tiền thuế,"
+						+ "Phương thức,Trạng thái,Người nhận,Người tạo,Ngày giờ,"
+						+ "Đối chiếu,Ghi chú\r\n");
 	 for (CashEntry entry : source) {
-			csv.append(csvField(entry.getReferenceCode()))
+			csv.append(csvField(entry.getEntryId()))
+					.append(',').append(csvField(entry.getReferenceCode()))
 					.append(',').append(csvField(entry.getBookingId()))
 					.append(',').append(csvField(entry.getDepartureId()))
+					.append(',').append(csvField(entry.getDebtId()))
+					.append(',').append(csvField(entry.getTaxDeclarationId()))
+					.append(',').append(csvField(entry.getEventId()))
 					.append(',').append(csvField(entry.getDirection()))
 					.append(',').append(csvField(entry.getEntryType()))
-					.append(',').append(csvField(formatMoney(entry.getAmount())))
+					.append(',').append(csvField(entry.getAmount()))
 					.append(',').append(csvField(entry.getTaxRate() == null
 							? "0" : entry.getTaxRate().toPlainString()))
+					.append(',').append(csvField(getEntryTaxAmount(entry)))
 					.append(',').append(csvField(entry.getPayMethod()))
 					.append(',').append(csvField(entry.getStatus()))
+					.append(',').append(csvField(entry.getPayeeId()))
 					.append(',').append(csvField(entry.getCreatedBy()))
 					.append(',').append(csvField(formatDateTime(entry.getEntryAt())))
 					.append(',').append(csvField(entry.getReconciledAt() == null
@@ -286,6 +340,7 @@ public class LedgerController extends BaseController
 
 	public CashEntry getFormEntry() { return formEntry; }
 	public void setFormEntry(CashEntry value) { formEntry = value; }
+	public CashEntry getSelectedEntry() { return selectedEntry; }
 	public List<TaxRate> getTaxRates() { return taxRates; }
 	public LocalDate getFromDate() { return fromDate; }
 	public void setFromDate(LocalDate value) { fromDate = value; }

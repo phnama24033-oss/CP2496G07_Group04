@@ -38,6 +38,7 @@ public class TaxDeclarationController extends BaseController
 	private LocalDate detailMonth;
 	private TaxDeclaration declaration;
 	private List<CashEntry> monthEntries = new ArrayList<>();
+	private List<CashEntry> taxPayments = new ArrayList<>();
 	private List<TaxDeclaration> declarations = new ArrayList<>();
 	private String entryDirectionFilter;
 	private String taxRateFilter;
@@ -51,7 +52,7 @@ public class TaxDeclarationController extends BaseController
 			LocalDateTime.now(BUSINESS_ZONE);
 
 	public void initialize() {
-		declarations = taxService.findDeclarations();
+		declarations = taxService.findDeclarations(getCurrentUserId());
 		if (selectedMonth == null) {
 			selectedMonth = LocalDate.now(BUSINESS_ZONE)
 					.withDayOfMonth(1);
@@ -67,15 +68,44 @@ public class TaxDeclarationController extends BaseController
 			declaration = taxService.calculate(
 					getCurrentUserId(), selectedMonth);
 			detailMonth = selectedMonth.withDayOfMonth(1);
+			entryDirectionFilter = null;
+			taxRateFilter = null;
 			monthEntries = taxService.findMonthEntries(
 					getCurrentUserId(), detailMonth);
+			taxPayments = taxService.findPayments(
+					getCurrentUserId(), declaration.getDeclarationId());
 			pendingCount = countPending();
 			unreconciledCount = countUnreconciled();
 			staleAfterCalculation = false;
-			declarations = taxService.findDeclarations();
+			declarations = taxService.findDeclarations(getCurrentUserId());
 	 } catch (BusinessException e) {
 			addError(e.getMessage());
 	 }
+	}
+
+	public void viewDeclaration(Integer declarationId) {
+		try {
+			TaxDeclaration selected = taxService.findDeclaration(
+					getCurrentUserId(), declarationId);
+			if (selected == null) {
+				addError("Không tìm thấy kỳ kê khai.");
+				return;
+			}
+			declaration = selected;
+			detailMonth = selected.getPeriodMonth();
+			selectedMonth = detailMonth;
+			entryDirectionFilter = null;
+			taxRateFilter = null;
+			monthEntries = taxService.findMonthEntries(
+					getCurrentUserId(), detailMonth);
+			taxPayments = taxService.findPayments(
+					getCurrentUserId(), declarationId);
+			pendingCount = countPending();
+			unreconciledCount = countUnreconciled();
+			staleAfterCalculation = false;
+		} catch (BusinessException e) {
+			addError(e.getMessage());
+		}
 	}
 
 	public void fileDeclaration() {
@@ -90,11 +120,16 @@ public class TaxDeclarationController extends BaseController
 			declaration = taxService.file(
 					getCurrentUserId(), declaration.getDeclarationId());
 			staleAfterCalculation = false;
-			declarations = taxService.findDeclarations();
+			declarations = taxService.findDeclarations(getCurrentUserId());
+			taxPayments = taxService.findPayments(
+					getCurrentUserId(), declaration.getDeclarationId());
 			addInfo("Đã chốt kê khai tháng "
 					+ formatMonth(declaration.getPeriodMonth())
-					+ ": thuế phải nộp "
-					+ formatMoney(getPayableTax()) + ".");
+					+ (isDeductible()
+							? ": số được khấu trừ "
+									+ formatMoney(getTaxCredit()) + "."
+							: ": thuế tạm phải nộp "
+									+ formatMoney(getTaxDue()) + "."));
 	 } catch (BusinessException e) {
 			addError(e.getMessage());
 	 }
@@ -109,16 +144,24 @@ public class TaxDeclarationController extends BaseController
 			taxService.recordPayment(getCurrentUserId(),
 					declaration.getDeclarationId(), payAmount,
 					payReference, payMethod, paidAt);
-			addInfo("Đã ghi nhận nộp thuế.");
+			taxPayments = taxService.findPayments(
+					getCurrentUserId(), declaration.getDeclarationId());
+			addInfo("Đã ghi nhận nộp thuế. Số còn phải nộp: "
+					+ formatMoney(getRemainingTax()) + ".");
 			payAmount = null;
 			payReference = null;
 	 } catch (BusinessException e) {
+			FacesContext.getCurrentInstance().validationFailed();
 			addError(e.getMessage());
 	 }
 	}
 
 	public void openPaymentDialog() {
-	 payAmount = null;
+		if (getRemainingTax().signum() <= 0) {
+			addError("Kỳ kê khai không còn số thuế phải nộp.");
+			return;
+		}
+	 payAmount = getRemainingTax();
 	 payReference = null;
 	 payMethod = "BANK_TRANSFER";
 	 paidAt = LocalDateTime.now(BUSINESS_ZONE);
@@ -148,7 +191,8 @@ public class TaxDeclarationController extends BaseController
 	public List<CashEntry> getFilteredEntries() {
 		List<CashEntry> result = new ArrayList<>();
 		for (CashEntry entry : monthEntries) {
-			if (IConstants.CASH_STATUS_PAID.equals(entry.getStatus())) {
+			if (IConstants.CASH_STATUS_PAID.equals(entry.getStatus())
+					&& !IConstants.ENTRY_TAX.equals(entry.getEntryType())) {
 				boolean includeDirection =
 						entryDirectionFilter == null
 						|| entryDirectionFilter.isBlank()
@@ -180,6 +224,41 @@ public class TaxDeclarationController extends BaseController
 		return getOutputTax().subtract(getInputTax())
 				.setScale(0, java.math.RoundingMode.HALF_UP);
 	}
+	public BigDecimal getTaxDue() {
+		return getPayableTax().max(BigDecimal.ZERO);
+	}
+	public BigDecimal getTaxCredit() {
+		return getPayableTax().negate().max(BigDecimal.ZERO);
+	}
+	public BigDecimal getTaxDue(TaxDeclaration value) {
+		return safe(value == null ? null : value.getOutputTax())
+				.subtract(safe(value == null ? null : value.getInputTax()))
+				.max(BigDecimal.ZERO)
+				.setScale(0, java.math.RoundingMode.HALF_UP);
+	}
+	public BigDecimal getTaxCredit(TaxDeclaration value) {
+		return safe(value == null ? null : value.getInputTax())
+				.subtract(safe(value == null ? null : value.getOutputTax()))
+				.max(BigDecimal.ZERO)
+				.setScale(0, java.math.RoundingMode.HALF_UP);
+	}
+	public BigDecimal getPaidTaxAmount() {
+		BigDecimal total = BigDecimal.ZERO;
+		for (CashEntry payment : taxPayments) {
+			if (payment.getAmount() != null) {
+				total = IConstants.CASH_OUT.equals(payment.getDirection())
+						? total.add(payment.getAmount())
+						: total.subtract(payment.getAmount());
+			}
+		}
+		return total.max(BigDecimal.ZERO)
+				.setScale(0, java.math.RoundingMode.HALF_UP);
+	}
+	public BigDecimal getRemainingTax() {
+		return getTaxDue()
+				.subtract(getPaidTaxAmount()).max(BigDecimal.ZERO)
+				.setScale(0, java.math.RoundingMode.HALF_UP);
+	}
 	public boolean isDeductible() {
 		return getPayableTax().signum() < 0;
 	}
@@ -188,6 +267,7 @@ public class TaxDeclarationController extends BaseController
 	}
 
 	public List<TaxDeclaration> getDeclarations() { return declarations; }
+	public List<CashEntry> getTaxPayments() { return taxPayments; }
 	public TaxDeclaration getDeclaration() { return declaration; }
 	public List<CashEntry> getMonthEntries() { return monthEntries; }
 	public int getPendingCount() { return pendingCount == null ? 0
@@ -265,22 +345,52 @@ public class TaxDeclarationController extends BaseController
 	}
 
 	public void exportEntries() {
-		if (monthEntries.isEmpty()) {
+		if (declaration == null) {
 			addError("Không có dữ liệu để xuất.");
 			return;
 	 }
-	 StringBuilder csv = new StringBuilder(
-			 "Mã giao dịch,Đơn,Hướng,Loại,Số tiền,Thuế suất,Tiền thuế,Trạng thái,Thời điểm\r\n");
+	 StringBuilder csv = new StringBuilder("\uFEFF");
+	 csv.append("Kê khai thuế kỳ,")
+				.append(csvField(formatMonth(declaration.getPeriodMonth())))
+				.append("\r\nTrạng thái,")
+				.append(csvField(declaration.getStatus()))
+				.append("\r\nThuế đầu ra,")
+				.append(csvField(getOutputTax().toPlainString()))
+				.append("\r\nThuế đầu vào,")
+				.append(csvField(getInputTax().toPlainString()))
+				.append("\r\nThuế phải nộp,")
+				.append(csvField(getTaxDue().toPlainString()))
+				.append("\r\nĐược khấu trừ,")
+				.append(csvField(getTaxCredit().toPlainString()))
+				.append("\r\nĐã nộp,")
+				.append(csvField(getPaidTaxAmount().toPlainString()))
+				.append("\r\nCòn phải nộp,")
+				.append(csvField(getRemainingTax().toPlainString()))
+				.append("\r\n\r\nGiao dịch tính thuế\r\n")
+				.append("Mã giao dịch,Mã đơn,Hướng,Loại,Số tiền,")
+				.append("Thuế suất,Tiền thuế,Trạng thái,Thời điểm\r\n");
 	 for (CashEntry entry : getFilteredEntries()) {
 			csv.append(csvField(entry.getReferenceCode()))
 					.append(',').append(entry.getBookingId())
 					.append(',').append(csvField(entry.getDirection()))
 					.append(',').append(csvField(entry.getEntryType()))
-					.append(',').append(csvField(formatMoney(entry.getAmount())))
+					.append(',').append(csvField(entry.getAmount()))
 					.append(',').append(entry.getTaxRate())
-					.append(',').append(csvField(formatMoney(taxAmount(entry))))
+					.append(',').append(csvField(taxAmount(entry)))
 					.append(',').append(csvField(entry.getStatus()))
 					.append(',').append(csvField(formatDateTime(entry.getEntryAt())))
+					.append("\r\n");
+	 }
+	 csv.append("\r\nLịch sử nộp thuế\r\n")
+				.append("Mã chứng từ,Hướng,Số tiền,Phương thức,Thời điểm,Người ghi nhận\r\n");
+	 for (CashEntry payment : taxPayments) {
+			csv.append(csvField(payment.getReferenceCode()))
+					.append(',').append(csvField(payment.getDirection()))
+					.append(',').append(csvField(payment.getAmount()))
+					.append(',').append(csvField(payment.getPayMethod()))
+					.append(',').append(csvField(formatDateTime(
+							payment.getEntryAt())))
+					.append(',').append(csvField(payment.getCreatedBy()))
 					.append("\r\n");
 	 }
 	 try {
@@ -289,7 +399,10 @@ public class TaxDeclarationController extends BaseController
 			context.getExternalContext().setResponseContentType("text/csv");
 			context.getExternalContext().setResponseHeader(
 					"Content-Disposition",
-					"attachment; filename=\"KeKhaiThue.csv\"");
+					"attachment; filename=\"KeKhaiThue_"
+							+ formatMonth(declaration.getPeriodMonth())
+									.replace('/', '_')
+							+ ".csv\"");
 			byte[] content = csv.toString().getBytes(
 					java.nio.charset.StandardCharsets.UTF_8);
 			context.getExternalContext().setResponseContentLength(content.length);

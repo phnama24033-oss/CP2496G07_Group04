@@ -26,7 +26,7 @@ public class DepartureReminderTimer {
 	@EJB
 	private DocumentService documentService;
 
-	@Schedule(minute = "*", hour = "*", persistent = false)
+	@Schedule(minute = "*/5", hour = "*", persistent = false)
 	@Lock(LockType.READ)
 	@TransactionAttribute(TransactionAttributeType.NOT_SUPPORTED)
 	public void sendScheduledReminders() {

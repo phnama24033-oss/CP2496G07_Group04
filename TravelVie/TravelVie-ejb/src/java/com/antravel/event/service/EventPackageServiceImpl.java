@@ -91,7 +91,9 @@ public class EventPackageServiceImpl extends AbstractService
 			if ("HIDDEN".equals(status)) {
 				check("APPROVED".equals(item.getStatus()),
 						"Chỉ ẩn gói đã duyệt.");
-			} else {
+			} else if (!("APPROVED".equals(status)
+					&& "HIDDEN".equals(item.getStatus()))) {
+				// Riêng hiện lại gói đang ẩn thì không cần duyệt lại
 				check("APPROVED".equals(status) || "REJECTED".equals(status),
 						"Trạng thái không hợp lệ.");
 				check("PENDING".equals(item.getStatus()),
@@ -103,6 +105,18 @@ public class EventPackageServiceImpl extends AbstractService
 			}
 		}
 		item.setStatus(status);
+		if ("HIDDEN".equals(status) || "APPROVED".equals(status)) {
+			// Bài viết của gói ẩn hiện theo gói
+			em.flush();
+			em.createNativeQuery("UPDATE Article SET status = CASE "
+					+ "WHEN EXISTS (SELECT 1 FROM EventPackage "
+					+ "WHERE packageId = ?1 AND status = 'APPROVED' "
+					+ "AND publishedAt IS NOT NULL) "
+					+ "THEN 'APPROVED' ELSE 'DRAFT' END "
+					+ "WHERE articleId IN (SELECT articleId "
+					+ "FROM ArticlePackage WHERE packageId = ?1)")
+					.setParameter(1, packageId).executeUpdate();
+		}
 	}
 
 	private String requireStaff(Integer actorId) {

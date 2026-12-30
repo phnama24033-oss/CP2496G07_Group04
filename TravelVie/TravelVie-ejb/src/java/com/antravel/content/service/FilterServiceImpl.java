@@ -67,11 +67,10 @@ public class FilterServiceImpl extends AbstractService
 		if (text == null || text.isBlank()) {
 			return false;
 		}
-		String normalizedText = text.toLowerCase(Locale.ROOT);
+		String normalizedText = BannedWordMatcher.normalize(text);
 		for (BannedWord word : findWords()) {
-			if (word.getWord() != null
-					&& normalizedText.contains(
-							word.getWord().toLowerCase(Locale.ROOT))) {
+			if (BannedWordMatcher.matchesNormalizedText(
+					normalizedText, word.getWord())) {
 				return true;
 			}
 		}

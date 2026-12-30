@@ -8,11 +8,13 @@
 package com.antravel.event.controller;
 
 import com.antravel.account.controller.AvatarStorage;
+import com.antravel.account.service.AccountService;
 import com.antravel.common.BaseController;
 import com.antravel.common.BusinessException;
 import com.antravel.catalog.service.PlaceService;
 import com.antravel.entity.DmPlace;
 import com.antravel.entity.EventPackage;
+import com.antravel.entity.UserAccount;
 import com.antravel.event.service.EventPackageService;
 import jakarta.annotation.PostConstruct;
 import jakarta.ejb.EJB;
@@ -43,6 +45,10 @@ public class EventPackageController extends BaseController {
 	private EventPackage current;
 	private String note;
 	private EventPackage viewed;
+	private UserAccount creator;
+
+	@EJB
+	private AccountService accountService;
 
 	@PostConstruct
 	public void init() {
@@ -121,6 +127,13 @@ public class EventPackageController extends BaseController {
 			note = null;
 		}
 		init();
+		if (viewed != null) {
+			for (EventPackage fresh : packageList) {
+				if (fresh.getPackageId().equals(viewed.getPackageId())) {
+					viewed = fresh;
+				}
+			}
+		}
 	}
 
 	/** Dùng chung kho ảnh với ảnh đại diện. */
@@ -137,6 +150,29 @@ public class EventPackageController extends BaseController {
 
 	public void actionView(EventPackage item) {
 		viewed = item;
+		creator = accountService.findUser(item.getCreatorId());
+		note = null;
+	}
+
+	public UserAccount getCreator() {
+		return creator;
+	}
+
+	public String statusLabel(String status) {
+		switch (status == null ? "" : status) {
+			case "DRAFT":
+				return "Nháp";
+			case "PENDING":
+				return "Chờ duyệt";
+			case "APPROVED":
+				return "Đã duyệt";
+			case "REJECTED":
+				return "Bị từ chối";
+			case "HIDDEN":
+				return "Đang ẩn";
+			default:
+				return status;
+		}
 	}
 
 	public EventPackage getViewed() {

@@ -359,26 +359,104 @@ public class ReportController extends BaseController
 	public List<DmCategory> getCategoryOptions() {
 		return lookupService.findVisibleCategories();
 	}
+	public List<ReportExportRow> getFinanceExportRows() {
+		List<ReportExportRow> rows = new java.util.ArrayList<>();
+		if (financeReport == null) {
+			return rows;
+		}
+		rows.add(new ReportExportRow("Bộ lọc", "Thời gian",
+				"Từ ngày", fromDate, "Đến ngày", toDate,
+				"Nhóm theo", groupBy));
+		rows.add(new ReportExportRow("Bộ lọc", "Tour / danh mục",
+				"Tour ID", tourId, "Danh mục ID", categoryId,
+				null, null));
+		addMetric(rows, "Tổng quan", "Tổng thu",
+				financeReport.getTotalIn());
+		addMetric(rows, "Tổng quan", "Tổng chi",
+				financeReport.getTotalOut());
+		addMetric(rows, "Tổng quan", "Chênh lệch",
+				financeReport.getDifference());
+		addMetric(rows, "Tổng quan", "Thuế đầu ra",
+				financeReport.getOutputTax());
+		addMetric(rows, "Tổng quan", "Thuế đầu vào",
+				financeReport.getInputTax());
+		addMetric(rows, "Tổng quan",
+				"Chênh lệch thuế (dương: tạm phải nộp)",
+				financeReport.getPayableTax());
+		addMetric(rows, "Tổng quan", "Công nợ còn lại",
+				financeReport.getDebtRemaining());
+		addMetric(rows, "Tổng quan", "Hoàn tiền chờ xử lý",
+				financeReport.getPendingRefund());
+		addMetric(rows, "Tổng quan", "Chênh lệch kỳ trước",
+				financeReport.getPreviousDifference());
+		addMetric(rows, "Tổng quan", "Tỷ lệ thay đổi (%)",
+				financeReport.getDifferencePercent());
+		for (ReportView.AmountRow row : financeReport.getPeriodRows()) {
+			rows.add(new ReportExportRow("Theo kỳ", row.getLabel(),
+					"Thu", row.getInAmount(), "Chi", row.getOutAmount(),
+					"Chênh lệch", row.getAmount()));
+		}
+		for (ReportView.AmountRow row : financeReport.getTypeRows()) {
+			rows.add(new ReportExportRow("Theo loại", row.getLabel(),
+					"Thu", row.getInAmount(), "Chi", row.getOutAmount(),
+					"Chênh lệch", row.getAmount()));
+		}
+		for (ReportView.DebtRow row : financeReport.getDebtRows()) {
+			rows.add(new ReportExportRow("Công nợ đối tác",
+					row.getPartnerName() + " (" + row.getPartnerType() + ")",
+					"Công nợ", row.getDebtAmount(),
+					"Đã trả", row.getPaidAmount(),
+					"Còn lại", row.getRemainingAmount()));
+		}
+		return rows;
+	}
+
+	public List<ReportExportRow> getRevenueExportRows() {
+		List<ReportExportRow> rows = new java.util.ArrayList<>();
+		if (revenueReport == null) {
+			return rows;
+		}
+		rows.add(new ReportExportRow("Bộ lọc", "Thời gian",
+				"Từ ngày", fromDate, "Đến ngày", toDate,
+				"Nhóm theo", groupBy));
+		rows.add(new ReportExportRow("Bộ lọc", "Tour / danh mục",
+				"Tour ID", tourId, "Danh mục ID", categoryId,
+				null, null));
+		addMetric(rows, "Tổng quan", "Tổng doanh thu",
+				revenueReport.getTotalRevenue());
+		addMetric(rows, "Tổng quan", "Doanh thu bảo hiểm",
+				revenueReport.getInsuranceRevenue());
+		addMetric(rows, "Tổng quan", "Doanh thu kỳ trước",
+				revenueReport.getPreviousRevenue());
+		addMetric(rows, "Tổng quan", "Tỷ lệ thay đổi (%)",
+				revenueReport.getDifferencePercent());
+		for (ReportView.AmountRow row : revenueReport.getPeriodRows()) {
+			addMetric(rows, "Theo kỳ", row.getLabel(), row.getAmount());
+		}
+		for (ReportView.AmountRow row : revenueReport.getTourRows()) {
+			addMetric(rows, "Theo tour", row.getLabel(), row.getAmount());
+		}
+		for (ReportView.AmountRow row : revenueReport.getCategoryRows()) {
+			addMetric(rows, "Theo danh mục", row.getLabel(),
+					row.getAmount());
+		}
+		return rows;
+	}
+
+	private void addMetric(List<ReportExportRow> rows, String section,
+			String label, Object value) {
+		rows.add(new ReportExportRow(section, label,
+				"Giá trị", value, null, null, null, null));
+	}
+
 	public void exportCsv(String reportType) {
 		try {
-			StringBuilder csv = new StringBuilder();
+			StringBuilder csv = new StringBuilder("\uFEFF");
 			if ("FINANCE".equals(reportType) && financeReport != null) {
-				csv.append("Khoang,Thu,Chi,Chenhlech\r\n");
-				for (ReportView.AmountRow row
-						: financeReport.getPeriodRows()) {
-					csv.append(csvField(row.getLabel())).append(',')
-							.append(csvField(row.getInAmount())).append(',')
-							.append(csvField(row.getOutAmount())).append(',')
-							.append(csvField(row.getAmount())).append("\r\n");
-			 }
+				appendReportRows(csv, getFinanceExportRows());
 			} else if ("REVENUE".equals(reportType)
 					&& revenueReport != null) {
-				csv.append("Tour,Doanh thu\r\n");
-				for (ReportView.AmountRow row
-						: revenueReport.getTourRows()) {
-					csv.append(csvField(row.getLabel())).append(',')
-							.append(csvField(row.getAmount())).append("\r\n");
-			 }
+				appendReportRows(csv, getRevenueExportRows());
 			} else if ("BOOKINGS".equals(reportType)) {
 				csv.append("Ma don,Khach,Tour,Chuyen,Trang thai,Tong tien,Thuc thu,Ngay dat\r\n");
 				ReportView.BookingDetailPage page =
@@ -494,6 +572,57 @@ public class ReportController extends BaseController
 	 } catch (java.io.IOException e) {
 			addError("Không thể xuất báo cáo.");
 	 }
+	}
+	private void appendReportRows(StringBuilder csv,
+			List<ReportExportRow> rows) {
+		csv.append("Phần,Chỉ tiêu,Chỉ số 1,Giá trị 1,")
+				.append("Chỉ số 2,Giá trị 2,Chỉ số 3,Giá trị 3\r\n");
+		for (ReportExportRow row : rows) {
+			csv.append(csvField(row.getSection())).append(',')
+					.append(csvField(row.getLabel())).append(',')
+					.append(csvField(row.getMetric1())).append(',')
+					.append(csvField(row.getValue1())).append(',')
+					.append(csvField(row.getMetric2())).append(',')
+					.append(csvField(row.getValue2())).append(',')
+					.append(csvField(row.getMetric3())).append(',')
+					.append(csvField(row.getValue3())).append("\r\n");
+		}
+	}
+
+	public static final class ReportExportRow
+			implements Serializable {
+		private static final long serialVersionUID = 1L;
+		private final String section;
+		private final String label;
+		private final String metric1;
+		private final Object value1;
+		private final String metric2;
+		private final Object value2;
+		private final String metric3;
+		private final Object value3;
+
+		private ReportExportRow(String section, String label,
+				String metric1, Object value1,
+				String metric2, Object value2,
+				String metric3, Object value3) {
+			this.section = section;
+			this.label = label;
+			this.metric1 = metric1;
+			this.value1 = value1;
+			this.metric2 = metric2;
+			this.value2 = value2;
+			this.metric3 = metric3;
+			this.value3 = value3;
+		}
+
+		public String getSection() { return section; }
+		public String getLabel() { return label; }
+		public String getMetric1() { return metric1; }
+		public Object getValue1() { return value1; }
+		public String getMetric2() { return metric2; }
+		public Object getValue2() { return value2; }
+		public String getMetric3() { return metric3; }
+		public Object getValue3() { return value3; }
 	}
 	private String csvField(Object value) {
 		String text = value == null ? "" : String.valueOf(value);

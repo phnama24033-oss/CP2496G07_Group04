@@ -15,7 +15,9 @@ package com.antravel.tour.service;
 
 import com.antravel.account.service.AuditService;
 import com.antravel.common.AbstractService;
+import com.antravel.common.BusinessException;
 import com.antravel.common.IConstants;
+import com.antravel.content.service.ReviewService;
 import com.antravel.entity.Departure;
 import com.antravel.entity.Tour;
 import com.antravel.entity.UserAccount;
@@ -30,7 +32,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Ghi nhận trạng thái hủy chuyến độc lập trước khi hủy từng đơn đặt.
+ * Ghi nhận các thay đổi trạng thái chuyến trong giao dịch riêng.
  * @author Project Team
  */
 @Stateless
@@ -38,6 +40,10 @@ public class DepartureStateWorker extends AbstractService {
 
 	private static final ZoneId BUSINESS_ZONE =
 			ZoneId.of("Asia/Ho_Chi_Minh");
+	private static final long AUTO_FINISH_GRACE_MINUTES = 30;
+	private static final String SYSTEM_USER_ENV = "ANTRAVEL_SYSTEM_USER_ID";
+	private static final String SYSTEM_USER_PROPERTY =
+			"antravel.systemUserId";
 
 	@EJB
 	private AuditService auditService;
@@ -45,7 +51,66 @@ public class DepartureStateWorker extends AbstractService {
 	@EJB
 	private TripEventPublisher tripEventPublisher;
 
+	@EJB
+	private ReviewService reviewService;
+
 	// Methods ---------------------------------------------------
+
+	/**
+	 * Tìm các chuyến đang chạy đã quá giờ kết thúc dự kiến ít nhất 30 phút.
+	 * @return Mã chuyến cần kiểm tra để tự hoàn tất
+	 */
+	@TransactionAttribute(TransactionAttributeType.REQUIRES_NEW)
+	public List<Integer> findExpiredRunningIds() {
+		LocalDateTime cutoff = LocalDateTime.now(BUSINESS_ZONE)
+				.minusMinutes(AUTO_FINISH_GRACE_MINUTES);
+		return em.createQuery("SELECT d.departureId FROM Departure d "
+				+ "WHERE d.status = :running AND d.endAt <= :cutoff "
+				+ "ORDER BY d.endAt, d.departureId", Integer.class)
+				.setParameter("running", IConstants.DEPARTURE_RUNNING)
+				.setParameter("cutoff", cutoff)
+				.setMaxResults(100)
+				.getResultList();
+	}
+
+	/**
+	 * Tự hoàn tất một chuyến đủ điều kiện trong giao dịch riêng.
+	 * @param departureId Mã chuyến
+	 * @return true nếu trạng thái được chuyển sang FINISHED
+	 */
+	@TransactionAttribute(TransactionAttributeType.REQUIRES_NEW)
+	public boolean finishExpiredRunningDeparture(Integer departureId) {
+		Departure departure = departureId == null ? null
+				: em.find(Departure.class, departureId,
+						LockModeType.PESSIMISTIC_WRITE);
+		LocalDateTime now = LocalDateTime.now(BUSINESS_ZONE);
+		LocalDateTime cutoff = now.minusMinutes(AUTO_FINISH_GRACE_MINUTES);
+		if (departure == null
+				|| !IConstants.DEPARTURE_RUNNING.equals(
+						departure.getStatus())
+				|| departure.getEndAt() == null
+				|| departure.getEndAt().isAfter(cutoff)) {
+			return false;
+		}
+
+		Integer systemUserId = requireSystemUserId();
+		LocalDateTime endAt = departure.getEndAt();
+		departure.setStatus(IConstants.DEPARTURE_FINISHED);
+		departure.setFinishedAt(now);
+		em.flush();
+		auditService.writeLog(systemUserId, "TOUR",
+				IConstants.ACTION_UPDATE, String.valueOf(departureId),
+				"{\"status\":\"" + IConstants.DEPARTURE_RUNNING + "\"}",
+				"{\"status\":\"" + IConstants.DEPARTURE_FINISHED
+						+ "\",\"finishedAt\":\"" + now
+						+ "\",\"automatic\":true,\"scheduledEndAt\":\""
+						+ endAt + "\"}");
+		reviewService.remindReviews(departureId);
+		tripEventPublisher.publishAfterCommit(TripEvent.STATUS, departureId,
+				"Tour đã kết thúc",
+				"Chuyến đã được tự động hoàn tất sau giờ kết thúc dự kiến.");
+		return true;
+	}
 
 	/**
 	 * Chuyển chuyến đã lên lịch sang trạng thái hủy trong transaction riêng.
@@ -134,6 +199,25 @@ public class DepartureStateWorker extends AbstractService {
 						+ "\",\"cancelReason\":"
 						+ jsonString(normalizedReason) + ",\"updatedAt\":\""
 						+ now + "\"}");
+	}
+
+	private Integer requireSystemUserId() {
+		String value = System.getenv(SYSTEM_USER_ENV);
+		if (value == null || value.trim().isEmpty()) {
+			value = System.getProperty(SYSTEM_USER_PROPERTY);
+		}
+		check(value != null && !value.trim().isEmpty(),
+				"Hệ thống chưa cấu hình tài khoản xử lý chuyến.");
+		Integer userId;
+		try {
+			userId = Integer.valueOf(value.trim());
+		} catch (NumberFormatException e) {
+			throw new BusinessException(
+					"Mã tài khoản hệ thống xử lý chuyến không hợp lệ.");
+		}
+		check(em.find(UserAccount.class, userId) != null,
+				"Không tìm thấy tài khoản hệ thống xử lý chuyến.");
+		return userId;
 	}
 
 	/**

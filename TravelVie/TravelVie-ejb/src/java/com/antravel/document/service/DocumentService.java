@@ -100,6 +100,15 @@ public interface DocumentService {
 	 */
 	boolean trySendMail(String templateType, Integer bookingId);
 
+	/**
+	 * Gửi mẫu hoàn tiền với số tiền thực tế đã được thanh toán hoàn.
+	 * @param bookingId Mã đơn đặt tour
+	 * @param refundAmount Số tiền hoàn thực tế
+	 * @return true nếu gửi thành công
+	 */
+	boolean trySendRefundMail(Integer bookingId,
+			java.math.BigDecimal refundAmount);
+
 	// [LIÊN KẾT CHỨC NĂNG - LOAN] Timer gọi hai API này; phần gửi email dùng
 	// mẫu, thông tin booking/chuyến và AuditLog để tránh gửi lặp.
 	List<Integer> findDepartureReminderBookingIds();

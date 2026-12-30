@@ -47,6 +47,9 @@
                                     <span class="public-guide-read">Đọc bài viết <i class="pi pi-arrow-right"/></span>
                                 </div>
                             </h:link>
+<ui:include src="/WEB-INF/templates/UI_Reaction.xhtml">
+    <ui:param name="itemId" value="#{guide.articleId}"/>
+</ui:include>
                         </article>
                     </ui:repeat>
                     <h:panelGroup layout="block" styleClass="public-guide-empty"
@@ -73,6 +76,20 @@
                                 <span><i class="pi pi-eye"/> #{publicArticleController.selected.viewCount} lượt xem</span>
                             </div>
                         </header>
+
+                        <h:panelGroup layout="block"
+                                      rendered="#{not empty reactionController.packageOfArticle(publicArticleController.selected.articleId)}">
+                            <h:link value="Xem và đặt gói sự kiện này" outcome="/NT_GoiSuKien"
+                                    styleClass="pkg-book-link">
+                                <f:param name="packageId" value="#{reactionController.packageOfArticle(publicArticleController.selected.articleId)}"/>
+                            </h:link>
+                        </h:panelGroup>
+
+                        <div class="react-inline">
+<ui:include src="/WEB-INF/templates/UI_Reaction.xhtml">
+    <ui:param name="itemId" value="#{publicArticleController.selected.articleId}"/>
+</ui:include>
+                        </div>
 
                         <ui:fragment rendered="#{not empty publicArticleController.detailImages}">
                             <img src="#{publicArticleController.detailImages[0]}"
@@ -103,13 +120,43 @@
                                     <p:commandButton value="Đặt ngay"
                                                      icon="pi pi-calendar-plus"
                                                      styleClass="public-guide-book-button"
+                                                     rendered="#{roleBean.loggedIn}"
                                                      action="#{publicArticleController.bookTour(articleTour.tourId)}"
                                                      ajax="false"
                                                      process="@this"/>
+                                    <p:commandButton value="Đặt ngay"
+                                                     icon="pi pi-calendar-plus"
+                                                     styleClass="public-guide-book-button"
+                                                     rendered="#{not roleBean.loggedIn}"
+                                                     type="button"
+                                                     onclick="PF('publicBookingAuthDialog').show();"/>
                                 </article>
                             </ui:repeat>
                         </div>
                     </h:panelGroup>
+
+                    <p:dialog id="bookingAuthDialog"
+                              widgetVar="publicBookingAuthDialog"
+                              header="Đăng nhập để đặt tour"
+                              modal="true" closable="true" closeOnEscape="true"
+                              draggable="false" resizable="false"
+                              styleClass="public-guide-booking-dialog"
+                              rendered="#{not roleBean.loggedIn}">
+                        <div class="public-guide-booking-prompt">
+                            <p>Đăng nhập hoặc đăng ký tài khoản để tiếp tục đặt tour này.</p>
+                            <div class="public-guide-booking-actions">
+                                <h:link outcome="/AC_Login"
+                                        styleClass="public-guide-booking-login">
+                                    <i class="pi pi-sign-in"/> Đăng nhập
+                                </h:link>
+                                <h:link outcome="/AC_Register"
+                                        styleClass="public-guide-booking-register">
+                                    <i class="pi pi-user-plus"/> Đăng ký
+                                </h:link>
+                            </div>
+                            <small>Bạn có thể đóng cửa sổ này để tiếp tục xem bài viết.</small>
+                        </div>
+                    </p:dialog>
 
                     <section class="public-guide-faq">
                         <h2>Câu hỏi thường gặp</h2>
@@ -170,24 +217,13 @@
                                       rendered="#{not roleBean.loggedIn}">
                             <p class="public-guide-anonymous-note">
                                 Bình luận của bạn sẽ hiển thị với tên <strong>Khách ẩn danh</strong>.
-                                Đánh giá sao dành cho tài khoản đã đăng nhập.
-                                Ảnh đính kèm chỉ Admin và nhân viên điều hành xem được.
+                                Đánh giá sao và đính kèm ảnh dành cho tài khoản đã đăng nhập.
                             </p>
                             <p:outputLabel for="guestComment" value="Bình luận"/>
                             <p:inputTextarea id="guestComment"
                                              value="#{publicArticleController.commentContent}"
                                              rows="4" maxlength="1000"
                                              placeholder="Để lại câu hỏi hoặc chia sẻ của bạn"/>
-                            <p:outputLabel value="Ảnh trải nghiệm (tối đa 3 ảnh, 5 MB/ảnh)"/>
-                            <p:fileUpload id="guestCommentPhotos"
-                                          mode="advanced" auto="true" multiple="true"
-                                          accept="image/jpeg,image/png,image/webp"
-                                          label="Chọn ảnh"
-                                          listener="#{publicArticleController.handleCommentImageUpload}"
-                                          update=":publicArticleForm:messages :publicArticleForm:commentImagePreview">
-                                <p:validateFile fileLimit="3" sizeLimit="5242880"
-                                                allowTypes="/(\.|\/)(jpe?g|png|webp)$/"/>
-                            </p:fileUpload>
                             <p:commandButton value="Gửi bình luận"
                                              icon="pi pi-send"
                                              action="#{publicArticleController.submitComment}"

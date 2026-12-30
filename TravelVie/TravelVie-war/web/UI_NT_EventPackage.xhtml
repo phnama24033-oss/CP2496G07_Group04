@@ -1,0 +1,33 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<ui:param name="packages" value="#{packageRequestController.packagesOf(
+		publicArticleController.selected.articleId)}"/>
+	<h:panelGroup layout="block" styleClass="public-guide-related-tours"
+		rendered="#{not empty packages}">
+		<div class="public-guide-section-heading">
+			<span class="public-guide-eyebrow">GỢI Ý SỰ KIỆN</span>
+			<h2>Gói sự kiện liên quan</h2>
+		</div>
+		<div class="public-guide-tour-grid">
+			<ui:repeat value="#{packages}" var="pack">
+				<article class="public-guide-tour-card">
+					<h:graphicImage value="#{pack.imageUrl}" alt="" width="100%"
+						rendered="#{not empty pack.imageUrl
+							and not empty sessionScope.roleName}"/>
+					<span class="public-guide-tour-status">#{pack.eventType}</span>
+					<h3>#{pack.packageName}</h3>
+					<p>#{pack.minGuests} - #{pack.maxGuests} khách<br/>
+						#{pack.locationName}</p>
+					<strong>Giá từ <h:outputText value="#{pack.basePrice}"><f:convertNumber pattern="#,##0"/></h:outputText> VND</strong>
+					<h:link value="Chọn gói" outcome="/CUS_DatGoiSuKien"
+						styleClass="ui-button ui-widget ui-corner-all pkg-choose">
+						<f:param name="packageId" value="#{pack.packageId}"/>
+					</h:link>
+				</article>
+			</ui:repeat>
+		</div>
+	</h:panelGroup>
+</ui:composition>

@@ -57,6 +57,9 @@ public class ArticleServiceImpl extends AbstractService
 	@EJB
 	private EventService eventService;
 
+	@EJB
+	private FilterService filterService;
+
 	// Methods ---------------------------------------------------
 
 	@Override
@@ -115,7 +118,7 @@ public class ArticleServiceImpl extends AbstractService
 	}
 
 	@Override
-	public void reviewArticle(Integer articleId, Integer adminId,
+	public Article reviewArticle(Integer articleId, Integer adminId,
 			boolean approved, String reason) {
 		UserAccount reviewer = accountService.findUser(adminId);
 		check(reviewer != null
@@ -126,7 +129,12 @@ public class ArticleServiceImpl extends AbstractService
 		check("PENDING".equals(article.getStatus()),
 				"Bài viết không ở trạng thái chờ duyệt.");
 		article.setReviewerId(adminId);
-		if (approved) {
+		if (approved && (filterService.containsBanned(article.getTitle())
+				|| filterService.containsBanned(article.getContent()))) {
+			article.setStatus("REJECTED");
+			article.setReviewNote(
+					"Bài viết chứa từ khóa cấm nên bị từ chối duyệt.");
+		} else if (approved) {
 			article.setStatus("APPROVED");
 			article.setCreatedAt(LocalDateTime.now());
 			article.setReviewNote(null);
@@ -137,6 +145,7 @@ public class ArticleServiceImpl extends AbstractService
 			article.setReviewNote(reason.trim());
 		}
 		em.flush();
+		return article;
 	}
 
 	@Override
@@ -151,19 +160,35 @@ public class ArticleServiceImpl extends AbstractService
 
 	@Override
 	public Article saveArticle(Article article, Integer editorId) {
-		if (editorId != null) {
-			UserAccount editor = accountService.findUser(editorId);
-			if (editor != null
-					&& IConstants.ROLE_ADMIN.equals(editor.getRoleName())
-					&& article != null && article.getArticleId() != null) {
-				Article stored = require(Article.class, article.getArticleId(),
-						"Không tìm thấy bài viết.");
-				stored.setTitle(article.getTitle().trim());
-				stored.setContent(article.getContent().trim());
-				em.flush();
-				return stored;
-			}
+		check(article != null, "Không tìm thấy dữ liệu bài viết.");
+		UserAccount editor = editorId == null ? null
+				: accountService.findUser(editorId);
+		check(editor != null
+				&& (IConstants.ROLE_ADMIN.equals(editor.getRoleName())
+						|| IConstants.ROLE_OPERATOR.equals(editor.getRoleName())),
+				"Bạn không có quyền sửa bài viết.");
+
+		if (article.getArticleId() == null) {
+			check(editorId.equals(article.getAuthorId()),
+					"Bạn chỉ được tạo bài viết dưới tài khoản của mình.");
+			return saveArticle(article);
 		}
+
+		Article stored = require(Article.class, article.getArticleId(),
+				"Không tìm thấy bài viết.");
+		if (IConstants.ROLE_ADMIN.equals(editor.getRoleName())) {
+			stored.setTitle(article.getTitle().trim());
+			stored.setContent(article.getContent().trim());
+			em.flush();
+			return stored;
+		}
+
+		check(editorId.equals(stored.getAuthorId()),
+				"Bạn chỉ được sửa bài viết do mình tạo.");
+		check("DRAFT".equals(stored.getStatus())
+				|| "REJECTED".equals(stored.getStatus()),
+				"Chỉ bài đang soạn hoặc bị từ chối mới được sửa.");
+		article.setAuthorId(stored.getAuthorId());
 		return saveArticle(article);
 	}
 
@@ -191,6 +216,9 @@ public class ArticleServiceImpl extends AbstractService
 		}
 		em.createQuery("DELETE FROM ArticleTour t WHERE t.articleId = :article")
 				.setParameter("article", articleId)
+				.executeUpdate();
+		em.createNativeQuery("DELETE FROM ArticlePackage WHERE articleId = ?1")
+				.setParameter(1, articleId)
 				.executeUpdate();
 		em.createQuery("DELETE FROM ArticleComment c WHERE c.articleId = :article")
 				.setParameter("article", articleId)

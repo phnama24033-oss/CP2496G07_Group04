@@ -1,6 +1,7 @@
 package com.antravel.content.util;
 
 import com.antravel.content.service.ContentReportView;
+import jakarta.faces.context.FacesContext;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -48,6 +49,47 @@ public final class ContentReportPdfWriter {
         lines.add("Auto-reply: " + report.getAutoReplies()
                 + " | Tra loi thu cong: " + report.getManualReplies()
                 + " | Ty le auto-reply: " + format(report.getAutoReplyRate()) + " %");
+        lines.add("");
+        lines.add("HIEU QUA BAI VIET");
+        lines.add("Tong luot xem: " + report.getTotalArticleViews()
+                + " | Luot bam dat tour: " + report.getTotalTourClicks());
+        lines.add("Khong the tinh chinh xac chuyen doi bai viet -> don dat: "
+                + "don hang hien khong luu nguon bai viet.");
+        lines.add("");
+        lines.add("DANH GIA SAU TOUR");
+        lines.add("Don hoan thanh: " + report.getCompletedBookingCount()
+                + " | Luot gui danh gia: " + report.getSubmittedReviewCount()
+                + " | Ty le phan hoi: "
+                + format(report.getReviewResponseRate()) + " %");
+        for (ContentReportView.ReviewRatingRow rating
+                : report.getReviewRatings()) {
+            lines.add(label(rating.getLabelKey()) + ": "
+                    + format(rating.getAverage()) + " / 5 ("
+                    + rating.getSampleCount() + " danh gia hien)");
+        }
+        lines.add("");
+        lines.add("TAI NGUYEN VA UU TIEN");
+        for (ContentReportView.ResourceSummaryRow resource
+                : report.getResourceSummaries()) {
+            lines.add(label(resource.getLabelKey()) + ": Tong "
+                    + resource.getTotal() + " | Hoat dong "
+                    + resource.getActive() + " | Tam an "
+                    + resource.getHidden());
+        }
+        for (ContentReportView.ResourcePriorityRow priority
+                : report.getResourcePriorities()) {
+            lines.add(label(priority.getLabelKey()) + " | Uu tien "
+                    + (priority.getPriority() == null ? "chua dat"
+                            : priority.getPriority())
+                    + ": " + priority.getCount());
+        }
+        lines.add("");
+        lines.add("HOP DONG THEO BIEU MAU");
+        for (ContentReportView.ContractTemplateRow template
+                : report.getContractTemplateCounts()) {
+            lines.add(nullSafe(template.getTemplateName()) + ": "
+                    + template.getIssuedCount() + " hop dong da phat hanh");
+        }
         lines.add("");
         lines.add("10 BAI VIET MOI TAO");
         for (ContentReportView.ArticleRow row : report.getArticles()) {
@@ -165,5 +207,12 @@ public final class ContentReportPdfWriter {
 
     private static String nullSafe(String value) {
         return value == null ? "" : value;
+    }
+
+    private static String label(String key) {
+        FacesContext context = FacesContext.getCurrentInstance();
+        return context == null ? key
+                : context.getApplication().getResourceBundle(context, "msg")
+                        .getString(key);
     }
 }

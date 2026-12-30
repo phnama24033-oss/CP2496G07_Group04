@@ -1,0 +1,70 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<!-- Bài viết và gói sự kiện mới, dùng ở trang chủ và trang của khách -->
+	<h:form id="feedForm" styleClass="feed">
+		<p:messages id="feedAlerts" closable="true"><p:autoUpdate/></p:messages>
+
+		<div class="feed-head">
+			<h2>#{msg['topnav.articles']}</h2>
+			<h:link outcome="/NT_CamNang" value="#{msg['feed.viewAll']}"/>
+		</div>
+		<div class="feed-grid">
+			<ui:repeat value="#{publicArticleController.latestArticles}" var="guide">
+				<article class="feed-card">
+					<h:link outcome="/NT_CamNang" styleClass="feed-link">
+						<f:param name="articleId" value="#{guide.articleId}"/>
+						<h:panelGroup rendered="#{not empty publicArticleController.getArticleCover(guide)}">
+							<img class="feed-cover" src="#{publicArticleController.getArticleCover(guide)}" alt=""/>
+						</h:panelGroup>
+						<h:panelGroup layout="block" styleClass="feed-cover feed-empty-cover"
+								rendered="#{empty publicArticleController.getArticleCover(guide)}">
+							<i class="pi pi-map" aria-hidden="true"></i>
+						</h:panelGroup>
+						<span class="feed-tag">#{publicArticleController.articleDate(guide)}</span>
+						<h3>#{publicArticleController.articleTitle(guide)}</h3>
+						<p>#{publicArticleController.getArticleExcerpt(guide)}</p>
+					</h:link>
+					<ui:include src="/WEB-INF/templates/UI_Reaction.xhtml">
+						<ui:param name="itemId" value="#{guide.articleId}"/>
+					</ui:include>
+				</article>
+			</ui:repeat>
+		</div>
+		<h:panelGroup layout="block" styleClass="feed-none"
+				rendered="#{empty publicArticleController.latestArticles}">#{msg['landing.guideEmpty']}</h:panelGroup>
+
+		<div class="feed-head">
+			<h2>#{msg['topnav.packages']}</h2>
+			<h:link outcome="/NT_GoiSuKien" value="#{msg['feed.viewAll']}"/>
+		</div>
+		<div class="feed-grid">
+			<ui:repeat value="#{reactionController.featuredPackages}" var="pack">
+				<article class="feed-card">
+					<h:link outcome="/NT_GoiSuKien" styleClass="feed-link">
+						<f:param name="packageId" value="#{pack.packageId}"/>
+						<h:graphicImage value="/package-image?id=#{pack.packageId}" alt="" styleClass="feed-cover"
+							rendered="#{not empty pack.imageUrl}"/>
+						<h:panelGroup layout="block" styleClass="feed-cover feed-empty-cover" rendered="#{empty pack.imageUrl}">
+							<i class="pi pi-calendar" aria-hidden="true"></i>
+						</h:panelGroup>
+						<span class="feed-tag">#{pack.eventType}</span>
+						<h3>#{pack.packageName}</h3>
+						<p>#{pack.minGuests} - #{pack.maxGuests} #{msg['feed.guests']} · #{msg['feed.priceFrom']}
+							<h:outputText value="#{pack.basePrice}"><f:convertNumber pattern="#,##0"/></h:outputText> VND</p>
+					</h:link>
+					<h:panelGroup rendered="#{not empty reactionController.articleOfPackage(pack.packageId)}">
+						<ui:include src="/WEB-INF/templates/UI_Reaction.xhtml">
+							<ui:param name="itemId" value="#{reactionController.articleOfPackage(pack.packageId)}"/>
+						</ui:include>
+					</h:panelGroup>
+				</article>
+			</ui:repeat>
+		</div>
+		<h:panelGroup layout="block" styleClass="feed-none"
+				rendered="#{empty reactionController.featuredPackages}">#{msg['feed.noPackages']}</h:panelGroup>
+	</h:form>
+</ui:composition>

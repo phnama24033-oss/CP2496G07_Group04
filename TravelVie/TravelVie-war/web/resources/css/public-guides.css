@@ -461,6 +461,52 @@
     font-weight: 700 !important;
 }
 
+.public-guide-booking-dialog .public-guide-booking-prompt {
+    display: grid;
+    gap: 16px;
+    min-width: min(360px, calc(100vw - 80px));
+    padding: 8px 4px 4px;
+}
+
+.public-guide-booking-prompt > p {
+    margin: 0;
+    color: #52665f;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.public-guide-booking-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.public-guide-booking-actions a {
+    display: inline-flex;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 16px;
+    border: 1px solid #1c776c;
+    border-radius: 9px;
+    color: #fff;
+    background: #1c776c;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.public-guide-booking-actions .public-guide-booking-register {
+    color: #1c776c;
+    background: #fff;
+}
+
+.public-guide-booking-prompt small {
+    color: #74837d;
+    font-size: 11px;
+}
+
 .public-guide-faq h2,
 .public-guide-comments h2 {
     margin: 0;

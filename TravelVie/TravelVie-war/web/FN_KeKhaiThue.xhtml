@@ -11,20 +11,29 @@
 	<ui:define name="title">Kê khai thuế theo tháng</ui:define>
 	<ui:define name="head">
 		<h:outputStylesheet name="css/booking.css"/>
+		<h:outputStylesheet name="css/finance-print.css"/>
 	</ui:define>
 	<ui:define name="content">
-		<main class="booking-page">
+		<h:form id="taxForm">
+		<main class="booking-page finance-print-page">
 			<header class="booking-heading">
 				<div>
 					<p class="booking-eyebrow">KẾ TOÁN</p>
 					<h1>Kê khai thuế theo tháng</h1>
 				</div>
-				<p:commandButton value="Xuất chi tiết Excel"
-						icon="pi pi-file-excel"
-						action="#{taxDeclarationController.exportEntries}"
-						ajax="false"/>
+				<div class="finance-no-print">
+					<p:commandButton value="In kê khai"
+							type="button" icon="pi pi-print"
+							disabled="#{empty taxDeclarationController.declaration}"
+							onclick="window.print()"/>
+					<p:commandButton value="Xuất báo cáo CSV"
+							icon="pi pi-file-excel"
+							action="#{taxDeclarationController.exportEntries}"
+							disabled="#{empty taxDeclarationController.declaration}"
+							process="@this"
+							ajax="false"/>
+				</div>
 			</header>
-			<h:form id="taxForm">
 				<p:growl id="growl" showDetail="true" life="5000">
 					<p:autoUpdate/>
 				</p:growl>
@@ -48,6 +57,7 @@
 				</section>
 
 				<p:dataTable id="taxDeclarations"
+						styleClass="finance-screen-table"
 						value="#{taxDeclarationController.declarations}"
 						var="declaration" paginator="true" rows="12"
 						sortBy="#{declaration.periodMonth}" sortOrder="descending"
@@ -62,12 +72,22 @@
 						#{taxDeclarationController.formatMoney(declaration.inputTax)}
 					</p:column>
 					<p:column headerText="Thuế phải nộp">
-						#{taxDeclarationController.formatMoney(declaration.outputTax.subtract(declaration.inputTax))}
+						#{taxDeclarationController.formatMoney(taxDeclarationController.getTaxDue(declaration))}
+					</p:column>
+					<p:column headerText="Được khấu trừ">
+						#{taxDeclarationController.formatMoney(taxDeclarationController.getTaxCredit(declaration))}
 					</p:column>
 					<p:column headerText="#{msg['common.status']}">
 						<span class="booking-badge #{declaration.status eq 'FILED' ? 'badge-success' : 'badge-processing'}">
 							#{declaration.status eq 'FILED' ? 'Đã chốt' : 'Bản nháp'}
 						</span>
+					</p:column>
+					<p:column headerText="#{msg['common.action']}">
+						<p:commandButton value="#{msg['common.detail']}"
+								icon="pi pi-search"
+								action="#{taxDeclarationController.viewDeclaration(declaration.declarationId)}"
+								process="@this"
+								update="taxDetail taxDeclarations growl messages"/>
 					</p:column>
 				</p:dataTable>
 
@@ -80,13 +100,17 @@
 							<strong>Thuế đầu vào: #{taxDeclarationController.formatMoney(taxDeclarationController.inputTax)}</strong>
 							<strong>
 								#{taxDeclarationController.deductible ? 'Được khấu trừ' : 'Thuế phải nộp'}:
-								#{taxDeclarationController.formatMoney(taxDeclarationController.payableTax)}
+								#{taxDeclarationController.formatMoney(taxDeclarationController.deductible ? taxDeclarationController.taxCredit : taxDeclarationController.taxDue)}
 							</strong>
+						</p:panelGrid>
+						<p:panelGrid columns="2" layout="grid">
+							<strong>Đã nộp: #{taxDeclarationController.formatMoney(taxDeclarationController.paidTaxAmount)}</strong>
+							<strong>Còn phải nộp: #{taxDeclarationController.formatMoney(taxDeclarationController.remainingTax)}</strong>
 						</p:panelGrid>
 						<p>So với tháng trước: #{taxDeclarationController.comparedAmount}%</p>
 					</section>
 
-					<section class="booking-card">
+					<section class="booking-card finance-no-print">
 						<h3>Cảnh báo trước chốt</h3>
 						<p>#{taxDeclarationController.warningText}</p>
 						<p>#{taxDeclarationController.pendingCount > 0 or taxDeclarationController.unreconciledCount > 0
@@ -117,7 +141,8 @@
 						</div>
 					</section>
 
-					<p:dataTable value="#{taxDeclarationController.filteredEntries}"
+					<p:dataTable styleClass="finance-screen-table"
+							value="#{taxDeclarationController.filteredEntries}"
 							var="entry" paginator="true" rows="20"
 							emptyMessage="Không có dòng PAID trong kỳ.">
 						<p:column headerText="#{msg['common.transactionCode']}">#{entry.referenceCode}</p:column>
@@ -135,6 +160,59 @@
 						</p:column>
 					</p:dataTable>
 
+					<section class="booking-card">
+						<h3>Lịch sử nộp thuế kỳ này</h3>
+						<p:dataTable styleClass="finance-screen-table"
+								value="#{taxDeclarationController.taxPayments}"
+								var="payment" paginator="true" rows="10"
+								emptyMessage="Chưa ghi nhận nộp thuế cho kỳ này.">
+							<p:column headerText="Mã chứng từ">#{payment.referenceCode}</p:column>
+							<p:column headerText="Hướng">#{payment.direction}</p:column>
+							<p:column headerText="Số tiền">
+								#{taxDeclarationController.formatMoney(payment.amount)}
+							</p:column>
+							<p:column headerText="#{msg['common.paymentMethod']}">#{payment.payMethod}</p:column>
+							<p:column headerText="Thời điểm">
+								#{taxDeclarationController.formatDateTime(payment.entryAt)}
+							</p:column>
+							<p:column headerText="Người ghi nhận">#{payment.createdBy}</p:column>
+						</p:dataTable>
+					</section>
+					<section class="finance-print-only">
+						<h3>Giao dịch tính thuế</h3>
+						<p:dataTable value="#{taxDeclarationController.filteredEntries}"
+								var="entry" emptyMessage="Không có giao dịch tính thuế.">
+							<p:column headerText="Mã giao dịch">#{entry.referenceCode}</p:column>
+							<p:column headerText="Mã đơn">#{entry.bookingId}</p:column>
+							<p:column headerText="Hướng">#{entry.direction}</p:column>
+							<p:column headerText="Loại">#{entry.entryType}</p:column>
+							<p:column headerText="Số tiền">
+								#{taxDeclarationController.formatMoney(entry.amount)}
+							</p:column>
+							<p:column headerText="Thuế suất">#{entry.taxRate}%</p:column>
+							<p:column headerText="Tiền thuế">
+								#{taxDeclarationController.formatMoney(taxDeclarationController.taxAmount(entry))}
+							</p:column>
+							<p:column headerText="Thời điểm">
+								#{taxDeclarationController.formatDateTime(entry.entryAt)}
+							</p:column>
+						</p:dataTable>
+						<h3>Lịch sử nộp thuế</h3>
+						<p:dataTable value="#{taxDeclarationController.taxPayments}"
+								var="payment" emptyMessage="Chưa ghi nhận nộp thuế cho kỳ này.">
+							<p:column headerText="Mã chứng từ">#{payment.referenceCode}</p:column>
+							<p:column headerText="Hướng">#{payment.direction}</p:column>
+							<p:column headerText="Số tiền">
+								#{taxDeclarationController.formatMoney(payment.amount)}
+							</p:column>
+							<p:column headerText="Phương thức">#{payment.payMethod}</p:column>
+							<p:column headerText="Thời điểm">
+								#{taxDeclarationController.formatDateTime(payment.entryAt)}
+							</p:column>
+							<p:column headerText="Người ghi nhận">#{payment.createdBy}</p:column>
+						</p:dataTable>
+					</section>
+
 					<div class="post-check-actions">
 						<p:commandButton value="Chốt kê khai"
 								icon="pi pi-lock"
@@ -143,7 +221,7 @@
 								onclick="PF('taxFileConfirm').show()"/>
 						<p:commandButton value="Ghi nhận nộp thuế"
 								icon="pi pi-money-bill"
-								rendered="#{taxDeclarationController.filed}"
+								rendered="#{taxDeclarationController.filed and taxDeclarationController.remainingTax gt 0}"
 								action="#{taxDeclarationController.openPaymentDialog}"
 								process="@this" update="taxPaymentDialog"
 								oncomplete="PF('taxPaymentDialog').show()"/>
@@ -172,7 +250,8 @@
 						<h:outputLabel for="taxPayAmount" value="Số tiền nộp"/>
 						<p:inputNumber id="taxPayAmount"
 								value="#{taxDeclarationController.payAmount}"
-								decimalPlaces="0" minValue="0"/>
+								decimalPlaces="0" minValue="1"
+								maxValue="#{taxDeclarationController.remainingTax}"/>
 					</div>
 					<div class="booking-field">
 						<h:outputLabel for="taxPayReference" value="Mã chứng từ nộp"/>
@@ -197,10 +276,10 @@
 					<p:commandButton value="Ghi nhận nộp"
 							action="#{taxDeclarationController.recordTaxPayment}"
 							process="taxPaymentDialog"
-							update="growl messages"
+							update="taxDetail taxDeclarations growl messages"
 							oncomplete="if(!args.validationFailed) PF('taxPaymentDialog').hide()"/>
 				</p:dialog>
-			</h:form>
 		</main>
+		</h:form>
 	</ui:define>
 </ui:composition>

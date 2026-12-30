@@ -50,6 +50,7 @@ public class TourSearchController extends BaseController
 	@EJB
 	private CategoryService categoryService;
 
+	// [LIÊN KẾT CHỨC NĂNG - LOAN] Lấy tỉnh/thành từ DmPlace làm bộ lọc tìm tour.
 	@EJB
 	private PlaceService placeService;
 

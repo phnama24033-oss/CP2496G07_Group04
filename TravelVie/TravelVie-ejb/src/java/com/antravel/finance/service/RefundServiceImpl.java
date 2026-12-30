@@ -189,8 +189,8 @@ public class RefundServiceImpl extends AbstractService
 			// [BỔ SUNG CỦA LOAN - EMAIL TỰ ĐỘNG] Hoàn tiền:
 			// Gửi mẫu hoàn tiền khi CashEntry đã chuyển sang PAID.
 			// Best-effort: lỗi email được ghi log, không thay đổi trạng thái hoàn tiền đã lưu.
-			documentService.trySendMail(IConstants.TEMPLATE_REFUND_MAIL,
-					booking.getBookingId());
+			documentService.trySendRefundMail(booking.getBookingId(),
+					refund.getAmount());
 		}
 		AuditLog audit = new AuditLog();
 		audit.setUserId(accountantId);

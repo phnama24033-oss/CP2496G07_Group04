@@ -1,0 +1,30 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<!-- Thanh tim + số bình luận. Tham số: itemId (mã bài viết).
+		Phải đặt trong một h:form. -->
+	<h:panelGroup id="bar" layout="block" styleClass="react-bar">
+		<p:commandLink rendered="#{roleBean.loggedIn}" process="@this" update="@parent"
+				action="#{reactionController.toggle(itemId)}"
+				title="#{msg['feed.like']}" ariaLabel="#{msg['feed.like']}"
+				styleClass="react-btn #{reactionController.liked(itemId) ? 'is-liked' : ''}">
+			<i class="pi #{reactionController.liked(itemId) ? 'pi-heart-fill' : 'pi-heart'}" aria-hidden="true"></i>
+			<span>#{reactionController.likes(itemId)}</span>
+		</p:commandLink>
+		<h:panelGroup rendered="#{not roleBean.loggedIn}">
+			<button type="button" class="react-btn" title="#{msg['feed.like']}"
+					onclick="PF('likeAuthDialog').show();">
+				<i class="pi pi-heart" aria-hidden="true"></i>
+				<span>#{reactionController.likes(itemId)}</span>
+			</button>
+		</h:panelGroup>
+		<h:link outcome="/NT_CamNang" styleClass="react-btn" title="#{msg['feed.comment']}">
+			<f:param name="articleId" value="#{itemId}"/>
+			<i class="pi pi-comment" aria-hidden="true"></i>
+			<span>#{reactionController.comments(itemId)}</span>
+		</h:link>
+	</h:panelGroup>
+</ui:composition>

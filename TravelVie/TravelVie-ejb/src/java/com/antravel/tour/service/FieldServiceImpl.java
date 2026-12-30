@@ -256,6 +256,9 @@ public class FieldServiceImpl extends AbstractService
 	@Override
 	public void finishTour(Integer departureId, Integer guideId) {
 		Departure departure = requireGuideDeparture(departureId, guideId);
+		if (IConstants.DEPARTURE_FINISHED.equals(departure.getStatus())) {
+			return;
+		}
 		check(IConstants.DEPARTURE_RUNNING.equals(departure.getStatus()),
 				"Chỉ chuyến đang chạy mới có thể kết thúc.");
 		LocalDateTime now = LocalDateTime.now(BUSINESS_ZONE);
@@ -268,6 +271,12 @@ public class FieldServiceImpl extends AbstractService
 				.setParameter("departureId", departureId)
 				.setParameter("running", IConstants.DEPARTURE_RUNNING)
 				.executeUpdate();
+		if (updated == 0) {
+			em.refresh(departure);
+			if (IConstants.DEPARTURE_FINISHED.equals(departure.getStatus())) {
+				return;
+			}
+		}
 		check(updated == 1, "Trạng thái chuyến đã thay đổi. Vui lòng tải lại.");
 		auditService.writeLog(guideId, "TOUR", IConstants.ACTION_UPDATE,
 				String.valueOf(departureId),

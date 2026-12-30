@@ -1,0 +1,33 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<!-- Menu ngang cho trang công khai -->
+	<h:form id="topNavForm" styleClass="topnav">
+		<h:link outcome="/index" styleClass="topnav-brand">
+			<span class="topnav-logo"><i class="pi pi-send" aria-hidden="true"></i></span>
+			<strong>An Travel and Events</strong>
+		</h:link>
+		<nav class="topnav-links">
+			<h:link outcome="/index" value="#{msg['nav.home']}"
+				styleClass="#{view.viewId eq '/index.xhtml' ? 'is-active' : ''}"/>
+			<h:link outcome="/NT_CamNang" value="#{msg['topnav.articles']}"
+				styleClass="#{view.viewId eq '/NT_CamNang.xhtml' ? 'is-active' : ''}"/>
+			<h:link outcome="/NT_GoiSuKien" value="#{msg['topnav.packages']}"
+				styleClass="#{view.viewId eq '/NT_GoiSuKien.xhtml' ? 'is-active' : ''}"/>
+		</nav>
+		<div class="topnav-account">
+			<h:panelGroup rendered="#{not roleBean.loggedIn}">
+				<h:link outcome="/AC_Login" value="#{msg['nav.login']}" styleClass="topnav-btn"/>
+				<h:link outcome="/AC_Register" value="#{msg['landing.register']}" styleClass="topnav-btn primary"/>
+			</h:panelGroup>
+			<h:panelGroup rendered="#{roleBean.loggedIn}">
+				<span class="topnav-user"><i class="pi pi-user" aria-hidden="true"></i> #{roleBean.fullName}</span>
+				<h:link outcome="#{roleBean.homeOutcome}" value="#{msg['topnav.myPage']}" styleClass="topnav-btn primary"/>
+				<h:commandLink action="#{accountController.actionLogout}" value="#{msg['nav.logout']}" styleClass="topnav-btn"/>
+			</h:panelGroup>
+		</div>
+	</h:form>
+</ui:composition>

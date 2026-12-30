@@ -440,6 +440,76 @@
                             </p:dataTable>
                         </section>
                     </p:tab>
+
+                    <p:tab title="Đánh giá sau tour (#{reviewController.flaggedReviews.size()})">
+                        <section class="content-admin-section">
+                            <div class="content-admin-section-intro">
+                                <div class="content-admin-section-icon is-danger"><i class="pi pi-star"/></div>
+                                <div>
+                                    <h2>Đánh giá cần kiểm duyệt</h2>
+                                    <p>Rà soát nội dung bị bộ lọc gắn cờ; duyệt để công khai hoặc ẩn khỏi khách hàng.</p>
+                                </div>
+                            </div>
+                            <div class="content-admin-toolbar">
+                                <div>
+                                    <strong>Hàng chờ đánh giá</strong>
+                                    <p>Chỉ hiển thị đánh giá đang ở trạng thái FLAGGED.</p>
+                                </div>
+                                <p:commandButton value="Tải lại"
+                                                 icon="pi pi-refresh"
+                                                 styleClass="content-primary-button"
+                                                 action="#{reviewController.refreshFlaggedReviews}"
+                                                 process="@this"
+                                                 update="flaggedReviewList alerts"/>
+                            </div>
+
+                            <p:dataTable id="flaggedReviewList"
+                                         value="#{reviewController.flaggedReviews}"
+                                         var="review"
+                                         paginator="true"
+                                         rows="10"
+                                         reflow="true"
+                                         emptyMessage="Không có đánh giá cần kiểm duyệt."
+                                         styleClass="content-admin-table">
+                                <p:column headerText="Mã đơn" style="width:90px">
+                                    #{review.bookingId}
+                                </p:column>
+                                <p:column headerText="Thời gian" style="width:170px">
+                                    <h:outputText value="#{review.createdAt}">
+                                        <f:convertDateTime type="localDateTime"
+                                                           pattern="dd/MM/yyyy HH:mm"/>
+                                    </h:outputText>
+                                </p:column>
+                                <p:column headerText="Điểm đánh giá" style="width:220px">
+                                    <div>Phương tiện: #{review.vehicleRating}/5</div>
+                                    <div>Khách sạn: #{review.hotelRating}/5</div>
+                                    <div>Chương trình: #{review.programRating}/5</div>
+                                    <div>Hướng dẫn viên: #{review.guideRating}/5</div>
+                                    <div>Giá cả: #{review.priceRating}/5</div>
+                                </p:column>
+                                <p:column headerText="Nội dung">
+                                    <h:outputText value="#{review.content}"
+                                                  escape="true"/>
+                                </p:column>
+                                <p:column headerText="Thao tác" style="width:230px">
+                                    <div class="content-action-group">
+                                        <p:commandButton value="Duyệt và công khai"
+                                                         icon="pi pi-check"
+                                                         styleClass="content-primary-button"
+                                                         action="#{reviewController.approveFlagged(review.bookingId)}"
+                                                         process="@this"
+                                                         update="flaggedReviewList alerts"/>
+                                        <p:commandButton value="Ẩn đánh giá"
+                                                         icon="pi pi-eye-slash"
+                                                         styleClass="ui-button-secondary ui-button-outlined"
+                                                         action="#{reviewController.hideFlagged(review.bookingId)}"
+                                                         process="@this"
+                                                         update="flaggedReviewList alerts"/>
+                                    </div>
+                                </p:column>
+                            </p:dataTable>
+                        </section>
+                    </p:tab>
                 </p:tabView>
 
                 <!-- [BỔ SUNG CỦA LOAN - BÌNH LUẬN]

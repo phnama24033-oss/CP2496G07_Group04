@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml"
 	xmlns:h="jakarta.faces.html"
-	xmlns:ui="jakarta.faces.facelets">
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
 <h:head>
 	<meta charset="UTF-8"/>
 	<meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -11,20 +12,28 @@
 		href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;display=swap"/>
 	<h:outputStylesheet name="css/theme.css"/>
 	<h:outputStylesheet name="css/layout.css"/>
+	<h:outputStylesheet name="css/public-feed.css"/>
 	<ui:insert name="head"/>
 </h:head>
-<!-- Bố cục gọn cho người chưa đăng nhập: không menu, không chat -->
+<!-- Bố cục trang công khai: menu ngang ở trên, không menu bên -->
 <h:body styleClass="public-body">
 	<ui:include src="/WEB-INF/templates/UI_LanguageSwitch.xhtml"/>
 	<h:panelGroup id="localeContent" layout="block">
 		<span id="localePageTitle" class="locale-page-title" aria-hidden="true">
 			<ui:insert name="title">An Travel and Events</ui:insert>
 		</span>
-		<header class="public-bar">
-			<i class="pi pi-send" aria-hidden="true"></i>
-			<strong>An Travel and Events</strong>
-		</header>
+		<ui:insert name="topbar">
+			<ui:include src="/WEB-INF/templates/UI_TopNav.xhtml"/>
+		</ui:insert>
 		<ui:insert name="content"/>
+	</h:panelGroup>
+	<h:panelGroup rendered="#{not roleBean.loggedIn}">
+		<p:dialog widgetVar="likeAuthDialog" header="#{msg['nav.login']}" modal="true"
+				closeOnEscape="true" resizable="false" draggable="false">
+			<p>#{msg['feed.loginToLike']}</p>
+			<h:link outcome="/AC_Login" value="#{msg['nav.login']}"/> ·
+			<h:link outcome="/AC_Register" value="#{msg['landing.register']}"/>
+		</p:dialog>
 	</h:panelGroup>
 </h:body>
 </html>

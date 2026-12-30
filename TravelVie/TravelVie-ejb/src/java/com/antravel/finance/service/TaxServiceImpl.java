@@ -14,6 +14,7 @@
 package com.antravel.finance.service;
 
 import com.antravel.common.AbstractService;
+import com.antravel.common.BusinessRules;
 import com.antravel.common.IConstants;
 import com.antravel.common.PeriodGuard;
 import com.antravel.entity.TaxDeclaration;
@@ -71,7 +72,8 @@ public class TaxServiceImpl extends AbstractService
 	}
 
 	@Override
-	public List<TaxDeclaration> findDeclarations() {
+	public List<TaxDeclaration> findDeclarations(Integer accountantId) {
+		requireAccountant(accountantId);
 		return em.createQuery(
 				"SELECT t FROM TaxDeclaration t "
 				+ "ORDER BY t.periodMonth DESC",
@@ -218,8 +220,15 @@ public class TaxServiceImpl extends AbstractService
 		requireAccountant(accountantId);
 		check(amount != null && amount.signum() > 0,
 				"Số tiền nộp phải lớn hơn 0.");
+		BigDecimal normalizedAmount =
+				TaxPaymentRules.normalizeAmount(amount);
+		check(normalizedAmount.signum() > 0,
+				"Số tiền nộp phải lớn hơn 0 sau khi làm tròn.");
 		check(referenceCode != null && !referenceCode.trim().isEmpty(),
 				"Vui lòng nhập mã chứng từ nộp thuế.");
+		check(BusinessRules.PAYMENT_METHOD_CASH.equals(payMethod)
+				|| BusinessRules.PAYMENT_METHOD_BANK_TRANSFER.equals(payMethod),
+				"Phương thức nộp thuế không hợp lệ.");
 		check(paidAt != null,
 				"Vui lòng nhập thời điểm nộp thuế.");
 		TaxDeclaration declaration = declarationId == null ? null
@@ -228,6 +237,30 @@ public class TaxServiceImpl extends AbstractService
 		check(declaration != null
 				&& IConstants.TAX_FILED.equals(declaration.getStatus()),
 				"Chỉ ghi nhận nộp thuế cho kỳ đã chốt.");
+		BigDecimal paidAmount = em.createQuery(
+				"SELECT COALESCE(SUM(CASE WHEN c.direction = :out "
+				+ "THEN c.amount ELSE -c.amount END), 0) "
+				+ "FROM CashEntry c "
+				+ "WHERE c.taxDeclarationId = :declarationId "
+				+ "AND c.entryType = :tax "
+				+ "AND c.direction IN (:in, :out) "
+				+ "AND c.status = :paid",
+				BigDecimal.class)
+				.setParameter("declarationId",
+						declaration.getDeclarationId())
+				.setParameter("tax", IConstants.ENTRY_TAX)
+				.setParameter("in", IConstants.CASH_IN)
+				.setParameter("out", IConstants.CASH_OUT)
+				.setParameter("paid", IConstants.CASH_STATUS_PAID)
+				.getSingleResult();
+		BigDecimal remaining = TaxPaymentRules.remainingToPay(
+				declaration, paidAmount);
+		check(TaxPaymentRules.isWithinRemaining(
+						normalizedAmount, remaining),
+				remaining.signum() == 0
+						? "Kỳ kê khai không còn số thuế phải nộp."
+						: "Số tiền nộp vượt số còn phải nộp ("
+								+ remaining.toPlainString() + " ₫).");
 		LocalDateTime now = LocalDateTime.now(
 				ZoneId.of("Asia/Ho_Chi_Minh"));
 		check(!paidAt.isAfter(now),
@@ -244,8 +277,9 @@ public class TaxServiceImpl extends AbstractService
 		entry.setDirection(IConstants.CASH_OUT);
 		entry.setEntryType(IConstants.ENTRY_TAX);
 		entry.setStatus(IConstants.CASH_STATUS_PAID);
-		entry.setAmount(amount.setScale(0, RoundingMode.HALF_UP));
+		entry.setAmount(normalizedAmount);
 		entry.setTaxRate(BigDecimal.ZERO);
+		entry.setTaxDeclarationId(declaration.getDeclarationId());
 		entry.setPayMethod(payMethod);
 		entry.setReferenceCode(code);
 		entry.setCreatedBy(accountantId);
@@ -296,7 +330,32 @@ public class TaxServiceImpl extends AbstractService
 	}
 
 	@Override
-	public TaxDeclaration findDeclaration(Integer declarationId) {
+	public List<CashEntry> findPayments(Integer accountantId,
+			Integer declarationId) {
+		requireAccountant(accountantId);
+		if (declarationId == null) {
+			return new ArrayList<>();
+		}
+		return em.createQuery(
+				"SELECT c FROM CashEntry c "
+				+ "WHERE c.taxDeclarationId = :declarationId "
+				+ "AND c.entryType = :tax "
+				+ "AND c.direction IN (:in, :out) "
+				+ "AND c.status = :paid "
+				+ "ORDER BY c.entryAt DESC, c.entryId DESC",
+				CashEntry.class)
+				.setParameter("declarationId", declarationId)
+				.setParameter("tax", IConstants.ENTRY_TAX)
+				.setParameter("in", IConstants.CASH_IN)
+				.setParameter("out", IConstants.CASH_OUT)
+				.setParameter("paid", IConstants.CASH_STATUS_PAID)
+				.getResultList();
+	}
+
+	@Override
+	public TaxDeclaration findDeclaration(Integer accountantId,
+			Integer declarationId) {
+		requireAccountant(accountantId);
 		return declarationId == null ? null
 				: em.find(TaxDeclaration.class, declarationId);
 	}

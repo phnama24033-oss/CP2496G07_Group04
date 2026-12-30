@@ -170,6 +170,7 @@ public final class RoleAccess {
 		rule("/NT_BaoCao", ADMIN);
 		rule("/DM_DSKhachSan", ADMIN);
 
+		rule("/EV_DSYeuCauGoi", ADMIN, OPERATOR);
 		rule("/EV_DSEventPackage", ADMIN, OPERATOR);
 		rule("/avatar-image", ALL_ROLES.toArray(new String[0]));
 
