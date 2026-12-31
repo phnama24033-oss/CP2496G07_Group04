@@ -1,0 +1,59 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets">
+	<!-- Giá vốn và cảnh báo của một phương án. Tham số: plan -->
+	<dl class="tour-plan-money">
+		<div>
+			<dt>#{msg['tour.plan.cost']}</dt>
+			<dd><h:outputText value="#{plan.costPerGuest}">
+				<f:convertNumber locale="vi_VN" maxFractionDigits="0"/>
+			</h:outputText>&#160;₫</dd>
+		</div>
+		<div>
+			<dt>#{msg['tour.plan.commission']}</dt>
+			<dd><h:outputText value="#{plan.commissionPerGuest}">
+				<f:convertNumber locale="vi_VN" maxFractionDigits="0"/>
+			</h:outputText>&#160;₫</dd>
+		</div>
+		<div>
+			<dt>#{msg['tour.plan.profit']}</dt>
+			<dd><h:outputText value="#{plan.profitPerGuest}">
+				<f:convertNumber locale="vi_VN" maxFractionDigits="0"/>
+			</h:outputText>&#160;₫</dd>
+		</div>
+		<div>
+			<dt>#{msg['tour.plan.breakEven']}</dt>
+			<dd>#{plan.breakEvenGuests gt 0 ? plan.breakEvenGuests : '-'}/#{plan.guestCount}</dd>
+		</div>
+		<div>
+			<dt>#{msg['tour.plan.vehicle']}</dt>
+			<dd>#{plan.vehicleLabel}</dd>
+		</div>
+	</dl>
+	<details class="tour-plan-details">
+		<summary>#{msg['tour.plan.lines']}</summary>
+		<ul class="tour-plan-lines">
+			<ui:repeat value="#{plan.lines}" var="line">
+				<li>
+					<div>
+						<strong>#{line.label}</strong>
+						<small>#{line.detail}#{line.estimated ? '' : msg['tour.plan.fromCatalog']}</small>
+					</div>
+					<span class="tour-num"><h:outputText value="#{line.total}">
+						<f:convertNumber locale="vi_VN" maxFractionDigits="0"/>
+					</h:outputText>&#160;₫</span>
+				</li>
+			</ui:repeat>
+		</ul>
+	</details>
+	<ul class="tour-plan-warnings">
+		<ui:repeat value="#{plan.warnings}" var="warning">
+			<li class="is-#{warning.level}">
+				<strong>#{msg['tour.plan.level.'.concat(warning.level)]}</strong>
+				<span>#{warning.message}</span>
+			</li>
+		</ui:repeat>
+	</ul>
+</ui:composition>

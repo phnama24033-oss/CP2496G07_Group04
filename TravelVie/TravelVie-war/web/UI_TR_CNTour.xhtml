@@ -41,6 +41,8 @@
                         </div>
                     </h:panelGroup>
 
+                    <ui:include src="/WEB-INF/templates/UI_TR_GoiYTour.xhtml"/>
+
                     <section class="tour-content-card tour-form-section">
                         <div class="tour-results-heading">
                             <div>
@@ -50,11 +52,11 @@
                         </div>
                         <div class="tour-form-grid">
                             <div class="tour-field is-wide">
-                                <p:outputLabel for="tourName" value="Tên tour"/>
+                                <p:outputLabel for="tourName" value="Tên tour *" indicateRequired="false"/>
                                 <p:inputText id="tourName"
                                              value="#{tourController.current.tourName}"
                                              maxlength="150"
-                                             required="true"
+                                             required="#{not empty param['tourForm:saveTour']}"
                                              requiredMessage="Vui lòng nhập tên tour."/>
 
                             </div>
@@ -68,10 +70,10 @@
 
                             </div>
                             <div class="tour-field">
-                                <p:outputLabel for="category" value="Danh mục"/>
+                                <p:outputLabel for="category" value="Danh mục *" indicateRequired="false"/>
                                 <p:selectOneMenu id="category"
                                                  value="#{tourController.current.categoryId}"
-                                                 required="true"
+                                                 required="#{not empty param['tourForm:saveTour']}"
                                                  requiredMessage="Vui lòng chọn danh mục tour.">
                                     <f:selectItem itemLabel="-- Chọn danh mục --"
                                                   itemValue="#{null}"/>
@@ -83,13 +85,13 @@
 
                             </div>
                             <div class="tour-field">
-                                <p:outputLabel for="basePrice" value="Giá cơ bản (₫)"/>
+                                <p:outputLabel for="basePrice" value="Giá cơ bản (₫) *" indicateRequired="false"/>
                                 <p:inputNumber id="basePrice"
                                                value="#{tourController.current.basePrice}"
                                                minValue="0"
                                                maxValue="1000000000"
                                                decimalPlaces="0"
-                                               required="true"
+                                               required="#{not empty param['tourForm:saveTour']}"
                                                requiredMessage="Vui lòng nhập giá tour không âm."
                                                converterMessage="Giá tour không hợp lệ."
                                                validatorMessage="Giá tour phải lớn hơn hoặc bằng 0."/>
@@ -310,7 +312,7 @@
 
                     <div class="tour-save-bar">
                         <p>Dấu * là bắt buộc. Lưu nháp xong, chọn “Gửi duyệt” trong danh sách tour để quản trị viên xem xét.</p>
-                        <p:commandButton value="Lưu nháp"
+                        <p:commandButton id="saveTour" value="Lưu nháp"
                                          icon="pi pi-save"
                                          process="@form"
                                          update=":tourForm:growl"

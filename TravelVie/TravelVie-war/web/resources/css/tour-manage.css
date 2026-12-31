@@ -1728,3 +1728,172 @@ body .tour-hero-actions .ui-button:not(:disabled):hover {
 .field-work-grid > aside > .tour-content-card + .tour-content-card {
 	margin-top: 24px;
 }
+
+/* ---------- Gợi ý tour tự động ---------- */
+.tour-plan-details {
+	margin-top: 16px;
+}
+
+.tour-plan-details > summary {
+	min-height: 32px;
+	color: var(--tour-primary);
+	font-size: .9rem;
+	font-weight: 650;
+	cursor: pointer;
+}
+
+.tour-plan-details > .tour-form-grid {
+	margin-top: 14px;
+}
+
+.tour-plan-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+	gap: 18px;
+	margin-top: 22px;
+}
+
+.tour-plan-card {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	gap: 14px;
+	padding: 18px;
+	border: 1px solid var(--tour-border);
+	border-radius: 16px;
+	background: #ffffff;
+	overflow-wrap: anywhere;
+}
+
+.tour-plan-card.is-recommended {
+	border: 2px solid var(--tour-primary);
+}
+
+.tour-plan-review {
+	margin-top: 22px;
+	background: var(--tour-soft);
+}
+
+.tour-plan-card > .ui-button {
+	align-self: flex-start;
+	margin-top: auto;
+}
+
+.tour-plan-card .tour-plan-details {
+	margin-top: 0;
+}
+
+.tour-plan-badge {
+	margin-left: 6px;
+	padding: 3px 10px;
+	border-radius: 999px;
+	background: var(--tour-primary-soft);
+	color: var(--tour-primary-dark);
+	font-size: .78rem;
+	white-space: nowrap;
+}
+
+.tour-plan-price {
+	margin: 6px 0 0;
+	color: var(--tour-primary-dark);
+	font-size: 1.5rem;
+	font-weight: 750;
+}
+
+.tour-plan-price small {
+	display: block;
+	color: var(--tour-muted);
+	font-size: .84rem;
+	font-weight: 500;
+}
+
+.tour-plan-day ul,
+.tour-plan-lines,
+.tour-plan-warnings {
+	margin: 6px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.tour-plan-day li {
+	display: grid;
+	grid-template-columns: 48px minmax(0, 1fr);
+	gap: 8px;
+	padding: 4px 0;
+	font-size: .9rem;
+}
+
+.tour-plan-day time {
+	color: var(--tour-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.tour-plan-day small,
+.tour-plan-lines small {
+	display: block;
+	color: var(--tour-muted);
+	font-size: .82rem;
+}
+
+.tour-plan-money {
+	display: grid;
+	gap: 6px;
+	margin: 0;
+	padding-top: 12px;
+	border-top: 1px solid var(--tour-border);
+	font-size: .9rem;
+}
+
+.tour-plan-money > div,
+.tour-plan-lines li {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.tour-plan-money dt {
+	color: var(--tour-muted);
+}
+
+.tour-plan-money dd {
+	margin: 0;
+	font-weight: 650;
+	text-align: right;
+}
+
+.tour-plan-lines li {
+	padding: 7px 0;
+	border-bottom: 1px solid var(--tour-border);
+	font-size: .88rem;
+}
+
+.tour-plan-lines .tour-num {
+	white-space: nowrap;
+}
+
+.tour-plan-warnings {
+	display: grid;
+	gap: 8px;
+}
+
+.tour-plan-warnings li {
+	padding: 9px 12px;
+	border-radius: 10px;
+	background: var(--tour-blue-soft);
+	color: var(--tour-blue);
+	font-size: .86rem;
+}
+
+.tour-plan-warnings li strong {
+	display: block;
+}
+
+.tour-plan-warnings li.is-WARNING {
+	background: var(--tour-amber-soft);
+	color: var(--tour-amber);
+}
+
+.tour-plan-warnings li.is-DANGER {
+	background: var(--tour-red-soft);
+	color: var(--tour-red);
+}

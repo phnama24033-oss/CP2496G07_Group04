@@ -1,0 +1,191 @@
+<ui:composition
+	xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="jakarta.faces.html"
+	xmlns:f="jakarta.faces.core"
+	xmlns:ui="jakarta.faces.facelets"
+	xmlns:p="http://primefaces.org/ui">
+	<!-- Khối gợi ý tour tự động, đặt bên trong form tourForm -->
+	<section class="tour-content-card tour-form-section">
+		<div class="tour-results-heading">
+			<div>
+				<h2>#{msg['tour.plan.title']}</h2>
+				<p>#{msg['tour.plan.subtitle']}</p>
+			</div>
+		</div>
+		<h:panelGroup id="planner" layout="block">
+			<div class="tour-form-grid is-three">
+				<h:panelGroup layout="block" styleClass="tour-field is-wide"
+						rendered="#{tourPlanController.suggestAllowed}">
+					<p:outputLabel for="planProvinces" value="#{msg['tour.plan.provinces']}"/>
+					<p:selectManyCheckbox id="planProvinces"
+							value="#{tourPlanController.request.provinces}"
+							layout="responsive" columns="4">
+						<f:selectItems value="#{tourPlanController.provinceList}"
+								var="province" itemLabel="#{province}"
+								itemValue="#{province}"/>
+					</p:selectManyCheckbox>
+					<h:panelGroup styleClass="tour-hint"
+							rendered="#{empty tourPlanController.provinceList}">#{msg['tour.plan.provinces.empty']}</h:panelGroup>
+				</h:panelGroup>
+				<h:panelGroup layout="block" styleClass="tour-field"
+						rendered="#{tourPlanController.suggestAllowed}">
+					<p:outputLabel for="planType" value="#{msg['tour.detail.type']}"/>
+					<p:selectOneMenu id="planType"
+							value="#{tourPlanController.request.tourType}">
+						<f:selectItem itemLabel="Tour đoàn" itemValue="GROUP"/>
+						<f:selectItem itemLabel="Tour gia đình" itemValue="FAMILY"/>
+					</p:selectOneMenu>
+				</h:panelGroup>
+				<h:panelGroup layout="block" styleClass="tour-field"
+						rendered="#{tourPlanController.suggestAllowed}">
+					<p:outputLabel for="planDays" value="#{msg['tour.plan.days']}"/>
+					<p:spinner id="planDays" min="1" max="30"
+							value="#{tourPlanController.request.durationDays}"/>
+				</h:panelGroup>
+				<div class="tour-field">
+					<p:outputLabel for="planGuests" value="#{msg['tour.plan.guests']}"/>
+					<p:spinner id="planGuests" min="1" max="500"
+							value="#{tourPlanController.request.guestCount}"/>
+				</div>
+				<div class="tour-field">
+					<p:outputLabel for="planBudget" value="#{msg['tour.plan.budget']}"/>
+					<p:inputNumber id="planBudget" minValue="0"
+							maxValue="1000000000" decimalPlaces="0"
+							placeholder="#{msg['tour.plan.optional']}"
+							value="#{tourPlanController.request.budget}"/>
+				</div>
+				<div class="tour-field">
+					<p:outputLabel for="planStart" value="#{msg['tour.plan.startDate']}"/>
+					<p:datePicker id="planStart" pattern="dd/MM/yyyy"
+							showIcon="true"
+							placeholder="#{msg['tour.plan.optional']}"
+							value="#{tourPlanController.request.startDate}"
+							converterMessage="#{msg['tour.plan.startDate.invalid']}"/>
+				</div>
+				<div class="tour-field">
+					<p:outputLabel for="planProfit" value="#{msg['tour.plan.profitRate']}"/>
+					<p:inputNumber id="planProfit" minValue="0" maxValue="60"
+							decimalPlaces="1"
+							value="#{tourPlanController.request.profitRate}"/>
+				</div>
+			</div>
+			<details class="tour-plan-details">
+				<summary>#{msg['tour.plan.prices']}</summary>
+				<p class="tour-hint">#{msg['tour.plan.prices.hint']}</p>
+				<div class="tour-form-grid is-three">
+					<div class="tour-field">
+						<p:outputLabel for="planSeat" value="#{msg['tour.plan.seatPrice']}"/>
+						<p:inputNumber id="planSeat" minValue="0"
+								maxValue="1000000000" decimalPlaces="0"
+								value="#{tourPlanController.request.seatPrice}"/>
+					</div>
+					<div class="tour-field">
+						<p:outputLabel for="planRoom" value="#{msg['tour.plan.roomPrice']}"/>
+						<p:inputNumber id="planRoom" minValue="0"
+								maxValue="1000000000" decimalPlaces="0"
+								value="#{tourPlanController.request.roomPrice}"/>
+					</div>
+					<div class="tour-field">
+						<p:outputLabel for="planTicket" value="#{msg['tour.plan.ticketPrice']}"/>
+						<p:inputNumber id="planTicket" minValue="0"
+								maxValue="1000000000" decimalPlaces="0"
+								value="#{tourPlanController.request.ticketPrice}"/>
+					</div>
+					<div class="tour-field">
+						<p:outputLabel for="planMeal" value="#{msg['tour.plan.mealPrice']}"/>
+						<p:inputNumber id="planMeal" minValue="0"
+								maxValue="1000000000" decimalPlaces="0"
+								value="#{tourPlanController.request.mealPrice}"/>
+					</div>
+					<div class="tour-field">
+						<p:outputLabel for="planOther" value="#{msg['tour.plan.otherPrice']}"/>
+						<p:inputNumber id="planOther" minValue="0"
+								maxValue="1000000000" decimalPlaces="0"
+								value="#{tourPlanController.request.otherPrice}"/>
+					</div>
+					<div class="tour-field">
+						<p:outputLabel for="planReserve" value="#{msg['tour.plan.reserveRate']}"/>
+						<p:inputNumber id="planReserve" minValue="0" maxValue="50"
+								decimalPlaces="1"
+								value="#{tourPlanController.request.reserveRate}"/>
+					</div>
+				</div>
+			</details>
+			<div class="tour-filter-actions">
+				<p:commandButton value="#{msg['tour.plan.suggest']}"
+						icon="pi pi-sparkles"
+						process="@this :tourForm:planner"
+						update=":tourForm:planResults :tourForm:growl"
+						action="#{tourPlanController.actionSuggest}"
+						rendered="#{tourPlanController.suggestAllowed}"
+						styleClass="tour-primary-button"/>
+				<p:commandButton value="#{msg['tour.plan.review']}"
+						icon="pi pi-check-circle"
+						process="@this :tourForm:planner :tourForm:tourType :tourForm:basePrice :tourForm:days"
+						update=":tourForm:planResults :tourForm:growl"
+						action="#{tourPlanController.actionReview}"
+						styleClass="ui-button-secondary"/>
+			</div>
+		</h:panelGroup>
+
+		<h:panelGroup id="planResults" layout="block">
+			<h:panelGroup layout="block" styleClass="tour-plan-card tour-plan-review"
+					rendered="#{tourPlanController.review != null}">
+				<header>
+					<h3>#{msg['tour.plan.review.title']}</h3>
+					<p class="tour-plan-price"><h:outputText value="#{tourPlanController.review.price}">
+						<f:convertNumber locale="vi_VN" maxFractionDigits="0"/>
+					</h:outputText>&#160;₫<small>#{msg['tour.plan.perGuest.suggested']}</small></p>
+				</header>
+				<ui:include src="/WEB-INF/templates/UI_TR_CanhBaoTour.xhtml">
+					<ui:param name="plan" value="#{tourPlanController.review}"/>
+				</ui:include>
+				<p:commandButton value="#{msg['tour.plan.usePrice']}"
+						icon="pi pi-tag"
+						process="@this"
+						update=":tourForm:basePrice :tourForm:planResults :tourForm:growl"
+						action="#{tourPlanController.actionUseReviewPrice}"/>
+			</h:panelGroup>
+
+			<h:panelGroup layout="block" styleClass="tour-plan-grid"
+					rendered="#{not empty tourPlanController.plans}">
+				<ui:repeat value="#{tourPlanController.plans}" var="option">
+					<article class="tour-plan-card #{option.recommended ? 'is-recommended' : ''}">
+						<header>
+							<h3>#{option.tier.label}
+								<h:panelGroup styleClass="tour-plan-badge"
+										rendered="#{option.recommended}">#{msg['tour.plan.recommended']}</h:panelGroup>
+							</h3>
+							<p class="tour-plan-price"><h:outputText value="#{option.price}">
+								<f:convertNumber locale="vi_VN" maxFractionDigits="0"/>
+							</h:outputText>&#160;₫<small>#{msg['tour.plan.perGuest']}</small></p>
+						</header>
+						<ui:repeat value="#{option.days}" var="planDay">
+							<div class="tour-plan-day">
+								<strong>#{msg['tour.plan.day']} #{planDay.dayNumber}</strong>
+								<ul>
+									<ui:repeat value="#{option.stopsOf(planDay.dayNumber)}" var="planStop">
+										<li><time>#{planStop.plannedTime}</time>
+											<span>#{option.placeName(planStop)}<small>#{planStop.activity}</small></span></li>
+									</ui:repeat>
+								</ul>
+							</div>
+						</ui:repeat>
+						<ui:include src="/WEB-INF/templates/UI_TR_CanhBaoTour.xhtml">
+							<ui:param name="plan" value="#{option}"/>
+						</ui:include>
+						<p:commandButton value="#{msg['tour.plan.apply']}"
+								icon="pi pi-check"
+								process="@this :tourForm:tourName :tourForm:tourType :tourForm:category :tourForm:basePrice :tourForm:description"
+								update=":tourForm:tourName :tourForm:tourType :tourForm:category :tourForm:basePrice :tourForm:duration :tourForm:description :tourForm:days :tourForm:planResults :tourForm:growl"
+								action="#{tourPlanController.actionApply(option)}">
+							<p:confirm header="#{msg['tour.plan.apply']}"
+									message="#{msg['tour.plan.apply.confirm']}"
+									icon="pi pi-exclamation-triangle"/>
+						</p:commandButton>
+					</article>
+				</ui:repeat>
+			</h:panelGroup>
+		</h:panelGroup>
+	</section>
+</ui:composition>
