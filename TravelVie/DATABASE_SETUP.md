@@ -41,15 +41,69 @@ private directory, set the GlassFish JVM system property
 process account can read and write it. Back up this directory along with the
 database. Do not place it under the public `web` directory.
 
-## Article-event links
+## Cẩm nang and Community schema
 
-Before deploying article-to-event associations, run
-`add_article_events.sql` against `TourManagement`. Linked events are kept for
-editorial use only and are not exposed on public guide pages.
+Before deploying the separated Cẩm nang and Cộng đồng flows, run
+`add_article_type.sql` against `TourManagement`. It adds the `articleType`
+discriminator to `Article` and classifies existing CUSTOMER/GUIDE-authored
+articles as `COMMUNITY`; other existing articles default to `GUIDE`. It does
+not add sample posts or other sample data.
+
+`add_article_events.sql` is optional and is only needed if the Cẩm nang editor
+uses its separate EventPlan-linking feature. The Community flow does not use
+`ArticleEvent`; Community operator posts support tour tags and published
+`EventPackage` tags through `ArticlePackage`.
+
+Before deploying Community or Cẩm nang event-package tags, run `add_article_package.sql`.
+The script creates `dbo.ArticlePackage` idempotently and does not add sample
+data. The package must be `APPROVED` and published before it can be selected.
+The same existing link table is reused for Cẩm nang; no additional database
+table or migration is needed for Cẩm nang package links. Promotional WebM
+videos are stored on the application server filesystem, not in SQL Server.
+Configure JVM property `travelvie.article.videos.dir` for a persistent
+deployment volume and include that directory in backup/restore procedures.
+
+If SQL Server reports `Invalid column name 'publishedAt'`, run
+`fix_event_package_database.sql`. It is a combined idempotent database fix:
+it adds `EventPackage.publishedAt`, ensures `Article.articleType`, and creates
+`dbo.ArticlePackage` plus its index. No sample data is inserted.
+
+For local testing only, run `seed_event_packages.sql` after the event-package
+schema and `publishedAt` migration are ready. It creates four already-approved
+and published `[SAMPLE]` packages using active OPERATOR/ADMIN accounts, and is
+safe to run repeatedly. Do not run it on production.
+
+## Tour and event reviews
+
+Before deploying shared post-tour/post-event reviews, run
+`add_event_review_support.sql` against `TourManagement` after the base
+`TourReview`, `Booking`, `EventPlan`, `EventCustomerAccess`, and `UserAccount`
+tables exist. It alters the existing `TourReview` table; it does not create a
+new table. Existing reviews remain tour reviews, while new event reviews are
+linked to an event and its customer representative. Back up the database
+before running it because the script replaces `TourReview`'s booking-based
+primary key with a review identifier while retaining one review per booking.
+
+## Hotel capacity
+
+Hotel capacity is stored in the existing `dbo.DmPlace.capacity` column and is
+edited in the place catalog. No hotel room-type table or database migration is
+required.
+
+## Gemini for guide text drafts
+
+Set `GEMINI_API_KEY` or GlassFish JVM property `antravel.gemini.apiKey`.
+The guide text-draft module accepts a comma-separated fallback list through
+`antravel.guide.gemini.textModels`; it defaults to
+`gemini-2.5-flash-lite,gemini-2.5-flash,gemini-2.0-flash`.
+The legacy JVM property `antravel.guide.gemini.model` remains supported for
+a single model. Only users with `OPERATOR` or `ADMIN` role may call the
+text-draft endpoint. The guide AI flow creates title and content only.
 
 ## Local sample data
 
-For development only, run `seed_feature_sample_data.sql` and then
+For development only, first run the schema migrations above, then
+`seed_feature_sample_data.sql` and
 `seed_tour_test_data.sql` after creating the test accounts expected by the
 tour seed script. Finally run `seed_event_finance_support.sql` to add event,
 finance, booking-document, and customer-support examples. The latter script

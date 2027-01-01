@@ -93,35 +93,55 @@
                                 <span class="content-report-link-copy">
                                     <strong>#{msg['report.articles.views']}</strong>
                                     <small>#{contentReportController.report.totalArticleViews}</small>
+                                    <small>#{msg['report.articleType.guide']}: #{contentReportController.report.guideArticleViews}
+                                        · #{msg['report.articleType.community']}: #{contentReportController.report.communityArticleViews}</small>
                                 </span>
                             </div>
                             <div class="content-report-link">
-                                <span class="content-report-link-icon is-blue"><i class="pi pi-external-link"/></span>
+                                <span class="content-report-link-icon is-blue"><i class="pi pi-heart"/></span>
+                                <span class="content-report-link-copy">
+                                    <strong>#{msg['report.articles.likes']}</strong>
+                                    <small>#{contentReportController.report.totalLikes}</small>
+                                    <small>#{msg['report.articleType.guide']}: #{contentReportController.report.guideLikes}
+                                        · #{msg['report.articleType.community']}: #{contentReportController.report.communityLikes}</small>
+                                </span>
+                            </div>
+                            <div class="content-report-link">
+                                <span class="content-report-link-icon is-orange"><i class="pi pi-comments"/></span>
+                                <span class="content-report-link-copy">
+                                    <strong>#{msg['report.articles.comments']}</strong>
+                                    <small>#{contentReportController.report.totalContentComments}</small>
+                                    <small>#{msg['report.articleType.guide']}: #{contentReportController.report.guideComments}
+                                        · #{msg['report.articleType.community']}: #{contentReportController.report.communityComments}</small>
+                                </span>
+                            </div>
+                            <div class="content-report-link">
+                                <span class="content-report-link-icon is-violet"><i class="pi pi-external-link"/></span>
                                 <span class="content-report-link-copy">
                                     <strong>#{msg['report.articles.tourClicks']}</strong>
                                     <small>#{contentReportController.report.totalTourClicks}</small>
-                                </span>
-                            </div>
-                            <div class="content-report-link">
-                                <span class="content-report-link-icon is-orange"><i class="pi pi-chart-line"/></span>
-                                <span class="content-report-link-copy">
-                                    <strong>#{msg['report.articles.conversion']}</strong>
-                                    <small>#{msg['report.articles.conversionUnavailable']}</small>
+                                    <small>#{msg['report.articleType.guide']}: #{contentReportController.report.guideTourClicks}
+                                        · #{msg['report.articleType.community']}: #{contentReportController.report.communityTourClicks}</small>
                                 </span>
                             </div>
                         </div>
+                        <p class="content-report-note">
+                            #{msg['report.articles.conversionUnavailable']}
+                        </p>
                     </section>
 
+                    <details class="content-report-disclosure">
+                        <summary>#{msg['report.details.reviewsResources']}</summary>
                     <section class="content-report-card content-report-table-card">
                         <div class="content-report-card-head">
-                            <h2>#{msg['report.review.title']}</h2>
+                            <h2>#{msg['report.review.tourTitle']}</h2>
                             <span>
                                 #{msg['report.review.completedBookings']}:
                                 #{contentReportController.report.completedBookingCount}
                                 · #{msg['report.review.submitted']}:
                                 #{contentReportController.report.submittedReviewCount}
-                                · #{msg['report.review.responseRate']}:
-                                <h:outputText value="#{contentReportController.report.reviewResponseRate}">
+                                · #{msg['report.review.submissionRate']}:
+                                <h:outputText value="#{contentReportController.report.reviewSubmissionRate}">
                                     <f:convertNumber minFractionDigits="1" maxFractionDigits="1"/>
                                 </h:outputText>%
                             </span>
@@ -141,6 +161,49 @@
                                 #{rating.sampleCount}
                             </p:column>
                         </p:dataTable>
+                        <p class="content-report-note">
+                            #{msg['report.review.statusSummary']}:
+                            #{msg['report.review.visible']} #{contentReportController.report.visibleTourReviewCount}
+                            · #{msg['report.review.hidden']} #{contentReportController.report.hiddenTourReviewCount}
+                            · #{msg['report.review.flagged']} #{contentReportController.report.flaggedTourReviewCount}
+                        </p>
+                    </section>
+
+                    <section class="content-report-card content-report-table-card">
+                        <div class="content-report-card-head">
+                            <h2>#{msg['report.review.eventTitle']}</h2>
+                            <span>
+                                #{msg['report.review.completedEvents']}:
+                                #{contentReportController.report.completedEventCount}
+                                · #{msg['report.review.submitted']}:
+                                #{contentReportController.report.submittedEventReviewCount}
+                                · #{msg['report.review.submissionRate']}:
+                                <h:outputText value="#{contentReportController.report.eventReviewSubmissionRate}">
+                                    <f:convertNumber minFractionDigits="1" maxFractionDigits="1"/>
+                                </h:outputText>%
+                            </span>
+                        </div>
+                        <p:dataTable value="#{contentReportController.report.eventReviewRatings}"
+                                     var="rating" emptyMessage="#{msg['report.review.empty']}"
+                                     styleClass="content-report-table">
+                            <p:column headerText="#{msg['report.review.category']}">
+                                #{msg[rating.labelKey]}
+                            </p:column>
+                            <p:column headerText="#{msg['report.review.average']}" style="width:150px">
+                                <h:outputText value="#{rating.average}">
+                                    <f:convertNumber minFractionDigits="1" maxFractionDigits="1"/>
+                                </h:outputText> / 5
+                            </p:column>
+                            <p:column headerText="#{msg['report.review.sample']}" style="width:150px">
+                                #{rating.sampleCount}
+                            </p:column>
+                        </p:dataTable>
+                        <p class="content-report-note">
+                            #{msg['report.review.statusSummary']}:
+                            #{msg['report.review.visible']} #{contentReportController.report.visibleEventReviewCount}
+                            · #{msg['report.review.hidden']} #{contentReportController.report.hiddenEventReviewCount}
+                            · #{msg['report.review.flagged']} #{contentReportController.report.flaggedEventReviewCount}
+                        </p>
                     </section>
 
                     <section class="content-report-card content-report-table-card">
@@ -183,7 +246,10 @@
                             </p:column>
                         </p:dataTable>
                     </section>
+                    </details>
 
+                    <details class="content-report-disclosure">
+                        <summary>#{msg['report.details.contracts']}</summary>
                     <section class="content-report-card content-report-table-card">
                         <div class="content-report-card-head">
                             <h2>#{msg['report.contracts.title']}</h2>
@@ -201,7 +267,10 @@
                             </p:column>
                         </p:dataTable>
                     </section>
+                    </details>
 
+                    <details class="content-report-disclosure">
+                        <summary>#{msg['report.details.recentArticles']}</summary>
                     <section class="content-report-quick-links">
                         <div class="content-report-section-heading">
                             <div>
@@ -224,6 +293,14 @@
                                 <span class="content-report-link-copy">
                                     <strong>#{msg['report.link.articles']}</strong>
                                     <small>#{msg['report.link.articlesHint']}</small>
+                                </span>
+                                <i class="pi pi-arrow-up-right content-report-link-arrow"/>
+                            </h:link>
+                            <h:link outcome="/NT_QLBaiCongDong" styleClass="content-report-link">
+                                <span class="content-report-link-icon is-violet"><i class="pi pi-users"/></span>
+                                <span class="content-report-link-copy">
+                                    <strong>#{msg['report.link.communityPosts']}</strong>
+                                    <small>#{msg['report.link.communityPostsHint']}</small>
                                 </span>
                                 <i class="pi pi-arrow-up-right content-report-link-arrow"/>
                             </h:link>
@@ -255,6 +332,10 @@
                                      var="row" rows="10" paginator="true"
                                      emptyMessage="#{msg['report.recent.empty']}"
                                      styleClass="content-report-table">
+                            <p:column headerText="#{msg['report.articleType.label']}"
+                                      style="width:150px">
+                                #{contentReportController.articleTypeLabel(row.articleType)}
+                            </p:column>
                             <p:column headerText="#{msg['report.table.article']}">
                                 <strong>#{row.title}</strong>
                             </p:column>
@@ -271,6 +352,7 @@
                             </p:column>
                         </p:dataTable>
                     </section>
+                    </details>
                 </h:panelGroup>
             </h:form>
         </main>

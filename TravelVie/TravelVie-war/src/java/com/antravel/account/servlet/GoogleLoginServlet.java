@@ -146,7 +146,7 @@ public class GoogleLoginServlet extends HttpServlet {
 		// Phiên đăng nhập bằng Google: không dùng trang đổi mật khẩu
 		session.setAttribute("googleLogin", Boolean.TRUE);
 		response.sendRedirect(request.getContextPath() + "/"
-				+ RoleAccess.homePage(user.getRoleName()) + ".xhtml");
+				+ RoleAccess.loginLandingPage(user.getRoleName()) + ".xhtml");
 	}
 
 	/** Cookie g_csrf_token (do thư viện Google đặt) phải trùng tham số POST. */

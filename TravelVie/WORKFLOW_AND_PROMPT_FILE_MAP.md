@@ -108,6 +108,14 @@ Prompt: B1, D1, D2, D3, C9, C10.
 - Hướng dẫn viên chỉ xem được hoa hồng và lịch sử chuyến của chính mình (D5).
 - Báo cáo tài chính/doanh thu, dashboard, báo cáo tour/HDV/danh mục/độ trễ và doanh thu của người tạo tour dùng chung nguồn `ReportService` (E1–E4).
 
+### 2.9 Nội dung Cẩm nang, Cộng đồng và đánh giá
+
+- Cẩm nang (`Article.articleType=GUIDE`) là nội dung biên tập của OPERATOR/GUIDE/ADMIN: tác giả lưu nháp, gửi duyệt, Admin duyệt/từ chối; bài được duyệt mới xuất hiện công khai và có thể gắn tour/gói sự kiện đã công khai.
+- Cộng đồng (`Article.articleType=COMMUNITY`) là nội dung chia sẻ của CUSTOMER/GUIDE/OPERATOR: bài được kiểm tra từ cấm rồi xuất bản trực tiếp; tác giả có thể sửa/ẩn bài, người đăng nhập tương tác và bình luận. Bài do OPERATOR tạo có thể gắn tour và sự kiện đã công bố cho khách bằng các bảng liên kết hiện có.
+- Bình luận/FAQ/ảnh kiểm duyệt dùng chung một số service nhưng áp dụng quy tắc riêng theo loại bài. Đánh giá sau tour là luồng riêng gắn với booking/chuyến đã hoàn tất, không phải đánh giá bài viết.
+- Công cụ quảng bá cẩm nang tạo bản nháp theo mẫu thuần Java từ dữ liệu tour/gói sự kiện đang gắn và thông tin Điều hành nhập; không gọi AI hay gửi dữ liệu ra dịch vụ ngoài. Slideshow WebM được tạo trên trình duyệt và lưu ngoài CSDL. Ảnh không được tự phân tích để tạo chú thích; tác giả cần bổ sung nội dung ảnh.
+- Sơ đồ trạng thái, file map, quyền hiện có và các điểm còn thiếu theo yêu cầu được ghi trong [CONTENT_GUIDE_AND_COMMUNITY_FLOW.md](CONTENT_GUIDE_AND_COMMUNITY_FLOW.md).
+
 ## 3. Bản đồ prompt → file
 
 ### Tài khoản — Thông tin cá nhân

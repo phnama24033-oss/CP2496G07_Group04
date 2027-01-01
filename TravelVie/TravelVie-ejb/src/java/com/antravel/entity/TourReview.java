@@ -7,14 +7,15 @@
 //  Copyright	:	An Travel and Events
 
 //--------------------------- EDIT ---------------------------//
-//  Editor		:
-//  Edit date	:
-//  Content		:
-//  ChangedSign	:
+//  Editor		: Loan
+//  Content		: Dùng chung bản ghi đánh giá tour và sự kiện
+//  ChangedSign	: [BỔ SUNG CỦA LOAN - ĐÁNH GIÁ SỰ KIỆN]
 package com.antravel.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.io.Serializable;
@@ -29,12 +30,27 @@ import java.time.LocalDateTime;
 public class TourReview implements Serializable {
 
 	private static final long serialVersionUID = 1L;
+	public static final String TYPE_TOUR = "TOUR";
+	public static final String TYPE_EVENT = "EVENT";
 
 	// Private variables ---------------------------------------------
 
 	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	@Column(name = "reviewId")
+	private Integer reviewId;
+
+	@Column(name = "reviewType")
+	private String reviewType = TYPE_TOUR;
+
 	@Column(name = "bookingId")
 	private Integer bookingId;
+
+	@Column(name = "eventId")
+	private Integer eventId;
+
+	@Column(name = "customerId")
+	private Integer customerId;
 
 	@Column(name = "guideId")
 	private Integer guideId;
@@ -75,12 +91,44 @@ public class TourReview implements Serializable {
 
 	// Getters and Setters ----------------------------------------
 
+	public Integer getReviewId() {
+		return reviewId;
+	}
+
+	public void setReviewId(Integer reviewId) {
+		this.reviewId = reviewId;
+	}
+
+	public String getReviewType() {
+		return reviewType;
+	}
+
+	public void setReviewType(String reviewType) {
+		this.reviewType = reviewType;
+	}
+
 	public Integer getBookingId() {
 		return bookingId;
 	}
 
 	public void setBookingId(Integer bookingId) {
 		this.bookingId = bookingId;
+	}
+
+	public Integer getEventId() {
+		return eventId;
+	}
+
+	public void setEventId(Integer eventId) {
+		this.eventId = eventId;
+	}
+
+	public Integer getCustomerId() {
+		return customerId;
+	}
+
+	public void setCustomerId(Integer customerId) {
+		this.customerId = customerId;
 	}
 
 	public Integer getGuideId() {

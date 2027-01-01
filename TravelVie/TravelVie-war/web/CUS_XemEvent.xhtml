@@ -13,6 +13,30 @@
 			<h:form id="customerEventForm">
 				<p:messages id="messages" showDetail="true" closable="true"
 						severity="warn,error,fatal"/>
+				<!-- [BỔ SUNG CỦA LOAN] Fallback cho thiếu eventId hoặc không đủ quyền. -->
+				<h:panelGroup layout="block"
+						rendered="#{customerEventController.event == null}"
+						styleClass="customer-events-empty">
+					<span><i class="pi pi-info-circle"></i></span>
+					<strong>Không thể mở chi tiết sự kiện</strong>
+					<p>
+						<h:outputText value="#{empty customerEventController.pageMessage
+								? 'Hãy chọn sự kiện từ danh sách phù hợp với tài khoản của bạn.'
+								: customerEventController.pageMessage}"/>
+					</p>
+					<h:link outcome="/CUS_DSEvent"
+							rendered="#{roleBean.hasRole('CUSTOMER')}"
+							styleClass="customer-event-back">
+						<i class="pi pi-arrow-left"></i>
+						Sự kiện của tôi
+					</h:link>
+					<h:link outcome="/EV_DSEvent"
+							rendered="#{roleBean.hasRole('ADMIN,OPERATOR,GUIDE,ACCOUNTANT')}"
+							styleClass="customer-event-back">
+						<i class="pi pi-arrow-left"></i>
+						Quản lý sự kiện
+					</h:link>
+				</h:panelGroup>
 				<h:panelGroup rendered="#{customerEventController.event != null}"
 						layout="block">
 					<header class="customer-event-detail-heading">
@@ -101,6 +125,83 @@
 							</h:panelGroup>
 						</div>
 					</section>
+
+					<!-- [LIÊN KẾT CHỨC NĂNG - LOAN] Hiển thị cùng luồng đánh giá tour sau khi hoàn thành. -->
+					<h:panelGroup id="eventReviewPanel" layout="block"
+							rendered="#{customerEventController.event.status eq 'COMPLETED'
+									and customerEventController.event.accessRole eq 'OWNER'}">
+						<section class="customer-event-review">
+							<div class="customer-event-review-heading">
+								<div>
+									<p class="customer-events-eyebrow">CHIA SẺ TRẢI NGHIỆM</p>
+									<h2>Đánh giá sau sự kiện</h2>
+									<p>Chỉ khách đại diện có thể gửi một đánh giá sau khi sự kiện hoàn thành.</p>
+								</div>
+								<span class="customer-event-review-icon" aria-hidden="true">
+									<i class="pi pi-star"></i>
+								</span>
+							</div>
+							<h:panelGroup layout="block"
+									rendered="#{reviewController.isEventReviewAvailable(customerEventController.event.eventId)}">
+								<div class="customer-event-review-grid">
+									<div class="customer-event-review-rating">
+										<p:outputLabel for="eventVenueRating" value="Địa điểm"/>
+										<p:rating id="eventVenueRating"
+												value="#{reviewController.vehicleRating}"
+												stars="5" cancel="false"/>
+									</div>
+									<div class="customer-event-review-rating">
+										<p:outputLabel for="eventOrganizationRating" value="Tổ chức chương trình"/>
+										<p:rating id="eventOrganizationRating"
+												value="#{reviewController.hotelRating}"
+												stars="5" cancel="false"/>
+									</div>
+									<div class="customer-event-review-rating">
+										<p:outputLabel for="eventServiceRating" value="Chất lượng dịch vụ"/>
+										<p:rating id="eventServiceRating"
+												value="#{reviewController.programRating}"
+												stars="5" cancel="false"/>
+									</div>
+									<div class="customer-event-review-rating">
+										<p:outputLabel for="eventStaffRating" value="Nhân sự điều phối"/>
+										<p:rating id="eventStaffRating"
+												value="#{reviewController.guideRating}"
+												stars="5" cancel="false"/>
+									</div>
+									<div class="customer-event-review-rating">
+										<p:outputLabel for="eventCostRating" value="Chi phí"/>
+										<p:rating id="eventCostRating"
+												value="#{reviewController.priceRating}"
+												stars="5" cancel="false"/>
+									</div>
+								</div>
+								<p:outputLabel for="eventReviewContent" value="Nhận xét thêm"/>
+								<p:inputTextarea id="eventReviewContent"
+										value="#{reviewController.content}"
+										rows="4" maxlength="2000"
+										placeholder="Chia sẻ cảm nhận về sự kiện"/>
+								<p:commandButton value="Gửi đánh giá"
+										icon="pi pi-send"
+										styleClass="customer-event-primary"
+										action="#{reviewController.submitEventReview(customerEventController.event.eventId)}"
+										process="@this eventReviewPanel"
+										update="eventReviewPanel messages"/>
+							</h:panelGroup>
+							<h:panelGroup layout="block"
+									styleClass="customer-events-note"
+									rendered="#{reviewController.hasEventReview(customerEventController.event.eventId)}">
+								<i class="pi pi-check-circle"></i>
+								Cảm ơn bạn, đánh giá sự kiện đã được ghi nhận.
+							</h:panelGroup>
+							<h:panelGroup layout="block"
+									styleClass="customer-events-note"
+									rendered="#{not reviewController.reviewEnabled
+											and not reviewController.hasEventReview(customerEventController.event.eventId)}">
+								<i class="pi pi-info-circle"></i>
+								Chức năng đánh giá hiện đang tạm tắt.
+							</h:panelGroup>
+						</section>
+					</h:panelGroup>
 
 					<div class="customer-event-detail-actions">
 						<h:link outcome="/CUS_DSEvent"

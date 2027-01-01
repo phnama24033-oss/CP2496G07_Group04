@@ -152,6 +152,29 @@
                                 <p>Để gửi duyệt, mỗi ngày cần ít nhất một điểm dừng. Giờ trong ngày phải tăng dần theo thứ tự.</p>
                             </div>
                         </div>
+                        <!-- [LIÊN KẾT CHỨC NĂNG - LOAN] Lọc lựa chọn khách sạn theo sức chứa
+                             của danh mục PlaceService; các điểm dừng khác không đổi. -->
+                        <div class="tour-hotel-suggestion">
+                            <div class="tour-field">
+                                <p:outputLabel for="hotelGuestCount"
+                                               value="Số khách dự kiến (gợi ý khách sạn)"/>
+                                <p:inputNumber id="hotelGuestCount"
+                                               value="#{tourController.expectedHotelGuestCount}"
+                                               decimalPlaces="0"
+                                               minValue="1"
+                                               maxValue="999999">
+                                    <p:ajax event="change"
+                                            process="@this :tourForm:days"
+                                            update=":tourForm:days :tourForm:hotelSuggestionHint :tourForm:growl"/>
+                                </p:inputNumber>
+                            </div>
+                            <h:panelGroup id="hotelSuggestionHint" layout="block"
+                                          styleClass="tour-row-sub">
+                                #{tourController.hotelSuggestionHint}
+                            </h:panelGroup>
+                        </div>
+                        <!-- [LIÊN KẾT CHỨC NĂNG - LOAN] Tour dùng tọa độ đã khai báo ở danh mục địa điểm để kiểm tra khoảng cách khi check-in. -->
+                        <p class="tour-row-sub">Tọa độ điểm dừng lấy từ danh mục địa điểm. Hãy kiểm tra địa chỉ và ghim bản đồ tại danh mục trước khi lưu tour.</p>
                         <h:panelGroup id="days" layout="block">
                             <ui:repeat value="#{tourController.dayList}" var="day">
                                 <section class="tour-day-editor">
@@ -213,7 +236,7 @@
                                                 <p:selectOneMenu value="#{stop.placeId}">
                                                     <f:selectItem itemLabel="-- Chọn địa điểm --"
                                                                   itemValue="#{null}"/>
-                                                    <f:selectItems value="#{tourController.placeList}"
+                                                    <f:selectItems value="#{tourController.placeOptions(stop)}"
                                                                    var="place"
                                                                    itemLabel="#{tourController.placeOptionLabel(place)}"
                                                                    itemValue="#{place.placeId}"/>

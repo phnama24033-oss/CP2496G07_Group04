@@ -59,6 +59,7 @@ public class AuthFilter implements Filter {
 	private static final String TRIP_SOCKET_PATH = "/ws/trip";
 	private static final Set<String> PUBLIC_PATH_SET = Set.of(
 			"/", "/index.xhtml", "/NT_CamNang.xhtml",
+			"/NT_CongDong.xhtml",
 			"/NT_GoiSuKien.xhtml", "/package-image",
 			"/AC_Login.xhtml", "/AC_Register.xhtml",
 			// @regotp
@@ -73,8 +74,6 @@ public class AuthFilter implements Filter {
 			"/booking/ticket-verify",
 			SHARED_TRIP_PATH, TRIP_SOCKET_PATH);
 	private static final String RESOURCE_PATH = "/jakarta.faces.resource/";
-
-
 	// Methods ---------------------------------------------------
 
 	@Override
@@ -99,6 +98,8 @@ public class AuthFilter implements Filter {
 				// Ảnh bài viết cẩm nang công khai
 				|| path.equals("/article-image")
 				|| path.startsWith("/article-image/")
+				// [LIÊN KẾT CHỨC NĂNG - LOAN] GET video công khai; POST tự kiểm tra session/vai trò.
+				|| path.equals("/article-video")
 				// Servlet tự xác thực quyền xem ảnh bình luận
 				|| path.equals("/comment-image")) {
 			chain.doFilter(request, response);

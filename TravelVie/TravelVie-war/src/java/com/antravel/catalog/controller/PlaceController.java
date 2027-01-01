@@ -16,9 +16,12 @@ package com.antravel.catalog.controller;
 // Bộ lọc theo loại địa điểm/khách sạn, đối tác phù hợp,
 // tên/tỉnh/thành/địa chỉ và mức ưu tiên.
 
+import com.antravel.catalog.service.LocationSuggestion;
 import com.antravel.catalog.service.PartnerService;
+import com.antravel.catalog.service.PlaceGeocodingService;
 import com.antravel.catalog.service.PlaceService;
 import com.antravel.common.BaseController;
+import com.antravel.common.BusinessException;
 import com.antravel.common.IConstants;
 import com.antravel.entity.DmPartner;
 import com.antravel.entity.DmPlace;
@@ -26,8 +29,9 @@ import jakarta.annotation.PostConstruct;
 import jakarta.ejb.EJB;
 import jakarta.faces.view.ViewScoped;
 import jakarta.inject.Named;
-import java.util.Locale;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 
 /**
  * Backing bean: Kho địa điểm: tham quan, khách sạn, nhà hàng, nơi tổ chức sự
@@ -45,6 +49,9 @@ public class PlaceController extends BaseController {
     private PlaceService placeService;
     @EJB
     private PartnerService partnerService;
+    // [LIÊN KẾT CHỨC NĂNG - LOAN] Dùng geocoder hiện có để điền tọa độ địa điểm.
+    @EJB
+    private PlaceGeocodingService placeGeocodingService;
 
     private List<DmPlace> itemList;
     private List<DmPartner> partnerList;
@@ -58,6 +65,8 @@ public class PlaceController extends BaseController {
     private Integer filterPriority;
     private boolean hotelCatalog;
     private List<DmPlace> catalogList;
+    private String geocodeMessage;
+    private String coordinateAddress;
 
     @PostConstruct
     public void init() {
@@ -126,6 +135,8 @@ public class PlaceController extends BaseController {
 
     public void preAdd() {
         current = new DmPlace();
+        geocodeMessage = null;
+        coordinateAddress = null;
         if (hotelCatalog) {
             current.setPlaceType(IConstants.PLACE_HOTEL);
         }
@@ -134,18 +145,95 @@ public class PlaceController extends BaseController {
 
     public void preEdit(DmPlace item) {
         current = placeService.find(item.getPlaceId());
+        geocodeMessage = null;
+        coordinateAddress = current.getAddress();
         showEdit = true;
+    }
+
+    // [LIÊN KẾT CHỨC NĂNG - LOAN] Tọa độ catalog được tour và check-in sử dụng.
+    public void geocodeAddress() {
+        String query = buildGeocodeQuery();
+
+        geocodeMessage = null;
+        if (current.getAddress() == null
+                || current.getAddress().trim().isEmpty()) {
+            if (!Objects.equals(normalizeAddress(current.getAddress()),
+                    normalizeAddress(coordinateAddress))) {
+                current.setLatitude(null);
+                current.setLongitude(null);
+                coordinateAddress = current.getAddress();
+            }
+            geocodeMessage = "Nhập địa chỉ trước khi tìm tọa độ.";
+            return;
+        }
+        if (!Objects.equals(normalizeAddress(current.getAddress()),
+                normalizeAddress(coordinateAddress))) {
+            current.setLatitude(null);
+            current.setLongitude(null);
+            coordinateAddress = current.getAddress();
+        }
+        try {
+            List<LocationSuggestion> suggestions =
+                    placeGeocodingService.searchLocations(query);
+            if (suggestions == null || suggestions.isEmpty()) {
+                geocodeMessage = "Không tìm thấy địa chỉ phù hợp. Hãy bổ sung tỉnh/thành hoặc chọn vị trí trên bản đồ.";
+                return;
+            }
+            LocationSuggestion suggestion = suggestions.get(0);
+            if (suggestion.getLatitude() == null
+                    || suggestion.getLongitude() == null) {
+                addError("Kết quả địa chỉ không có tọa độ hợp lệ.");
+                geocodeMessage = "Không thể lấy tọa độ từ kết quả này.";
+                return;
+            }
+            current.setLatitude(suggestion.getLatitude());
+            current.setLongitude(suggestion.getLongitude());
+            geocodeMessage = "Đã điền tọa độ theo kết quả: "
+                    + suggestion.getDisplayName()
+                    + ". Hãy kiểm tra ghim bản đồ trước khi lưu.";
+        } catch (BusinessException e) {
+            addError("Không thể tra cứu tọa độ: " + e.getMessage());
+            geocodeMessage = "Tra cứu tọa độ gặp lỗi. Bạn vẫn có thể chọn vị trí trên bản đồ.";
+        }
+    }
+
+    private String buildGeocodeQuery() {
+        StringBuilder query = new StringBuilder();
+        appendQueryPart(query, current.getPlaceName());
+        appendQueryPart(query, current.getAddress());
+        appendQueryPart(query, current.getProvince());
+        appendQueryPart(query, current.getCountry());
+        if (current.getCountry() == null
+                || current.getCountry().trim().isEmpty()) {
+            appendQueryPart(query, "Việt Nam");
+        }
+        return query.toString();
+    }
+
+    private void appendQueryPart(StringBuilder query, String value) {
+        if (value != null && !value.trim().isEmpty()) {
+            if (query.length() > 0) {
+                query.append(", ");
+            }
+            query.append(value.trim());
+        }
+    }
+
+    private String normalizeAddress(String address) {
+        return address == null ? null : address.trim();
     }
 
     public void actionSave() {
         if (runAction(() -> placeService.savePlace(getCurrentUserId(), current), "Đã lưu.")) {
             showEdit = false;
+            geocodeMessage = null;
             loadList();
         }
     }
 
     public void actionCancel() {
         showEdit = false;
+        geocodeMessage = null;
     }
 
     public void actionChangeHidden(DmPlace item) {
@@ -293,6 +381,10 @@ public class PlaceController extends BaseController {
 
     public DmPlace getCurrent() {
         return current;
+    }
+
+    public String getGeocodeMessage() {
+        return geocodeMessage;
     }
 
     public boolean getShowEdit() {

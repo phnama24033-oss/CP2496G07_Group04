@@ -109,6 +109,22 @@ public interface DocumentService {
 	boolean trySendRefundMail(Integer bookingId,
 			java.math.BigDecimal refundAmount);
 
+	/**
+	 * Gửi email tiếp nhận hoặc cập nhật trạng thái yêu cầu đặt gói sự kiện.
+	 * @param requestId Mã yêu cầu sự kiện
+	 * @return true nếu email được gửi
+	 */
+	boolean trySendEventPackageRequestMail(Integer requestId);
+
+	/**
+	 * Tạo bản xem trước hợp đồng dự thảo cho khách sở hữu yêu cầu đã xác nhận.
+	 * Nội dung không được lưu vào cơ sở dữ liệu.
+	 * @param requestId Mã yêu cầu sự kiện
+	 * @param customerId Mã khách hàng đang đăng nhập
+	 * @return Nội dung hợp đồng đã điền dữ liệu
+	 */
+	String previewEventPackageContract(Integer requestId, Integer customerId);
+
 	// [LIÊN KẾT CHỨC NĂNG - LOAN] Timer gọi hai API này; phần gửi email dùng
 	// mẫu, thông tin booking/chuyến và AuditLog để tránh gửi lặp.
 	List<Integer> findDepartureReminderBookingIds();

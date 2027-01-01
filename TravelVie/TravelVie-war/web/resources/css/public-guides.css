@@ -1,3 +1,119 @@
+.public-guide-video {
+    display: block;
+    width: 100%;
+    max-height: 560px;
+    margin: 20px 0;
+    border-radius: 18px;
+    background: #102b2a;
+}
+
+.public-guide-related-packages {
+    margin: 28px 0;
+    padding: clamp(20px, 3vw, 32px);
+    border: 1px solid #dce9e3;
+    border-radius: 18px;
+    background: linear-gradient(145deg, #f8fcf8, #fff);
+    box-shadow: 0 8px 24px rgba(29, 68, 58, .05);
+}
+
+.public-guide-package-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.public-guide-package-card-link {
+    display: block;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+}
+
+.public-guide-package-card-link:focus-visible {
+    outline: 3px solid #f0a27d;
+    outline-offset: 4px;
+    border-radius: 17px;
+}
+
+.public-guide-package-card {
+    display: grid;
+    gap: 11px;
+    align-content: start;
+    min-width: 0;
+    padding: 20px;
+    border: 1px solid #e1eae4;
+    border-radius: 14px;
+    background: linear-gradient(155deg, #fff, #f8fcf8);
+    box-shadow: 0 7px 19px rgba(29, 68, 58, .055);
+    transition: transform .22s ease, box-shadow .22s ease,
+        border-color .22s ease;
+}
+
+.public-guide-package-card-link:hover .public-guide-package-card {
+    transform: translateY(-3px);
+    border-color: rgba(54, 139, 123, .38);
+    box-shadow: 0 14px 28px rgba(29, 68, 58, .11);
+}
+
+.public-guide-package-card > span:first-child {
+    justify-self: start;
+    padding: 5px 9px;
+    border-radius: 999px;
+    color: #18764f;
+    background: #e6f5eb;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+.public-guide-package-card h3,
+.public-guide-package-card p {
+    margin: 0;
+}
+
+.public-guide-package-card h3 {
+    color: #173c38;
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+.public-guide-package-card p {
+    color: #65756f;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.public-guide-package-card strong {
+    justify-self: start;
+    padding: 7px 11px;
+    border: 1px solid #dceee4;
+    border-radius: 10px;
+    color: #267865;
+    background: #eef8f1;
+    font-size: 14px;
+}
+
+.public-guide-package-link {
+    display: inline-flex;
+    width: fit-content;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 6px;
+    padding: 0 16px;
+    border-radius: 9px;
+    color: #fff !important;
+    background: #1c776c;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background .2s ease;
+}
+
+.public-guide-package-card-link:hover .public-guide-package-link {
+    background: #145d53;
+}
+
 .public-body .public-bar {
     position: relative;
     z-index: 2;
@@ -20,7 +136,7 @@
     flex: 0 0 42px;
     place-items: center;
     border: 1px solid rgba(255, 255, 255, .35);
-    border-radius: 15px;
+    border-radius: 12px;
     color: #fff;
     background: linear-gradient(145deg, #f39a70, #e97755);
     box-shadow: 0 8px 18px rgba(239, 134, 94, .2);
@@ -35,8 +151,9 @@
 }
 
 .public-guide {
-    width: min(1280px, calc(100% - 56px));
-    margin: 34px auto 72px;
+    width: calc(100% - clamp(24px, 3vw, 56px));
+    max-width: 1180px;
+    margin: clamp(24px, 3vw, 38px) auto 72px;
     color: var(--ink);
 }
 
@@ -44,20 +161,21 @@
     position: relative;
     isolation: isolate;
     display: flex;
-    min-height: 225px;
+    min-height: 204px;
     align-items: center;
     justify-content: space-between;
     gap: 24px;
     margin-bottom: 34px;
     padding: clamp(30px, 5vw, 58px);
     overflow: hidden;
-    border-radius: var(--radius-lg);
+    border: 1px solid rgba(255, 255, 255, .16);
+    border-radius: 22px;
     color: #fff;
     background:
-        radial-gradient(circle at 84% 20%, rgba(239, 134, 94, .24),
-            transparent 24%),
-        linear-gradient(118deg, #102b2a 0%, #1d5149 55%, #368b7b 100%);
-    box-shadow: 0 25px 55px rgba(16, 43, 42, .16);
+        radial-gradient(circle at 86% 22%, rgba(255, 255, 255, .1),
+            transparent 25%),
+        linear-gradient(118deg, #123b36 0%, #1d5149 60%, #287465 100%);
+    box-shadow: 0 16px 36px rgba(16, 43, 42, .12);
 }
 
 .public-guide-heading::before,
@@ -71,19 +189,19 @@
 }
 
 .public-guide-heading::before {
-    top: -150px;
+    top: -170px;
     right: 7%;
-    width: 390px;
-    height: 390px;
+    width: 360px;
+    height: 360px;
 }
 
 .public-guide-heading::after {
     right: 1%;
     bottom: -120px;
-    width: 245px;
-    height: 245px;
-    border-color: rgba(242, 177, 142, .35);
-    background: rgba(239, 134, 94, .1);
+    width: 210px;
+    height: 210px;
+    border-color: rgba(255, 255, 255, .18);
+    background: rgba(255, 255, 255, .04);
 }
 
 .public-guide-heading > div,
@@ -93,17 +211,21 @@
 }
 
 .public-guide-eyebrow {
-    color: #f5c2a7;
+    color: #287465;
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 1.5px;
+}
+
+.public-guide-heading .public-guide-eyebrow {
+    color: #c7e4d7;
 }
 
 .public-guide-heading h1 {
     max-width: 690px;
     margin: 13px 0 12px;
     color: #fff;
-    font-size: clamp(30px, 4.4vw, 48px);
+    font-size: clamp(29px, 4vw, 44px);
     font-weight: 800;
     letter-spacing: -1.6px;
     line-height: 1.14;
@@ -112,10 +234,46 @@
 .public-guide-story h1 {
     margin: 8px 0;
     color: var(--brand-950);
-    font-size: clamp(26px, 4vw, 40px);
+    font-size: clamp(25px, 3.2vw, 36px);
     font-weight: 800;
-    letter-spacing: -1px;
-    line-height: 1.25;
+    letter-spacing: -.7px;
+    line-height: 1.28;
+}
+
+.public-guide-list-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 0 2px 20px;
+}
+
+.public-guide-list-heading h2 {
+    margin: 0;
+    color: var(--brand-950);
+    font-size: 22px;
+    font-weight: 800;
+}
+
+.public-guide-list-heading p {
+    margin: 5px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.public-guide-list-count {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 10px;
+    border: 1px solid rgba(54, 139, 123, .12);
+    border-radius: 999px;
+    color: var(--brand-700);
+    background: var(--brand-100);
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
 }
 
 .public-guide-heading p {
@@ -157,51 +315,66 @@
 
 .public-guide-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
     align-items: stretch;
     gap: 22px;
 }
 
 .public-guide-card {
+    position: relative;
     display: flex;
+    flex-direction: column;
     min-width: 0;
     overflow: hidden;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    background: var(--surface);
-    box-shadow: var(--shadow-soft);
-    transition: transform .24s ease, box-shadow .24s ease,
+    border: 1px solid #e1ebe5;
+    border-radius: 17px;
+    background: #fff;
+    box-shadow: 0 7px 21px rgba(27, 68, 57, .065);
+    transition: transform .2s ease, box-shadow .2s ease,
         border-color .24s ease;
 }
 
 .public-guide-card:hover {
-    transform: translateY(-6px);
-    border-color: rgba(54, 139, 123, .28);
-    box-shadow: var(--shadow-card);
+    transform: translateY(-3px);
+    border-color: rgba(54, 139, 123, .32);
+    box-shadow: 0 13px 30px rgba(27, 68, 57, .11);
 }
 
 .public-guide-card-link {
     display: flex;
     flex: 1;
     flex-direction: column;
+    width: 100%;
+    min-width: 0;
     height: 100%;
     color: inherit;
     text-decoration: none;
 }
 
+.public-guide-card > .react-bar {
+    margin-top: auto;
+    padding: 10px 20px 14px;
+}
+
 .public-guide-card-cover {
+    position: relative;
     display: grid;
-    height: 205px;
-    flex: 0 0 205px;
+    height: clamp(180px, 21vw, 220px);
+    flex: 0 0 auto;
     overflow: hidden;
     place-items: center;
-    background: var(--brand-100);
+    background: linear-gradient(135deg, #e4f2e9, #c8e3d8);
 }
 
 .public-guide-card-cover img {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    transition: transform .55s cubic-bezier(.2, .75, .25, 1);
+}
+
+.public-guide-card:hover .public-guide-card-cover img {
+    transform: scale(1.055);
 }
 
 .public-guide-cover-placeholder {
@@ -209,9 +382,9 @@
     isolation: isolate;
     color: #fff;
     background:
-        radial-gradient(circle at 78% 18%, rgba(255, 255, 255, .75), transparent 3%),
-        radial-gradient(circle at 12% 100%, rgba(239, 134, 94, .26), transparent 45%),
-        linear-gradient(135deg, #dcefe5, #b9d9cc);
+        radial-gradient(circle at 82% 18%, rgba(255, 255, 255, .28), transparent 3%),
+        radial-gradient(circle at 12% 100%, rgba(44, 119, 96, .3), transparent 45%),
+        linear-gradient(135deg, #d8e9df, #a9cdbd);
 }
 
 .public-guide-cover-placeholder::before,
@@ -241,16 +414,15 @@
 
 .public-guide-cover-placeholder i {
     display: grid;
-    width: 68px;
-    height: 68px;
+    width: 58px;
+    height: 58px;
     place-items: center;
-    border: 1px solid rgba(255, 255, 255, .6);
-    border-radius: 22px;
+    border: 1px solid rgba(255, 255, 255, .72);
+    border-radius: 50%;
     color: #fff;
-    background: linear-gradient(145deg, #368b7b, #20534d);
-    box-shadow: 0 13px 26px rgba(16, 43, 42, .2);
-    font-size: 27px;
-    transform: rotate(-5deg);
+    background: rgba(24, 92, 75, .82);
+    box-shadow: 0 8px 20px rgba(16, 43, 42, .18);
+    font-size: 22px;
 }
 
 .public-guide-card-copy {
@@ -258,7 +430,7 @@
     flex: 1;
     flex-direction: column;
     align-items: flex-start;
-    padding: 21px 22px 23px;
+    padding: 20px 21px 22px;
 }
 
 .public-guide-date,
@@ -270,20 +442,23 @@
 .public-guide-date {
     display: inline-flex;
     align-items: center;
-    min-height: 25px;
-    padding: 0 10px;
+    min-height: 26px;
+    padding: 0 9px;
+    border: 1px solid #e7ece8;
     border-radius: 999px;
-    background: var(--surface-soft);
+    color: #65756e;
+    background: #f6f8f6;
+    font-weight: 600;
 }
 
 .public-guide-card-copy h2 {
     display: -webkit-box;
-    min-height: 48px;
-    margin: 12px 0 9px;
+    min-height: 50px;
+    margin: 12px 0 8px;
     overflow: hidden;
     color: var(--brand-950);
-    font-size: 16px;
-    font-weight: 800;
+    font-size: 17px;
+    font-weight: 700;
     line-height: 1.45;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
@@ -295,7 +470,7 @@
     margin: 0 0 16px;
     overflow: hidden;
     color: var(--muted);
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.75;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
@@ -305,16 +480,23 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    min-height: 34px;
+    min-height: 36px;
     margin-top: auto;
-    padding: 0 13px;
-    border: 1px solid rgba(54, 139, 123, .16);
-    border-radius: 999px;
+    padding: 0 12px;
+    border: 1px solid rgba(54, 139, 123, .18);
+    border-radius: 8px;
     color: var(--brand-700);
     background: var(--brand-100);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 800;
     transition: color .2s ease, background .2s ease;
+}
+
+.public-guide-card-link:focus-visible,
+.public-guide-home:focus-visible,
+.public-guide-breadcrumb a:focus-visible {
+    outline: 3px solid #f0a27d;
+    outline-offset: -4px;
 }
 
 .public-guide-card:hover .public-guide-read {
@@ -333,7 +515,8 @@
 }
 
 .public-guide-detail {
-    max-width: 860px;
+    width: min(100%, 900px);
+    max-width: 900px;
     margin: 0 auto;
 }
 
@@ -341,8 +524,15 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    margin: 2px 0 20px;
+    width: fit-content;
+    max-width: 100%;
+    min-height: 36px;
+    margin: 2px 0 18px;
+    padding: 0 14px;
+    border: 1px solid #e4ebe5;
+    border-radius: 999px;
     color: #76847f;
+    background: rgba(255, 255, 255, .78);
     font-size: 11px;
 }
 
@@ -358,37 +548,70 @@
     margin-bottom: 20px;
     padding: clamp(20px, 4vw, 38px);
     border: 1px solid #e1e9e4;
-    border-radius: 20px;
-    background: #fff;
-    box-shadow: 0 8px 24px rgba(29, 68, 58, .05);
+    border-radius: 22px;
+    background: linear-gradient(160deg, #fff 0%, #fcfdfb 100%);
+    box-shadow: 0 12px 34px rgba(29, 68, 58, .07);
+}
+
+.public-guide-story > header {
+    margin-bottom: 22px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #edf1ed;
 }
 
 .public-guide-meta {
     display: flex;
     flex-wrap: wrap;
-    gap: 18px;
-    margin-top: 16px;
+    gap: 9px;
+    margin-top: 18px;
 }
 
 .public-guide-meta span {
     display: inline-flex;
     align-items: center;
     gap: 7px;
+    min-height: 32px;
+    padding: 0 11px;
+    border: 1px solid #e9efea;
+    border-radius: 999px;
+    background: #f7faf7;
+}
+
+.public-guide-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 16px;
+    margin: 24px 0 28px;
+}
+
+.public-guide-figure {
+    min-width: 0;
+    margin: 0;
 }
 
 .public-guide-story-cover {
     display: block;
     width: 100%;
-    max-height: 480px;
-    margin: 26px 0;
+    max-height: 520px;
+    aspect-ratio: 16 / 9;
+    margin: 0;
     border-radius: 15px;
     object-fit: cover;
 }
 
+.public-guide-figure figcaption {
+    margin-top: 8px;
+    color: #64736d;
+    font-size: .9rem;
+    line-height: 1.5;
+}
+
 .public-guide-story-content {
+    max-width: 74ch;
+    margin: 0 auto;
     color: #40564f;
-    font-size: 14px;
-    line-height: 1.95;
+    font-size: 15px;
+    line-height: 1.9;
     overflow-wrap: anywhere;
 }
 
@@ -422,13 +645,24 @@
 }
 
 .public-guide-tour-card {
+    position: relative;
     display: grid;
     gap: 11px;
     align-content: start;
-    padding: 18px;
-    border: 1px solid #e1e9e4;
+    min-width: 0;
+    padding: 20px;
+    border: 1px solid #e1eae4;
     border-radius: 14px;
-    background: #fff;
+    background: linear-gradient(155deg, #fff, #f8fcf8);
+    box-shadow: 0 7px 19px rgba(29, 68, 58, .055);
+    transition: transform .22s ease, box-shadow .22s ease,
+        border-color .22s ease;
+}
+
+.public-guide-tour-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(54, 139, 123, .38);
+    box-shadow: 0 14px 28px rgba(29, 68, 58, .11);
 }
 
 .public-guide-tour-status {
@@ -449,8 +683,13 @@
 }
 
 .public-guide-tour-card > strong {
+    justify-self: start;
+    padding: 7px 11px;
+    border: 1px solid #dceee4;
+    border-radius: 10px;
     color: #267865;
     font-size: 14px;
+    background: #eef8f1;
 }
 
 .public-guide-tour-card .public-guide-book-button {
@@ -515,15 +754,30 @@
 }
 
 .public-guide-faq details {
-    padding: 15px 0;
-    border-bottom: 1px solid #edf1ed;
+    margin-top: 10px;
+    padding: 15px 17px;
+    border: 1px solid #e7eee8;
+    border-radius: 10px;
+    background: #fbfdfb;
+    transition: border-color .2s ease, background .2s ease;
+}
+
+.public-guide-faq details[open] {
+    border-color: #cfe4d8;
+    background: #f5faf6;
 }
 
 .public-guide-faq summary {
+    position: relative;
+    padding-right: 28px;
     color: #2b5049;
     font-size: 13px;
     font-weight: 700;
     cursor: pointer;
+}
+
+.public-guide-faq summary::marker {
+    color: #368b7b;
 }
 
 .public-guide-faq details p {
@@ -633,8 +887,11 @@
     display: grid;
     grid-template-columns: 38px 1fr;
     gap: 12px;
-    padding-bottom: 18px;
-    border-bottom: 1px solid #edf1ed;
+    padding: 16px;
+    border: 1px solid #e7eee8;
+    border-radius: 15px;
+    background: #fff;
+    box-shadow: 0 5px 16px rgba(29, 68, 58, .045);
 }
 
 .public-guide-comment-avatar {
@@ -715,5 +972,38 @@
 
     .public-guide-comment-form {
         padding: 15px;
+    }
+
+    .public-guide-story,
+    .public-guide-faq,
+    .public-guide-comments {
+        padding: 18px;
+        border-radius: 17px;
+    }
+
+    .public-guide-card-copy {
+        padding: 19px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .public-guide-card,
+    .public-guide-card-cover img,
+    .public-guide-tour-card,
+    .public-guide-package-card,
+    .public-guide-package-link,
+    .public-guide-home {
+        transition: none;
+    }
+
+    .public-guide-card:hover,
+    .public-guide-tour-card:hover,
+    .public-guide-package-card-link:hover .public-guide-package-card,
+    .public-guide-home:hover {
+        transform: none;
+    }
+
+    .public-guide-card:hover .public-guide-card-cover img {
+        transform: none;
     }
 }

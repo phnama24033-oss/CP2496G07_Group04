@@ -14,8 +14,10 @@
 package com.antravel.tour.service;
 
 import com.antravel.entity.Departure;
+import com.antravel.entity.DmVehicle;
 import com.antravel.entity.Tour;
 import jakarta.ejb.Local;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -36,6 +38,28 @@ public interface DepartureService {
 	 * @return Departure tương ứng
 	 */
 	Departure createDeparture(Departure departure, Integer creatorId);
+
+	/**
+	 * Tạo chuyến và kiểm tra xe đủ chỗ cho số khách dự kiến.
+	 * @param departure Thông tin chuyến
+	 * @param creatorId Mã người tạo tour
+	 * @param expectedGuestCount Số khách dự kiến dùng để xác nhận sức chứa
+	 * @return Departure tương ứng
+	 */
+	Departure createDeparture(Departure departure, Integer creatorId,
+			Integer expectedGuestCount);
+
+	// [LIÊN KẾT CHỨC NĂNG - LOAN] Dùng danh mục xe từ VehicleService;
+	// module tour bổ sung kiểm tra lịch chuyến trước khi trả gợi ý.
+	/**
+	 * Gợi ý xe đang hoạt động, đủ chỗ và không trùng lịch; giữ thứ tự ưu tiên.
+	 * @param startAt Thời gian bắt đầu chuyến
+	 * @param endAt Thời gian kết thúc chuyến
+	 * @param requiredSeats Số ghế tối thiểu cần có
+	 * @return Các phương tiện phù hợp
+	 */
+	List<DmVehicle> findAvailableVehicles(LocalDateTime startAt,
+			LocalDateTime endAt, Integer requiredSeats);
 
 	/**
 	 * Lịch các chuyến của tour

@@ -28,6 +28,10 @@ import java.util.Map;
 @Local
 public interface TemplateService {
 
+    String EVENT_CUSTOMER_CONTRACT = "EVENT_CONTRACT";
+    String EVENT_REQUEST_RECEIVED_MAIL = "EVENT_RECEIVED_MAIL";
+    String EVENT_REQUEST_STATUS_MAIL = "EVENT_STATUS_MAIL";
+
     /**
 - Danh sách mẫu theo loại
      *

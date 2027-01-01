@@ -9,6 +9,7 @@ package com.antravel.event.controller;
 
 import com.antravel.account.service.AccountService;
 import com.antravel.common.BaseController;
+import com.antravel.document.service.DocumentService;
 import com.antravel.entity.EventPackage;
 import com.antravel.entity.EventPackageRequest;
 import com.antravel.entity.UserAccount;
@@ -31,9 +32,13 @@ public class PackageRequestController extends BaseController {
 	private EventPackageRequestService requestService;
 	@EJB
 	private AccountService accountService;
+	// [LIÊN KẾT CHỨC NĂNG - LOAN] Email và bản xem trước dùng module document.
+	@EJB
+	private DocumentService documentService;
 
 	private EventPackage chosen;
 	private EventPackageRequest form = new EventPackageRequest();
+	private String contractPreview;
 
 	@PostConstruct
 	public void init() {
@@ -48,8 +53,13 @@ public class PackageRequestController extends BaseController {
 	public void actionSend() {
 		form.setPackageId(chosen == null ? null : chosen.getPackageId());
 		if (runAction(() -> requestService.send(form, getCurrentUserId()),
-				"Đã gửi yêu cầu. Nhân viên sẽ liên hệ với bạn.")) {
+				null)) {
+			boolean emailSent = documentService
+					.trySendEventPackageRequestMail(form.getRequestId());
 			form = new EventPackageRequest();
+			addInfo(emailSent
+					? "Đã gửi yêu cầu và email xác nhận."
+					: "Đã nhận yêu cầu nhưng chưa gửi được email xác nhận. Vui lòng kiểm tra cấu hình email.");
 		}
 	}
 
@@ -60,8 +70,21 @@ public class PackageRequestController extends BaseController {
 	}
 
 	public void actionStatus(Integer requestId, String status) {
-		runAction(() -> requestService.changeStatus(requestId, status,
-				getCurrentUserId()), "Đã cập nhật yêu cầu.");
+		if (runAction(() -> requestService.changeStatus(requestId, status,
+				getCurrentUserId()), null)) {
+			boolean emailSent = documentService
+					.trySendEventPackageRequestMail(requestId);
+			addInfo(emailSent
+					? "Đã cập nhật yêu cầu và gửi email cho khách."
+					: "Đã cập nhật yêu cầu nhưng chưa gửi được email cho khách. Vui lòng kiểm tra cấu hình email.");
+		}
+	}
+
+	public void actionPreviewContract(Integer requestId) {
+		contractPreview = null;
+		runAction(() -> contractPreview = documentService
+				.previewEventPackageContract(requestId, getCurrentUserId()),
+				null);
 	}
 
 	public List<EventPackage> getPublished() {
@@ -109,6 +132,10 @@ public class PackageRequestController extends BaseController {
 
 	public EventPackageRequest getForm() {
 		return form;
+	}
+
+	public String getContractPreview() {
+		return contractPreview;
 	}
 
 }

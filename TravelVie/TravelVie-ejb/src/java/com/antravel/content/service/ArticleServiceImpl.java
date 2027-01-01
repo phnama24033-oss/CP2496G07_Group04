@@ -28,10 +28,12 @@ import com.antravel.entity.ArticleEvent;
 import com.antravel.entity.ArticleEventPK;
 import com.antravel.entity.ArticleTour;
 import com.antravel.entity.ArticleTourPK;
+import com.antravel.entity.EventPackage;
 import com.antravel.entity.Tour;
 import com.antravel.entity.UserAccount;
 import com.antravel.event.service.EventArticleOption;
 import com.antravel.event.service.EventService;
+import com.antravel.event.service.EventPackageRequestService;
 import com.antravel.common.BusinessRules;
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
@@ -50,12 +52,18 @@ public class ArticleServiceImpl extends AbstractService
 
 	private static final ZoneId BUSINESS_ZONE =
 			ZoneId.of("Asia/Ho_Chi_Minh");
+	private static final List<String> GUIDE_AUTHOR_ROLES = List.of(
+			IConstants.ROLE_OPERATOR, IConstants.ROLE_GUIDE,
+			IConstants.ROLE_ADMIN);
 
 	@EJB
 	private AccountService accountService;
 
 	@EJB
 	private EventService eventService;
+
+	@EJB
+	private EventPackageRequestService eventPackageRequestService;
 
 	@EJB
 	private FilterService filterService;
@@ -74,12 +82,13 @@ public class ArticleServiceImpl extends AbstractService
 		UserAccount author = accountService.findUser(article.getAuthorId());
 		check(author != null
 				&& (IConstants.ROLE_OPERATOR.equals(author.getRoleName())
-						|| IConstants.ROLE_OPERATOR.equals(author.getRoleName())
+						|| IConstants.ROLE_GUIDE.equals(author.getRoleName())
 						|| IConstants.ROLE_ADMIN.equals(author.getRoleName())),
-				"Chỉ người tạo tour, điều hành hoặc quản trị viên được soạn bài.");
+				"Chỉ người tạo tour, hướng dẫn viên, điều hành hoặc quản trị viên được soạn cẩm nang.");
 		article.setTitle(article.getTitle().trim());
 		article.setContent(article.getContent().trim());
 		if (article.getArticleId() == null) {
+			article.setArticleType(Article.TYPE_GUIDE);
 			article.setStatus("DRAFT");
 			article.setViewCount(0);
 			article.setCreatedAt(LocalDateTime.now());
@@ -89,6 +98,8 @@ public class ArticleServiceImpl extends AbstractService
 		}
 		Article stored = require(Article.class, article.getArticleId(),
 				"Không tìm thấy bài viết.");
+		check(isGuideArticle(stored),
+				"Bài đăng cộng đồng không thể sửa trong trang cẩm nang.");
 		check(stored.getAuthorId().equals(article.getAuthorId()),
 				"Bạn không có quyền sửa bài viết này.");
 		check("DRAFT".equals(stored.getStatus())
@@ -107,6 +118,8 @@ public class ArticleServiceImpl extends AbstractService
 	public void submitArticle(Integer articleId, Integer authorId) {
 		Article article = require(Article.class, articleId,
 				"Không tìm thấy bài viết.");
+		check(isGuideArticle(article),
+				"Bài đăng cộng đồng không thuộc quy trình duyệt cẩm nang.");
 		check(article.getAuthorId().equals(authorId),
 				"Bạn không có quyền gửi bài viết này.");
 		check("DRAFT".equals(article.getStatus())
@@ -126,6 +139,8 @@ public class ArticleServiceImpl extends AbstractService
 				"Chỉ quản trị viên mới được duyệt bài viết.");
 		Article article = require(Article.class, articleId,
 				"Không tìm thấy bài viết.");
+		check(isGuideArticle(article),
+				"Bài đăng cộng đồng không thuộc quy trình duyệt cẩm nang.");
 		check("PENDING".equals(article.getStatus()),
 				"Bài viết không ở trạng thái chờ duyệt.");
 		article.setReviewerId(adminId);
@@ -154,8 +169,11 @@ public class ArticleServiceImpl extends AbstractService
 		check(reviewer != null
 				&& IConstants.ROLE_ADMIN.equals(reviewer.getRoleName()),
 				"Chỉ quản trị viên mới được xem bài chờ duyệt.");
-		return require(Article.class, articleId,
+		Article article = require(Article.class, articleId,
 				"Không tìm thấy bài viết.");
+		check(isGuideArticle(article),
+				"Bài đăng cộng đồng không thuộc danh sách cẩm nang.");
+		return article;
 	}
 
 	@Override
@@ -165,7 +183,8 @@ public class ArticleServiceImpl extends AbstractService
 				: accountService.findUser(editorId);
 		check(editor != null
 				&& (IConstants.ROLE_ADMIN.equals(editor.getRoleName())
-						|| IConstants.ROLE_OPERATOR.equals(editor.getRoleName())),
+						|| IConstants.ROLE_OPERATOR.equals(editor.getRoleName())
+						|| IConstants.ROLE_GUIDE.equals(editor.getRoleName())),
 				"Bạn không có quyền sửa bài viết.");
 
 		if (article.getArticleId() == null) {
@@ -176,6 +195,8 @@ public class ArticleServiceImpl extends AbstractService
 
 		Article stored = require(Article.class, article.getArticleId(),
 				"Không tìm thấy bài viết.");
+		check(isGuideArticle(stored),
+				"Bài đăng cộng đồng không thể sửa trong trang cẩm nang.");
 		if (IConstants.ROLE_ADMIN.equals(editor.getRoleName())) {
 			stored.setTitle(article.getTitle().trim());
 			stored.setContent(article.getContent().trim());
@@ -195,8 +216,14 @@ public class ArticleServiceImpl extends AbstractService
 	@Override
 	public List<Article> findAllForAdmin() {
 		return em.createQuery(
-				"SELECT a FROM Article a ORDER BY a.createdAt DESC",
-				Article.class).getResultList();
+				"SELECT a FROM Article a, UserAccount u "
+				+ "WHERE u.userId = a.authorId AND u.roleName IN :roles "
+				+ "AND a.articleType = :articleType "
+				+ "ORDER BY a.createdAt DESC",
+				Article.class)
+				.setParameter("roles", GUIDE_AUTHOR_ROLES)
+				.setParameter("articleType", Article.TYPE_GUIDE)
+				.getResultList();
 	}
 
 	@Override
@@ -208,6 +235,8 @@ public class ArticleServiceImpl extends AbstractService
 				"Chỉ quản trị viên hoặc điều hành mới được xóa bài viết.");
 		Article article = require(Article.class, articleId,
 				"Không tìm thấy bài viết.");
+		check(isGuideArticle(article),
+				"Bài đăng cộng đồng không thể xóa trong trang cẩm nang.");
 		if (IConstants.ROLE_OPERATOR.equals(editor.getRoleName())) {
 			check(article.getCreatedAt() != null
 					&& article.getCreatedAt().isAfter(
@@ -217,8 +246,8 @@ public class ArticleServiceImpl extends AbstractService
 		em.createQuery("DELETE FROM ArticleTour t WHERE t.articleId = :article")
 				.setParameter("article", articleId)
 				.executeUpdate();
-		em.createNativeQuery("DELETE FROM ArticlePackage WHERE articleId = ?1")
-				.setParameter(1, articleId)
+		em.createQuery("DELETE FROM ArticleEvent e WHERE e.articleId = :article")
+				.setParameter("article", articleId)
 				.executeUpdate();
 		em.createQuery("DELETE FROM ArticleComment c WHERE c.articleId = :article")
 				.setParameter("article", articleId)
@@ -230,9 +259,13 @@ public class ArticleServiceImpl extends AbstractService
 	@Override
 	public List<Article> findPublished() {
 		return em.createQuery(
-				"SELECT a FROM Article a "
-				+ "WHERE a.status IN (:approved, :published) "
+				"SELECT a FROM Article a, UserAccount u "
+				+ "WHERE u.userId = a.authorId AND u.roleName IN :roles "
+				+ "AND a.articleType = :articleType "
+				+ "AND a.status IN (:approved, :published) "
 				+ "ORDER BY a.createdAt DESC", Article.class)
+				.setParameter("roles", GUIDE_AUTHOR_ROLES)
+				.setParameter("articleType", Article.TYPE_GUIDE)
 				.setParameter("approved", "APPROVED")
 				.setParameter("published", "PUBLISHED")
 				.getResultList();
@@ -241,8 +274,13 @@ public class ArticleServiceImpl extends AbstractService
 	@Override
 	public List<Article> findPending() {
 		return em.createQuery(
-				"SELECT a FROM Article a WHERE a.status = :status "
+				"SELECT a FROM Article a, UserAccount u "
+				+ "WHERE u.userId = a.authorId AND u.roleName IN :roles "
+				+ "AND a.articleType = :articleType "
+				+ "AND a.status = :status "
 				+ "ORDER BY a.createdAt DESC", Article.class)
+				.setParameter("roles", GUIDE_AUTHOR_ROLES)
+				.setParameter("articleType", Article.TYPE_GUIDE)
 				.setParameter("status", "PENDING")
 				.getResultList();
 	}
@@ -251,8 +289,13 @@ public class ArticleServiceImpl extends AbstractService
 	public List<Article> findArticlesOf(Integer authorId) {
 		check(authorId != null, "Thiếu người dùng.");
 		return em.createQuery(
-				"SELECT a FROM Article a WHERE a.authorId = :author "
+				"SELECT a FROM Article a, UserAccount u "
+				+ "WHERE u.userId = a.authorId AND u.roleName IN :roles "
+				+ "AND a.articleType = :articleType "
+				+ "AND a.authorId = :author "
 				+ "ORDER BY a.createdAt DESC", Article.class)
+				.setParameter("roles", GUIDE_AUTHOR_ROLES)
+				.setParameter("articleType", Article.TYPE_GUIDE)
 				.setParameter("author", authorId)
 				.getResultList();
 	}
@@ -261,6 +304,8 @@ public class ArticleServiceImpl extends AbstractService
 	public Article readArticle(Integer articleId) {
 		Article article = require(Article.class, articleId,
 				"Không tìm thấy bài viết.");
+		check(isGuideArticle(article),
+				"Bài đăng cộng đồng không thuộc trang cẩm nang.");
 		check("APPROVED".equals(article.getStatus())
 				|| "PUBLISHED".equals(article.getStatus()),
 				"Bài viết chưa được xuất bản.");
@@ -274,6 +319,8 @@ public class ArticleServiceImpl extends AbstractService
 	public void tagTour(Integer articleId, Integer tourId) {
 		Article article = require(Article.class, articleId,
 				"Không tìm thấy bài viết.");
+		check(isLinkableArticle(article),
+				"Chỉ được gắn tour với cẩm nang hoặc bài cộng đồng của điều hành.");
 		Tour tour = require(Tour.class, tourId,
 				"Không tìm thấy tour.");
 		check(IConstants.TOUR_APPROVED.equals(tour.getStatus()),
@@ -300,6 +347,8 @@ public class ArticleServiceImpl extends AbstractService
 
 	@Override
 	public void untagTour(Integer articleId, Integer tourId) {
+		check(isLinkableArticle(em.find(Article.class, articleId)),
+				"Chỉ được gỡ tour khỏi cẩm nang hoặc bài cộng đồng của điều hành.");
 		ArticleTourPK key = new ArticleTourPK();
 		key.setArticleId(articleId);
 		key.setTourId(tourId);
@@ -336,6 +385,23 @@ public class ArticleServiceImpl extends AbstractService
 			}
 		}
 		return available;
+	}
+
+	@Override
+	public List<ArticleTour> findAllTagsForReview(Integer articleId,
+			Integer adminId) {
+		UserAccount reviewer = adminId == null
+				? null : accountService.findUser(adminId);
+		check(reviewer != null
+				&& IConstants.ROLE_ADMIN.equals(reviewer.getRoleName()),
+				"Chỉ quản trị viên mới được xem toàn bộ tour gắn với bài viết.");
+		if (articleId == null) return List.of();
+		return em.createQuery(
+				"SELECT t FROM ArticleTour t "
+				+ "WHERE t.articleId = :article ORDER BY t.tourId",
+				ArticleTour.class)
+				.setParameter("article", articleId)
+				.getResultList();
 	}
 
 	private boolean hasBookableDeparture(Integer tourId) {
@@ -388,7 +454,10 @@ public class ArticleServiceImpl extends AbstractService
 
 	@Override
 	public void tagEvent(Integer articleId, Integer eventId, Integer actorId) {
-		require(Article.class, articleId, "Không tìm thấy bài viết.");
+		Article article = require(Article.class, articleId,
+				"Không tìm thấy bài viết.");
+		check(isGuideArticle(article),
+				"Chỉ được gắn sự kiện với bài viết cẩm nang.");
 		EventArticleOption event = eventService.findEventForArticle(
 				eventId, actorId);
 		check(event.isLinkable(), "Không thể gắn sự kiện đã hủy.");
@@ -407,6 +476,8 @@ public class ArticleServiceImpl extends AbstractService
 
 	@Override
 	public void untagEvent(Integer articleId, Integer eventId) {
+		check(isGuideArticle(em.find(Article.class, articleId)),
+				"Chỉ được gỡ sự kiện khỏi bài viết cẩm nang.");
 		ArticleEventPK key = new ArticleEventPK();
 		key.setArticleId(articleId);
 		key.setEventId(eventId);
@@ -426,8 +497,85 @@ public class ArticleServiceImpl extends AbstractService
 				.getResultList();
 	}
 
+	// [LIÊN KẾT CHỨC NĂNG - LOAN] Dùng gói sự kiện đã công khai để khách xem/đăng ký từ Cẩm nang.
+	@Override
+	public List<EventPackage> findPublishedEventPackages() {
+		return eventPackageRequestService.findPublished();
+	}
+
+	@Override
+	public List<EventPackage> findEventPackageTags(Integer articleId) {
+		if (articleId == null) return List.of();
+		return eventPackageRequestService.packagesOf(articleId);
+	}
+
+	@Override
+	public List<EventPackage> findEventPackageTagsForReview(Integer articleId,
+			Integer adminId) {
+		return eventPackageRequestService.packagesOfForArticleReview(
+				articleId, adminId);
+	}
+
+	@Override
+	public void tagEventPackage(Integer articleId, Integer packageId,
+			Integer actorId) {
+		Article article = requireGuidePackageEditor(articleId, actorId);
+		check(eventPackageRequestService.isPublished(packageId),
+				"Chỉ được gắn gói sự kiện đã duyệt và đang công khai.");
+		Number count = (Number) em.createNativeQuery(
+				"SELECT COUNT(*) FROM ArticlePackage "
+				+ "WHERE articleId = ?1 AND packageId = ?2")
+				.setParameter(1, article.getArticleId())
+				.setParameter(2, packageId)
+				.getSingleResult();
+		if (count.intValue() == 0) {
+			em.createNativeQuery(
+					"INSERT INTO ArticlePackage (articleId, packageId) "
+					+ "VALUES (?1, ?2)")
+					.setParameter(1, article.getArticleId())
+					.setParameter(2, packageId)
+					.executeUpdate();
+			em.flush();
+		}
+	}
+
+	@Override
+	public void untagEventPackage(Integer articleId, Integer packageId,
+			Integer actorId) {
+		Article article = requireGuidePackageEditor(articleId, actorId);
+		int deleted = em.createNativeQuery(
+				"DELETE FROM ArticlePackage "
+				+ "WHERE articleId = ?1 AND packageId = ?2")
+				.setParameter(1, article.getArticleId())
+				.setParameter(2, packageId)
+				.executeUpdate();
+		check(deleted == 1, "Gói sự kiện chưa được gắn với bài viết.");
+		em.flush();
+	}
+
+	private Article requireGuidePackageEditor(Integer articleId,
+			Integer actorId) {
+		Article article = articleId == null ? null
+				: em.find(Article.class, articleId);
+		check(article != null && isGuideArticle(article),
+				"Chỉ được gắn gói sự kiện vào bài Cẩm nang.");
+		UserAccount actor = actorId == null ? null
+				: accountService.findUser(actorId);
+		check(actor != null
+				&& (IConstants.ROLE_ADMIN.equals(actor.getRoleName())
+						|| (IConstants.ROLE_OPERATOR.equals(
+								actor.getRoleName())
+								&& actorId.equals(article.getAuthorId()))),
+				"Chỉ Điều hành sở hữu bài viết hoặc Admin được gắn gói sự kiện.");
+		return article;
+	}
+
 	@Override
 	public void countClick(Integer articleId, Integer tourId) {
+		Article article = articleId == null
+				? null : em.find(Article.class, articleId);
+		check(isPublishedTourArticle(article),
+				"Bài viết không công khai hoặc không được phép dẫn tới đặt tour.");
 		ArticleTourPK key = new ArticleTourPK();
 		key.setArticleId(articleId);
 		key.setTourId(tourId);
@@ -445,5 +593,47 @@ public class ArticleServiceImpl extends AbstractService
 		tag.setClickCount(tag.getClickCount() == null
 				? 1 : tag.getClickCount() + 1);
 		em.flush();
+	}
+
+	private boolean isPublishedTourArticle(Article article) {
+		if (article == null || !("APPROVED".equals(article.getStatus())
+				|| "PUBLISHED".equals(article.getStatus()))) {
+			return false;
+		}
+		if (isGuideArticle(article)) {
+			return true;
+		}
+		if (!Article.TYPE_COMMUNITY.equals(article.getArticleType())
+				|| article.getAuthorId() == null) {
+			return false;
+		}
+		UserAccount author = em.find(UserAccount.class, article.getAuthorId());
+		return author != null
+				&& IConstants.ROLE_OPERATOR.equals(author.getRoleName());
+	}
+
+	private boolean isGuideArticle(Article article) {
+		if (article == null
+				|| !Article.TYPE_GUIDE.equals(article.getArticleType())
+				|| article.getAuthorId() == null) {
+			return false;
+		}
+		UserAccount author = em.find(UserAccount.class, article.getAuthorId());
+		return author != null
+				&& GUIDE_AUTHOR_ROLES.contains(author.getRoleName());
+	}
+
+	private boolean isLinkableArticle(Article article) {
+		if (isGuideArticle(article)) {
+			return true;
+		}
+		if (article == null
+				|| !Article.TYPE_COMMUNITY.equals(article.getArticleType())
+				|| article.getAuthorId() == null) {
+			return false;
+		}
+		UserAccount author = em.find(UserAccount.class, article.getAuthorId());
+		return author != null
+				&& IConstants.ROLE_OPERATOR.equals(author.getRoleName());
 	}
 }

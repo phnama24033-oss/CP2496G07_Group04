@@ -22,18 +22,30 @@ public final class ContentReportPdfWriter {
         lines.add("Bieu mau hop dong/email dang bat: "
                 + report.getActiveTemplates() + " / " + report.getTotalTemplates());
         lines.add("");
-        lines.add("Tong bai viet: " + report.getTotalArticles());
-        lines.add("Da xuat ban: " + report.getPublishedCount()
-                + " | Cho duyet: " + report.getPendingCount());
-        lines.add("Ban nhap: " + report.getDraftCount()
-                + " | Da duyet: " + report.getApprovedCount()
-                + " | Tu choi: " + report.getRejectedCount());
+        lines.add("Tong noi dung: " + report.getTotalArticles());
+        lines.add("Cam nang: nhap " + report.getDraftCount()
+                + " | cho duyet " + report.getPendingCount()
+                + " | da duyet " + report.getApprovedCount()
+                + " | da xuat ban " + report.getPublishedCount()
+                + " | tu choi " + report.getRejectedCount());
+        lines.add("Cong dong: nhap " + report.getCommunityDraftCount()
+                + " | cho duyet " + report.getCommunityPendingCount()
+                + " | da duyet " + report.getCommunityApprovedCount()
+                + " | da xuat ban " + report.getCommunityPublishedCount()
+                + " | tu choi " + report.getCommunityRejectedCount()
+                + " | dang an " + report.getCommunityHiddenCount());
         lines.add("");
         lines.add("Tong binh luan: " + report.getTotalComments()
                 + " | Dang hien: " + report.getVisibleComments()
                 + " | Dang an: " + report.getHiddenComments()
                 + " | Gan co: " + report.getFlaggedComments());
         lines.add("Cau hoi goc: " + report.getRootQuestions());
+        lines.add("Luot yeu thich: " + report.getTotalLikes()
+                + " (Cam nang " + report.getGuideLikes()
+                + ", Cong dong " + report.getCommunityLikes() + ")");
+        lines.add("Binh luan: " + report.getTotalContentComments()
+                + " (Cam nang " + report.getGuideComments()
+                + ", Cong dong " + report.getCommunityComments() + ")");
         lines.add("");
         lines.add("KIEM DUYET ANH BINH LUAN");
         lines.add("Cho duyet: " + report.getPendingImageReviewCount()
@@ -52,21 +64,46 @@ public final class ContentReportPdfWriter {
         lines.add("");
         lines.add("HIEU QUA BAI VIET");
         lines.add("Tong luot xem: " + report.getTotalArticleViews()
-                + " | Luot bam dat tour: " + report.getTotalTourClicks());
+                + " (Cam nang " + report.getGuideArticleViews()
+                + ", Cong dong " + report.getCommunityArticleViews() + ")");
+        lines.add("Luot bam dat tour: " + report.getTotalTourClicks()
+                + " (Cam nang " + report.getGuideTourClicks()
+                + ", Cong dong " + report.getCommunityTourClicks() + ")");
         lines.add("Khong the tinh chinh xac chuyen doi bai viet -> don dat: "
                 + "don hang hien khong luu nguon bai viet.");
         lines.add("");
         lines.add("DANH GIA SAU TOUR");
         lines.add("Don hoan thanh: " + report.getCompletedBookingCount()
                 + " | Luot gui danh gia: " + report.getSubmittedReviewCount()
-                + " | Ty le phan hoi: "
-                + format(report.getReviewResponseRate()) + " %");
+                + " | Ty le gui danh gia: "
+                + format(report.getReviewSubmissionRate()) + " %");
         for (ContentReportView.ReviewRatingRow rating
                 : report.getReviewRatings()) {
             lines.add(label(rating.getLabelKey()) + ": "
                     + format(rating.getAverage()) + " / 5 ("
                     + rating.getSampleCount() + " danh gia hien)");
         }
+        lines.add("Trang thai danh gia tour: hien "
+                + report.getVisibleTourReviewCount()
+                + " | an " + report.getHiddenTourReviewCount()
+                + " | cho duyet " + report.getFlaggedTourReviewCount());
+        lines.add("");
+        lines.add("DANH GIA SAU SU KIEN");
+        lines.add("Su kien hoan thanh: " + report.getCompletedEventCount()
+                + " | Luot gui danh gia: "
+                + report.getSubmittedEventReviewCount()
+                + " | Ty le gui danh gia: "
+                + format(report.getEventReviewSubmissionRate()) + " %");
+        for (ContentReportView.ReviewRatingRow rating
+                : report.getEventReviewRatings()) {
+            lines.add(label(rating.getLabelKey()) + ": "
+                    + format(rating.getAverage()) + " / 5 ("
+                    + rating.getSampleCount() + " danh gia hien)");
+        }
+        lines.add("Trang thai danh gia su kien: hien "
+                + report.getVisibleEventReviewCount()
+                + " | an " + report.getHiddenEventReviewCount()
+                + " | cho duyet " + report.getFlaggedEventReviewCount());
         lines.add("");
         lines.add("TAI NGUYEN VA UU TIEN");
         for (ContentReportView.ResourceSummaryRow resource
@@ -91,12 +128,14 @@ public final class ContentReportPdfWriter {
                     + template.getIssuedCount() + " hop dong da phat hanh");
         }
         lines.add("");
-        lines.add("10 BAI VIET MOI TAO");
+        lines.add("10 NOI DUNG MOI TAO");
         for (ContentReportView.ArticleRow row : report.getArticles()) {
             String createdAt = row.getCreatedAt() == null ? ""
                     : DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
                             .format(row.getCreatedAt());
-            lines.add(nullSafe(row.getTitle()) + " | "
+            String articleType = "COMMUNITY".equals(row.getArticleType())
+                    ? "Cong dong" : "Cam nang";
+            lines.add(articleType + " | " + nullSafe(row.getTitle()) + " | "
                     + row.getStatus() + " | " + createdAt);
         }
 

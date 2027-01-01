@@ -2,6 +2,7 @@ package com.antravel.content.controller;
 
 import com.antravel.common.BaseController;
 import com.antravel.common.IConstants;
+import com.antravel.entity.Article;
 import com.antravel.content.service.ContentReportService;
 import com.antravel.content.service.ContentReportView;
 import com.antravel.i18n.UiMessageLocalizer;
@@ -108,16 +109,22 @@ public class ContentReportController extends BaseController
                         message("report.status.published"))
                 .label(message("report.status.rejected"),
                         message("report.status.rejected"))
-                .series(message("report.chart.counts"),
+                .label(message("report.status.hidden"),
+                        message("report.status.hidden"))
+                .series(message("report.articleType.guide"),
                         List.of(report.getDraftCount(), report.getPendingCount(),
                                 report.getApprovedCount(),
                                 report.getPublishedCount(),
-                                report.getRejectedCount()),
-                        TourChartJson.COLOR_NEUTRAL,
-                        TourChartJson.COLOR_WARNING,
-                        TourChartJson.COLOR_GOOD,
-                        TourChartJson.COLOR_MAIN,
-                        TourChartJson.COLOR_DANGER)
+                                report.getRejectedCount(), 0L),
+                        "#087c86")
+                .series(message("report.articleType.community"),
+                        List.of(report.getCommunityDraftCount(),
+                                report.getCommunityPendingCount(),
+                                report.getCommunityApprovedCount(),
+                                report.getCommunityPublishedCount(),
+                                report.getCommunityRejectedCount(),
+                                report.getCommunityHiddenCount()),
+                        "#8b5cf6")
                 .measure(message("report.chart.measure"));
     }
 
@@ -223,8 +230,20 @@ public class ContentReportController extends BaseController
                 return UiMessageLocalizer.localize("Đã xuất bản");
             case "REJECTED":
                 return UiMessageLocalizer.localize("Bị từ chối");
+            case "HIDDEN":
+                return message("report.status.hidden");
             default:
                 return status;
         }
+    }
+
+    public String articleTypeLabel(String articleType) {
+        if (Article.TYPE_GUIDE.equals(articleType)) {
+            return message("report.articleType.guide");
+        }
+        if (Article.TYPE_COMMUNITY.equals(articleType)) {
+            return message("report.articleType.community");
+        }
+        return articleType == null ? "" : articleType;
     }
 }

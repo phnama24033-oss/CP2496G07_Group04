@@ -5,8 +5,11 @@
 
     <p:submenu label="#{msg['nav.content']}"
                icon="pi pi-file-edit"
-               rendered="#{roleBean.canAccess('/DC_DSTemplate.xhtml') or roleBean.canAccess('/NT_DSBaiViet.xhtml') or roleBean.canAccess('/NT_QlyFAQ.xhtml') or roleBean.canAccess('/NT_AnhBinhLuan.xhtml')}">
+           rendered="#{roleBean.customer or roleBean.guide or roleBean.canAccess('/DC_DSTemplate.xhtml') or roleBean.canAccess('/NT_DSBaiViet.xhtml') or roleBean.canAccess('/NT_QLBaiCongDong.xhtml') or roleBean.canAccess('/NT_QlyFAQ.xhtml') or roleBean.canAccess('/NT_AnhBinhLuan.xhtml')}">
 
+    <p:menuitem value="#{msg['topnav.articles']}" outcome="/NT_CamNang"
+                icon="pi pi-book"
+                rendered="#{roleBean.customer or roleBean.guide}"/>
         <p:menuitem value="#{msg['nav.templates']}"
                     outcome="/DC_DSTemplate"
                     icon="pi pi-envelope"
@@ -14,6 +17,9 @@
 
         <p:menuitem value="#{msg['nav.articles']}" outcome="/NT_DSBaiViet" icon="pi pi-book"
                     rendered="#{roleBean.canAccess('/NT_DSBaiViet.xhtml')}"/>
+        <p:menuitem value="#{msg['nav.communityPosts']}"
+                    outcome="/NT_QLBaiCongDong" icon="pi pi-users"
+                    rendered="#{roleBean.canAccess('/NT_QLBaiCongDong.xhtml')}"/>
         <p:menuitem value="#{msg['nav.faqModeration']}" outcome="/NT_QlyFAQ" icon="pi pi-comments"
                     rendered="#{roleBean.canAccess('/NT_QlyFAQ.xhtml')}"/>
         <p:menuitem value="#{msg['nav.commentImages']}" outcome="/NT_AnhBinhLuan"

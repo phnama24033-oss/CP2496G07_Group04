@@ -12,6 +12,7 @@
 package com.antravel.content.servlet;
 
 import com.antravel.common.BusinessException;
+import com.antravel.common.IConstants;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.MultipartConfig;
 import jakarta.servlet.annotation.WebServlet;
@@ -78,13 +79,65 @@ public class ArticleImageServlet extends HttpServlet {
         }
     }
 
+    public static byte[] readStoredImage(String fileName,
+            String runtimeDirectory) throws IOException {
+        if (fileName == null || !fileName.matches(NAME_REGEX)) {
+            throw new IOException("Tên ảnh không hợp lệ.");
+        }
+        List<Path> directories = new ArrayList<>();
+        if (runtimeDirectory != null && !runtimeDirectory.isBlank()) {
+            Path runtime = Paths.get(runtimeDirectory)
+                    .toAbsolutePath().normalize();
+            directories.add(runtime);
+            Path source = resolveSourceArticleImagesDir(runtime);
+            if (source != null) {
+                directories.add(source);
+            }
+        }
+        directories.add(Paths.get(System.getProperty("java.io.tmpdir"),
+                "travelvie-article-images").toAbsolutePath().normalize());
+        for (Path directory : directories) {
+            Path file = directory.resolve(fileName).normalize();
+            if (file.startsWith(directory) && Files.isRegularFile(file)
+                    && Files.size(file) <= MAX_SIZE) {
+                return Files.readAllBytes(file);
+            }
+        }
+        throw new IOException("Không tìm thấy ảnh đã tải lên.");
+    }
+
+    public static String contentType(String fileName) {
+        if (fileName == null) {
+            return null;
+        }
+        String lower = fileName.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".png")) {
+            return "image/png";
+        }
+        if (lower.endsWith(".webp")) {
+            return "image/webp";
+        }
+        if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) {
+            return "image/jpeg";
+        }
+        if (lower.endsWith(".gif")) {
+            return "image/gif";
+        }
+        return null;
+    }
+
     @Override
     protected void doPost(HttpServletRequest request,
             HttpServletResponse response)
             throws ServletException, IOException {
-        Integer userId = (Integer) request.getSession()
-                .getAttribute("userId");
-        if (userId == null) {
+        var session = request.getSession(false);
+        if (session == null || session.getAttribute("userId") == null) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return;
+        }
+        String role = (String) session.getAttribute("roleName");
+        if (!(IConstants.ROLE_OPERATOR.equals(role)
+                || IConstants.ROLE_ADMIN.equals(role))) {
             response.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }

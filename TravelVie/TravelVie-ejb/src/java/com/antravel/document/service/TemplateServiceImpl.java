@@ -32,7 +32,7 @@ import java.util.regex.Pattern;
 
 // [BỔ SUNG CỦA LOAN - LIÊN KẾT CHỨC NĂNG]
 // Dịch vụ mẫu hợp đồng/email được dùng để tạo hợp đồng cố định theo đơn
-// và nội dung email xác nhận, hủy, nhắc lịch, hoàn tiền.
+// tour, hợp đồng sự kiện dự thảo và email nghiệp vụ.
 
 /**
  * Cài đặt TemplateService. Người phụ trách module document viết code trong file
@@ -48,11 +48,19 @@ public class TemplateServiceImpl extends AbstractService implements TemplateServ
     private static final Set<String> TYPES = Set.of(
             IConstants.TEMPLATE_CONTRACT, TEMPLATE_PARTNER_CONTRACT,
             IConstants.TEMPLATE_CONFIRM_MAIL, IConstants.TEMPLATE_REMIND_MAIL,
-            IConstants.TEMPLATE_CANCEL_MAIL, IConstants.TEMPLATE_REFUND_MAIL);
+            IConstants.TEMPLATE_CANCEL_MAIL, IConstants.TEMPLATE_REFUND_MAIL,
+            EVENT_CUSTOMER_CONTRACT, EVENT_REQUEST_RECEIVED_MAIL,
+            EVENT_REQUEST_STATUS_MAIL);
 
     private static final Set<String> CUSTOMER_FIELDS = Set.of(
             "customerName", "tourName", "startDate", "amount",
             "plateNumber");
+
+    private static final Set<String> EVENT_FIELDS = Set.of(
+            "customerName", "customerEmail", "customerPhone", "requestCode",
+            "packageName", "eventType", "eventDate", "guestCount",
+            "locationName", "packageDescription", "basePrice",
+            "priceDisclaimer", "customerNote", "statusLabel", "generatedAt");
 
     private static final Set<String> PARTNER_FIELDS = Set.of(
             "partnerName", "partnerTaxCode", "partnerAddress",
@@ -74,6 +82,24 @@ public class TemplateServiceImpl extends AbstractService implements TemplateServ
             "partnerPhone", "0292 3888 999",
             "partnerEmail", "hopdong@phuongnamtravel.vn",
             "partnerField", "Vận chuyển / Xe du lịch");
+
+    private static final Map<String, String> EVENT_SAMPLE = Map.ofEntries(
+            Map.entry("customerName", "Nguyễn Văn A"),
+            Map.entry("customerEmail", "khach@example.com"),
+            Map.entry("customerPhone", "0900000000"),
+            Map.entry("requestCode", "YCG-1001"),
+            Map.entry("packageName", "Tiệc sinh nhật trọn gói"),
+            Map.entry("eventType", "Sinh nhật"),
+            Map.entry("eventDate", "20/01/2027 18:00"),
+            Map.entry("guestCount", "30"),
+            Map.entry("locationName", "Cần Thơ"),
+            Map.entry("packageDescription", "Trang trí và phục vụ tiệc"),
+            Map.entry("basePrice", "5.000.000 ₫"),
+            Map.entry("priceDisclaimer",
+                    "Giá niêm yết tham khảo, chưa phải giá thương lượng."),
+            Map.entry("customerNote", ""),
+            Map.entry("statusLabel", "Đã tiếp nhận"),
+            Map.entry("generatedAt", "01/01/2027 18:00"));
 
     @Override
     public List<FormTemplate> findTemplates(String templateType) {
@@ -100,15 +126,16 @@ public class TemplateServiceImpl extends AbstractService implements TemplateServ
         check(t.getContent() != null, "Nội dung không được để trống.");
 
         boolean isPartner = TEMPLATE_PARTNER_CONTRACT.equals(type);
-        boolean isContract = IConstants.TEMPLATE_CONTRACT.equals(type) || isPartner;
+        boolean isContract = IConstants.TEMPLATE_CONTRACT.equals(type)
+                || isPartner || EVENT_CUSTOMER_CONTRACT.equals(type);
 
         check(isContract || t.getSubject() != null, "Thư email cần có tiêu đề.");
         if (isContract) {
             t.setSubject(null);
         }
 
-        checkFields(t.getSubject(), isPartner);
-        checkFields(t.getContent(), isPartner);
+        checkFields(t.getSubject(), type);
+        checkFields(t.getContent(), type);
 
         FormTemplate saved = em.merge(t);
         em.flush();
@@ -147,8 +174,10 @@ public class TemplateServiceImpl extends AbstractService implements TemplateServ
     @Override
     public String previewTemplate(Integer templateId) {
         FormTemplate t = require(FormTemplate.class, templateId, "Không tìm thấy biểu mẫu.");
-        Map<String, String> sample = TEMPLATE_PARTNER_CONTRACT.equals(t.getTemplateType())
-                ? PARTNER_SAMPLE : CUSTOMER_SAMPLE;
+        Map<String, String> sample = TEMPLATE_PARTNER_CONTRACT.equals(
+                t.getTemplateType()) ? PARTNER_SAMPLE
+                : isEventTemplate(t.getTemplateType())
+                        ? EVENT_SAMPLE : CUSTOMER_SAMPLE;
         String body = render(t.getContent(), sample);
         return t.getSubject() == null ? body
                 : "Tiêu đề: " + render(t.getSubject(), sample) + "\n\n" + body;
@@ -240,11 +269,14 @@ public class TemplateServiceImpl extends AbstractService implements TemplateServ
                 .executeUpdate();
     }
 
-    private void checkFields(String text, boolean isPartner) {
+    private void checkFields(String text, String type) {
         if (text == null) {
             return;
         }
-        Set<String> allowed = isPartner ? PARTNER_FIELDS : CUSTOMER_FIELDS;
+        boolean isPartner = TEMPLATE_PARTNER_CONTRACT.equals(type);
+        boolean isEvent = isEventTemplate(type);
+        Set<String> allowed = isPartner ? PARTNER_FIELDS
+                : isEvent ? EVENT_FIELDS : CUSTOMER_FIELDS;
         Set<String> unknown = new LinkedHashSet<>();
         Matcher m = FIELD.matcher(text);
         while (m.find()) {
@@ -254,8 +286,16 @@ public class TemplateServiceImpl extends AbstractService implements TemplateServ
         }
         String hint = isPartner
                 ? "{{partnerName}}, {{partnerTaxCode}}, {{partnerAddress}}, {{partnerPhone}}, {{partnerEmail}}, {{partnerField}}"
+                : isEvent
+                        ? "{{customerName}}, {{customerEmail}}, {{customerPhone}}, {{requestCode}}, {{packageName}}, {{eventType}}, {{eventDate}}, {{guestCount}}, {{locationName}}, {{packageDescription}}, {{basePrice}}, {{priceDisclaimer}}, {{customerNote}}, {{statusLabel}}, {{generatedAt}}"
                 : "{{customerName}}, {{tourName}}, {{startDate}}, {{amount}}, {{plateNumber}}";
         check(unknown.isEmpty(), "Trường không hợp lệ: " + unknown + ". Chỉ dùng " + hint + ".");
+    }
+
+    private boolean isEventTemplate(String type) {
+        return EVENT_CUSTOMER_CONTRACT.equals(type)
+                || EVENT_REQUEST_RECEIVED_MAIL.equals(type)
+                || EVENT_REQUEST_STATUS_MAIL.equals(type);
     }
 
     private String render(String text, Map<String, String> values) {

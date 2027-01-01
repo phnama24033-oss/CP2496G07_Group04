@@ -3,6 +3,9 @@
 	xmlns:f="jakarta.faces.core"
 	xmlns:ui="jakarta.faces.facelets"
 	xmlns:p="http://primefaces.org/ui">
+	<!-- [LIÊN KẾT CHỨC NĂNG - LOAN]
+	     Thành phần gói liên quan của bài cẩm nang/Cộng đồng.
+	     packagesOf(articleId) đọc các gói đang công khai qua ArticlePackage. -->
 	<ui:param name="packages" value="#{packageRequestController.packagesOf(
 		publicArticleController.selected.articleId)}"/>
 	<h:panelGroup layout="block" styleClass="public-guide-related-tours"
@@ -22,7 +25,7 @@
 					<p>#{pack.minGuests} - #{pack.maxGuests} khách<br/>
 						#{pack.locationName}</p>
 					<strong>Giá từ <h:outputText value="#{pack.basePrice}"><f:convertNumber pattern="#,##0"/></h:outputText> VND</strong>
-					<h:link value="Chọn gói" outcome="/CUS_DatGoiSuKien"
+					<h:link value="Xem gói" outcome="/NT_GoiSuKien"
 						styleClass="ui-button ui-widget ui-corner-all pkg-choose">
 						<f:param name="packageId" value="#{pack.packageId}"/>
 					</h:link>

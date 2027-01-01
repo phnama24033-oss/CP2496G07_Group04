@@ -41,6 +41,54 @@
                     </div>
                 </header>
 
+                <!-- [LIÊN KẾT CHỨC NĂNG - LOAN] Người tạo tour xử lý đánh giá thấp và sửa nháp phản hồi tại đây. -->
+                <!-- [LIÊN KẾT CHỨC NĂNG - LOAN] Giữ khóa phản hồi theo reviewId dùng chung. -->
+                <ui:fragment rendered="#{roleBean.hasRole('OPERATOR') and not empty reviewController.lowScoreReviews}">
+                <section class="tour-content-card">
+                    <div class="tour-results-heading">
+                        <div>
+                            <h2>Đánh giá sau tour cần lưu ý</h2>
+                            <p>Một hoặc nhiều tiêu chí được chấm 1–2 sao. Nháp dưới đây chỉ lưu trong phiên hiện tại, không tự gửi cho khách.</p>
+                        </div>
+                        <p:commandButton value="Tải lại"
+                                         icon="pi pi-refresh"
+                                         process="@this"
+                                         update="lowScoreReviews growl"
+                                         action="#{reviewController.refreshLowScoreReviews}"
+                                         styleClass="ui-button-secondary"/>
+                    </div>
+                    <p:dataTable id="lowScoreReviews"
+                                 value="#{reviewController.lowScoreReviews}"
+                                 var="lowReview"
+                                 paginator="true"
+                                 rows="10"
+                                 reflow="true"
+                                 emptyMessage="Chưa có đánh giá điểm thấp.">
+                        <p:column headerText="Mã đơn" style="width:90px">
+                            #{lowReview.bookingId}
+                        </p:column>
+                        <p:column headerText="Điểm đánh giá">
+                            Phương tiện: #{lowReview.vehicleRating}/5<br/>
+                            Khách sạn: #{lowReview.hotelRating}/5<br/>
+                            Chương trình: #{lowReview.programRating}/5<br/>
+                            Hướng dẫn viên: #{lowReview.guideRating}/5<br/>
+                            Giá cả: #{lowReview.priceRating}/5
+                        </p:column>
+                        <p:column headerText="Ý kiến khách hàng">
+                            <h:outputText value="#{lowReview.content}" escape="true"/>
+                        </p:column>
+                        <p:column headerText="Nháp phản hồi">
+                            <p:inputTextarea value="#{reviewController.replyDrafts[lowReview.reviewId]}"
+                                             rows="4"
+                                             maxlength="1000"
+                                             autoResize="false"
+                                             style="width:100%"
+                                             ariaLabel="Nháp phản hồi cho đánh giá #{lowReview.reviewId}"/>
+                        </p:column>
+                    </p:dataTable>
+                </section>
+                </ui:fragment>
+
                 <h:panelGroup layout="block" styleClass="stat-filter-strip"
                         rendered="#{tourController.filtered}">
                     <span><i class="pi pi-filter" aria-hidden="true"/>#{tourController.filterLabel}</span>

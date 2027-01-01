@@ -6,6 +6,7 @@ import com.antravel.common.BusinessException;
 import com.antravel.content.service.ArticleService;
 import com.antravel.content.service.CommentService;
 import com.antravel.content.service.FaqService;
+import com.antravel.content.servlet.ArticleVideoServlet;
 import com.antravel.content.servlet.CommentImageServlet;
 import com.antravel.content.util.CommentImageStorage;
 import com.antravel.content.util.ArticleContentPresenter;
@@ -13,6 +14,7 @@ import com.antravel.entity.Article;
 import com.antravel.entity.ArticleComment;
 import com.antravel.entity.ArticleCommentImage;
 import com.antravel.entity.ArticleTour;
+import com.antravel.entity.EventPackage;
 import com.antravel.entity.Faq;
 import com.antravel.entity.Tour;
 import com.antravel.entity.UserAccount;
@@ -69,11 +71,13 @@ public class PublicArticleController extends BaseController
 	private List<Article> publishedArticles = new ArrayList<>();
 	private List<ArticleComment> articleComments = new ArrayList<>();
 	private List<ArticleTour> articleTours = new ArrayList<>();
+	private List<EventPackage> articleEventPackages = new ArrayList<>();
 	private List<String> pendingCommentImageNames = new ArrayList<>();
 	private Map<Integer, List<ArticleCommentImage>> publicCommentImages =
 			new HashMap<>();
 	private List<Faq> faqs = new ArrayList<>();
 	private List<String> detailImages = new ArrayList<>();
+	private List<String> detailImageCaptions = new ArrayList<>();
 	private List<String> detailSections = new ArrayList<>();
 	private Article selected;
 	private Integer selectedRating = 5;
@@ -99,8 +103,10 @@ public class PublicArticleController extends BaseController
 		selected = null;
 		articleComments = new ArrayList<>();
 		articleTours = new ArrayList<>();
+		articleEventPackages = new ArrayList<>();
 		publicCommentImages.clear();
 		detailImages = new ArrayList<>();
+		detailImageCaptions = new ArrayList<>();
 		detailSections = new ArrayList<>();
 		if (articleId == null) {
 			addError("Không tìm thấy bài viết.");
@@ -130,7 +136,13 @@ public class PublicArticleController extends BaseController
 		}
 
 		detailImages = ArticleContentPresenter.imageUrls(selected.getContent());
-		String text = ArticleContentPresenter.withoutImages(selected.getContent());
+		detailImageCaptions = ArticleContentPresenter.imageCaptions(
+				selected.getContent());
+		while (detailImageCaptions.size() < detailImages.size()) {
+			detailImageCaptions.add("");
+		}
+		String text = ArticleContentPresenter.withoutEmbeddedMedia(
+				selected.getContent());
 		for (String line : text.split("\\r?\\n")) {
 			if (!line.trim().isEmpty()) {
 				detailSections.add(line.trim());
@@ -138,7 +150,25 @@ public class PublicArticleController extends BaseController
 		}
 		refreshComments();
 		articleTours = articleService.findTags(articleId);
+		articleEventPackages =
+				articleService.findEventPackageTags(articleId);
 		loadMyReview();
+	}
+
+	public String articleVideoUrl() {
+		String fileName = selected == null ? null
+				: ArticleContentPresenter.videoFileName(selected.getContent());
+		if (!ArticleVideoServlet.isStoredVideo(fileName)) {
+			return null;
+		}
+		return FacesContext.getCurrentInstance()
+				.getExternalContext().getRequestContextPath()
+				+ "/article-video?file=" + fileName;
+	}
+
+	// [LIÊN KẾT CHỨC NĂNG - LOAN] Hiển thị gói sự kiện công khai qua ArticlePackage.
+	public List<EventPackage> getArticleEventPackages() {
+		return articleEventPackages;
 	}
 
 	public String bookTour(Integer tourId) {
@@ -473,6 +503,10 @@ public class PublicArticleController extends BaseController
 
 	public List<String> getDetailImages() {
 		return detailImages;
+	}
+
+	public List<String> getDetailImageCaptions() {
+		return detailImageCaptions;
 	}
 
 	public List<String> getDetailSections() {

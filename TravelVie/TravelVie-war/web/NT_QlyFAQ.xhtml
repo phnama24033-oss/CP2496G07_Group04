@@ -4,6 +4,10 @@
                 xmlns:f="jakarta.faces.core"
                 xmlns:ui="jakarta.faces.facelets"
                 xmlns:p="http://primefaces.org/ui">
+    <!-- [LIÊN KẾT CHỨC NĂNG - LOAN] Mở thẳng tab đánh giá từ thông báo điểm thấp. -->
+    <f:metadata>
+        <f:viewParam name="tab" value="#{faqController.activeTabIndex}"/>
+    </f:metadata>
     <ui:define name="title">#{msg['faq.title']}</ui:define>
     <ui:define name="head">
         <h:outputStylesheet name="css/catalog.css"/>
@@ -169,8 +173,8 @@
                                         #{faq.isActive ? msg['faq.status.active'] : msg['faq.status.inactive']}
                                     </span>
                                 </p:column>
-                                <p:column headerText="#{msg['common.actions']}" style="width:190px">
-                                    <div class="place-actions">
+                                <p:column headerText="#{msg['common.actions']}" style="width:260px">
+                                    <div class="place-actions faq-row-actions">
                                         <p:commandButton value="#{msg['common.edit']}"
                                                          icon="pi pi-pencil"
                                                          styleClass="place-edit-button"
@@ -441,8 +445,9 @@
                         </section>
                     </p:tab>
 
-                    <p:tab title="Đánh giá sau tour (#{reviewController.flaggedReviews.size()})">
+                    <p:tab title="Đánh giá tour/sự kiện (#{reviewController.flaggedReviews.size()})">
                         <section class="content-admin-section">
+                            <!-- [LIÊN KẾT CHỨC NĂNG - LOAN] Hàng chờ dùng chung đánh giá tour và sự kiện. -->
                             <div class="content-admin-section-intro">
                                 <div class="content-admin-section-icon is-danger"><i class="pi pi-star"/></div>
                                 <div>
@@ -472,7 +477,8 @@
                                          emptyMessage="Không có đánh giá cần kiểm duyệt."
                                          styleClass="content-admin-table">
                                 <p:column headerText="Mã đơn" style="width:90px">
-                                    #{review.bookingId}
+                                    <h:outputText value="#{review.reviewType eq 'EVENT' ? 'Sự kiện #' : 'Đơn tour #'}"/>
+                                    <h:outputText value="#{review.reviewType eq 'EVENT' ? review.eventId : review.bookingId}"/>
                                 </p:column>
                                 <p:column headerText="Thời gian" style="width:170px">
                                     <h:outputText value="#{review.createdAt}">
@@ -481,11 +487,11 @@
                                     </h:outputText>
                                 </p:column>
                                 <p:column headerText="Điểm đánh giá" style="width:220px">
-                                    <div>Phương tiện: #{review.vehicleRating}/5</div>
-                                    <div>Khách sạn: #{review.hotelRating}/5</div>
-                                    <div>Chương trình: #{review.programRating}/5</div>
-                                    <div>Hướng dẫn viên: #{review.guideRating}/5</div>
-                                    <div>Giá cả: #{review.priceRating}/5</div>
+                                    <div>#{review.reviewType eq 'EVENT' ? 'Địa điểm' : 'Phương tiện'}: #{review.vehicleRating}/5</div>
+                                    <div>#{review.reviewType eq 'EVENT' ? 'Tổ chức chương trình' : 'Khách sạn'}: #{review.hotelRating}/5</div>
+                                    <div>#{review.reviewType eq 'EVENT' ? 'Chất lượng dịch vụ' : 'Chương trình tour'}: #{review.programRating}/5</div>
+                                    <div>#{review.reviewType eq 'EVENT' ? 'Nhân sự điều phối' : 'Hướng dẫn viên'}: #{review.guideRating}/5</div>
+                                    <div>#{review.reviewType eq 'EVENT' ? 'Chi phí' : 'Giá cả'}: #{review.priceRating}/5</div>
                                 </p:column>
                                 <p:column headerText="Nội dung">
                                     <h:outputText value="#{review.content}"
@@ -496,16 +502,62 @@
                                         <p:commandButton value="Duyệt và công khai"
                                                          icon="pi pi-check"
                                                          styleClass="content-primary-button"
-                                                         action="#{reviewController.approveFlagged(review.bookingId)}"
+                                                         action="#{reviewController.approveFlagged(review.reviewId)}"
                                                          process="@this"
                                                          update="flaggedReviewList alerts"/>
                                         <p:commandButton value="Ẩn đánh giá"
                                                          icon="pi pi-eye-slash"
                                                          styleClass="ui-button-secondary ui-button-outlined"
-                                                         action="#{reviewController.hideFlagged(review.bookingId)}"
+                                                         action="#{reviewController.hideFlagged(review.reviewId)}"
                                                          process="@this"
                                                          update="flaggedReviewList alerts"/>
                                     </div>
+                                </p:column>
+                            </p:dataTable>
+
+                            <!-- [LIÊN KẾT CHỨC NĂNG - LOAN] Nháp trả lời cho đánh giá 1-2 sao; không lưu hoặc gửi tự động. -->
+                            <div class="content-admin-section-intro">
+                                <div class="content-admin-section-icon is-danger"><i class="pi pi-exclamation-circle"/></div>
+                                <div>
+                                    <h2>Đánh giá điểm thấp (tour/sự kiện: #{reviewController.lowScoreReviews.size()})</h2>
+                                    <p>Chỉ cần một tiêu chí từ 1 đến 2 sao là được đưa vào danh sách. Nháp có thể chỉnh sửa nhưng không tự lưu hoặc gửi cho khách.</p>
+                                </div>
+                            </div>
+                            <p:commandButton value="Tải lại đánh giá điểm thấp"
+                                             icon="pi pi-refresh"
+                                             styleClass="content-primary-button"
+                                             action="#{reviewController.refreshLowScoreReviews}"
+                                             process="@this"
+                                             update="lowScoreReviewList alerts"/>
+                            <p:dataTable id="lowScoreReviewList"
+                                         value="#{reviewController.lowScoreReviews}"
+                                         var="lowReview"
+                                         paginator="true"
+                                         rows="10"
+                                         reflow="true"
+                                         emptyMessage="Chưa có đánh giá điểm thấp."
+                                         styleClass="content-admin-table">
+                                <p:column headerText="Mã đơn" style="width:90px">
+                                    <h:outputText value="#{lowReview.reviewType eq 'EVENT' ? 'Sự kiện #' : 'Đơn tour #'}"/>
+                                    <h:outputText value="#{lowReview.reviewType eq 'EVENT' ? lowReview.eventId : lowReview.bookingId}"/>
+                                </p:column>
+                                <p:column headerText="Điểm">
+                                    #{lowReview.reviewType eq 'EVENT' ? 'Địa điểm' : 'Phương tiện'}: #{lowReview.vehicleRating}/5<br/>
+                                    #{lowReview.reviewType eq 'EVENT' ? 'Tổ chức chương trình' : 'Khách sạn'}: #{lowReview.hotelRating}/5<br/>
+                                    #{lowReview.reviewType eq 'EVENT' ? 'Chất lượng dịch vụ' : 'Chương trình tour'}: #{lowReview.programRating}/5<br/>
+                                    #{lowReview.reviewType eq 'EVENT' ? 'Nhân sự điều phối' : 'Hướng dẫn viên'}: #{lowReview.guideRating}/5<br/>
+                                    #{lowReview.reviewType eq 'EVENT' ? 'Chi phí' : 'Giá cả'}: #{lowReview.priceRating}/5
+                                </p:column>
+                                <p:column headerText="Ý kiến khách hàng">
+                                    <h:outputText value="#{lowReview.content}" escape="true"/>
+                                </p:column>
+                                <p:column headerText="Nháp phản hồi">
+                                    <p:inputTextarea value="#{reviewController.replyDrafts[lowReview.reviewId]}"
+                                                     rows="5"
+                                                     maxlength="1000"
+                                                     autoResize="false"
+                                                     style="width:100%"
+                                                     ariaLabel="Nháp phản hồi cho đánh giá #{lowReview.reviewId}"/>
                                 </p:column>
                             </p:dataTable>
                         </section>

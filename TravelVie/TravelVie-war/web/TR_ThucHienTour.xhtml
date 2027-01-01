@@ -95,6 +95,9 @@
 						</section>
 
 						<h:panelGroup id="overduePanel" layout="block">
+							<!-- [LIÊN KẾT CHỨC NĂNG - LOAN] Đồng bộ điểm quá giờ hiện tại cho cảnh báo khoảng cách. -->
+							<span id="overdueCheckinTarget" hidden="hidden"
+									data-stop-id="#{empty fieldController.overdueStop ? '' : fieldController.overdueStop.stop.stopId}"></span>
 							<h:panelGroup layout="block"
 									styleClass="field-delay-banner is-overdue has-actions"
 									rendered="#{not empty fieldController.overdueStop}">
@@ -420,6 +423,7 @@
 						maximumAge: 10000});
 				}
 			</h:outputScript>
+			<h:outputScript name="js/checkin-distance-warning.js" target="body"/>
 			<ui:include src="/WEB-INF/templates/UI_TR_DangTai.xhtml"/>
 		</main>
 	</ui:define>

@@ -164,7 +164,20 @@
                             <p:outputLabel for="address" value="#{msg['cat.24']}"/>
                             <p:inputText id="address"
                                          value="#{placeController.current.address}"
-                                         maxlength="255"/>
+                                         maxlength="255">
+                                <!-- [LIÊN KẾT CHỨC NĂNG - LOAN] Tra địa chỉ bằng geocoder hiện có; vẫn cho chỉnh ghim thủ công. -->
+                                <p:ajax event="blur"
+                                        listener="#{placeController.geocodeAddress}"
+                                        process="@this :mainForm:province"
+                                        update=":mainForm:latitude :mainForm:longitude :mainForm:geocodeStatus :mainForm:alerts"/>
+                            </p:inputText>
+                            <h:panelGroup id="geocodeStatus" layout="block"
+                                          styleClass="place-geocode-status">
+                                <h:outputText value="Tọa độ tự tìm khi rời ô địa chỉ; bạn có thể chỉnh ghim trên bản đồ."/>
+                                <br/>
+                                <h:outputText value="#{placeController.geocodeMessage}"
+                                              rendered="#{not empty placeController.geocodeMessage}"/>
+                            </h:panelGroup>
                         </div>
                         <div class="catalog-field catalog-field-full place-map-action">
                             <span class="place-map-label">#{msg['cat.137']}</span>
@@ -334,8 +347,12 @@
                                              onclick="window.placeMapViewer.open(#{item.latitude},#{item.longitude}); return false;"
                                              rendered="#{not empty item.latitude and not empty item.longitude}"/>
                         </p:column>
-                        <p:column headerText="#{msg['cat.95']}" sortBy="#{item.capacity}" style="min-width:115px; text-align:center;">
-                            <span class="place-capacity"><i class="pi pi-users"/> #{item.capacity}</span>
+                        <p:column headerText="#{msg['cat.95']}"
+                                  sortBy="#{item.capacity}"
+                                  style="min-width:130px; text-align:center;">
+                            <span class="place-capacity"><i class="pi pi-users"/>
+                                #{item.capacity}
+                            </span>
                         </p:column>
                         <p:column headerText="#{msg['cat.87']}" style="min-width:190px;">
                             <h:outputText value="#{placeController.partnerName(item.partnerId)}"/>
@@ -348,7 +365,7 @@
                                 #{item.isHidden ? msg['cat.43'] : msg['cat.44']}
                             </span>
                         </p:column>
-                        <p:column headerText="#{msg['cat.34']}" style="min-width:220px; text-align:center;"
+                        <p:column headerText="#{msg['cat.34']}" style="min-width:300px; text-align:center;"
                                   rendered="#{roleBean.hasRole('ADMIN')}">
                             <div class="place-actions">
                                 <p:commandButton value="#{msg['cat.35']}"

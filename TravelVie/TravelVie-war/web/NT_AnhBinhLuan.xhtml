@@ -9,7 +9,7 @@
         <h:outputStylesheet name="css/comment-image-review.css"/>
     </ui:define>
     <ui:define name="content">
-        <main class="comment-photo-review-page">
+        <main class="content-admin-page comment-photo-review-page">
             <header class="content-admin-hero">
                 <div class="content-admin-hero-copy">
                     <p:button value="Quay lại FAQ / Bình luận"
@@ -22,10 +22,10 @@
                     <span>Ảnh thành viên được giữ ẩn cho đến khi duyệt. Từ chối ảnh spam hoặc phản cảm để ảnh không xuất hiện công khai.</span>
                 </div>
                 <div class="content-admin-hero-badge">
-                    <i class="pi pi-images"/>
+                    <i class="pi pi-shield"/>
                     <div>
-                        <strong>#{commentImageReviewController.images.size()} ảnh cần xem</strong>
-                        <small>Admin và nhân viên điều hành</small>
+                        <strong>Khu vực kiểm duyệt</strong>
+                        <small>Dành cho Admin và điều hành viên</small>
                     </div>
                 </div>
             </header>
@@ -35,39 +35,74 @@
                 <h:panelGroup layout="block"
                               styleClass="comment-photo-review-empty"
                               rendered="#{empty commentImageReviewController.images}">
-                    Chưa có ảnh bình luận cần kiểm duyệt.
+                    <i class="pi pi-check-circle" aria-hidden="true"/>
+                    <h2>Đã xử lý hết ảnh cần duyệt</h2>
+                    <p>Ảnh mới gửi sẽ xuất hiện tại đây để Admin hoặc điều hành viên xem xét.</p>
                 </h:panelGroup>
-                <div class="comment-photo-review-grid">
+                <h:panelGroup layout="block"
+                              styleClass="comment-photo-review-intro"
+                              rendered="#{not empty commentImageReviewController.images}">
+                    <div>
+                        <span class="comment-photo-review-eyebrow">ẢNH BÌNH LUẬN CẦN RÀ SOÁT</span>
+                        <h2>Danh sách ảnh</h2>
+                        <p>Kiểm tra ảnh và nội dung bình luận trước khi công khai.</p>
+                    </div>
+                    <span class="comment-photo-review-total">
+                        <i class="pi pi-images" aria-hidden="true"/>
+                        #{commentImageReviewController.images.size()} ảnh cần xem
+                    </span>
+                </h:panelGroup>
+                <h:panelGroup layout="block"
+                              styleClass="comment-photo-review-grid"
+                              rendered="#{not empty commentImageReviewController.images}">
                     <ui:repeat value="#{commentImageReviewController.images}"
                                var="image">
                         <article class="comment-photo-review-card">
-                            <img src="#{commentImageReviewController.imageUrl(image)}"
-                                 alt="Ảnh đính kèm bình luận"/>
+                            <div class="comment-photo-review-image">
+                                <img src="#{commentImageReviewController.imageUrl(image)}"
+                                     alt="Ảnh đính kèm bình luận"/>
+                                <span class="comment-photo-review-image-label">
+                                    <i class="pi pi-eye-slash" aria-hidden="true"/>
+                                    Chưa công khai
+                                </span>
+                            </div>
                             <div class="comment-photo-review-content">
                                 <span class="content-status is-warning">
                                     #{commentImageReviewController.visibilityLabel(image)}
                                 </span>
-                                <p><strong>Mã bình luận:</strong> #{image.comment.commentId}</p>
-                                <p class="comment-photo-review-text">#{image.comment.content}</p>
+                                <p class="comment-photo-review-meta">
+                                    <i class="pi pi-comments" aria-hidden="true"/>
+                                    Bình luận #<h:outputText value="#{image.comment.commentId}"/>
+                                </p>
+                                <p class="comment-photo-review-text">
+                                    #{image.comment.content}
+                                </p>
                                 <h:panelGroup layout="block"
                                               styleClass="comment-photo-review-actions"
                                               rendered="#{image.visibility eq 'PENDING_REVIEW'}">
                                     <p:commandButton value="Duyệt công khai"
                                                      icon="pi pi-check"
+                                                     styleClass="comment-photo-review-approve"
                                                      action="#{commentImageReviewController.approve(image)}"
                                                      process="@this"
                                                      update="@form"/>
                                     <p:commandButton value="Từ chối / ẩn ảnh"
                                                      icon="pi pi-times"
-                                                     styleClass="ui-button-secondary"
+                                                     styleClass="comment-photo-review-reject ui-button-secondary"
                                                      action="#{commentImageReviewController.reject(image)}"
                                                      process="@this"
                                                      update="@form"/>
                                 </h:panelGroup>
+                                <h:panelGroup layout="block"
+                                              styleClass="comment-photo-review-note"
+                                              rendered="#{image.visibility eq 'STAFF_ONLY'}">
+                                    <i class="pi pi-lock" aria-hidden="true"/>
+                                    Ảnh cũ chỉ dành cho nhân viên xem; không có thao tác duyệt công khai.
+                                </h:panelGroup>
                             </div>
                         </article>
                     </ui:repeat>
-                </div>
+                </h:panelGroup>
             </h:form>
         </main>
     </ui:define>

@@ -164,7 +164,8 @@ public final class RoleAccess {
 		rule("/push", ALL_ROLES.toArray(new String[0]));
 
 		// Bài viết cẩm nang, FAQ, báo cáo nội dung và khách sạn ----
-		rule("/NT_DSBaiViet", ADMIN, OPERATOR, CUSTOMER);
+		rule("/NT_DSBaiViet", ADMIN, OPERATOR, GUIDE);
+		rule("/NT_QLBaiCongDong", ADMIN, OPERATOR, GUIDE, CUSTOMER);
 		rule("/NT_QlyFAQ", ADMIN);
 		rule("/NT_AnhBinhLuan", ADMIN, OPERATOR);
 		rule("/NT_BaoCao", ADMIN);
@@ -234,6 +235,15 @@ public final class RoleAccess {
 			return "HM_Customer";
 		}
 		return "index";
+	}
+
+	/**
+	 * Trang chuyển tới sau khi đăng nhập; khách hàng trở về trang chủ chính.
+	 * @param roleName Vai trò
+	 * @return Tên trang sau đăng nhập
+	 */
+	public static String loginLandingPage(String roleName) {
+		return CUSTOMER.equals(roleName) ? "index" : homePage(roleName);
 	}
 
 	/**

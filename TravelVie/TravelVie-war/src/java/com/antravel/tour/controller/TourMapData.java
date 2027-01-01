@@ -51,6 +51,10 @@ final class TourMapData {
 				.add("lat", place.getLatitude())
 				.add("lng", place.getLongitude())
 				.add("done", checkin != null);
+		// [LIÊN KẾT CHỨC NĂNG - LOAN] Dùng stopId để đối chiếu GPS lúc check-in.
+		if (stop.getStopId() != null) {
+			item.add("stopId", stop.getStopId().intValue());
+		}
 		if (checkin != null && checkin.getDelayMinutes() != null) {
 			item.add("delay", checkin.getDelayMinutes());
 		}

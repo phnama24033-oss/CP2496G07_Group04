@@ -171,6 +171,13 @@
     font-weight: 700;
 }
 
+.place-geocode-status {
+    margin-top: 6px;
+    color: var(--catalog-muted);
+    font-size: .8rem;
+    line-height: 1.45;
+}
+
 .place-fixed-type {
     display: flex;
     align-items: center;
@@ -323,6 +330,7 @@
 
 .place-actions {
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
     gap: 6px;
 }
@@ -471,5 +479,6 @@
     .place-location-actions {
         padding: 14px;
     }
+
 }
 

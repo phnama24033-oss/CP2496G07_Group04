@@ -42,6 +42,7 @@ public class CustomerEventController extends BaseController
 			new ArrayList<CustomerEventView>();
 	private CustomerEventView event;
 	private Integer eventId;
+	private String pageMessage;
 
 
 	// Listeners -------------------------------------------------
@@ -54,11 +55,13 @@ public class CustomerEventController extends BaseController
 
 		if (!IConstants.ROLE_CUSTOMER.equals(getCurrentRole())
 				|| getCurrentUserId() == null) {
-			addError("Bạn cần đăng nhập bằng tài khoản khách hàng.");
+			pageMessage = "Trang chi tiết sự kiện này chỉ dành cho khách hàng. "
+					+ "Nhân viên hãy mở sự kiện từ mục Quản lý sự kiện.";
 			return;
 		}
 		if (idText == null || idText.trim().isEmpty()) {
-			refreshLists();
+			pageMessage = "Chưa có mã sự kiện. Hãy chọn sự kiện từ danh sách "
+					+ "Sự kiện của tôi.";
 			return;
 		}
 		try {
@@ -66,9 +69,9 @@ public class CustomerEventController extends BaseController
 			event = eventCustomerAccessService.findCustomerEvent(eventId,
 					getCurrentUserId());
 		} catch (NumberFormatException e) {
-			addError("Mã sự kiện không hợp lệ.");
+			pageMessage = "Mã sự kiện không hợp lệ.";
 		} catch (BusinessException e) {
-			addError(e.getMessage());
+			pageMessage = e.getMessage();
 		}
 	}
 
@@ -140,5 +143,10 @@ public class CustomerEventController extends BaseController
 
 	public Integer getEventId() {
 		return eventId;
+	}
+
+	// [LIÊN KẾT CHỨC NĂNG - LOAN] Hiển thị lý do thay vì để trang chi tiết trắng.
+	public String getPageMessage() {
+		return pageMessage;
 	}
 }

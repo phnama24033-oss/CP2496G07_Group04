@@ -80,6 +80,7 @@ public class TourController extends BaseController
 	private List<TourStop> stopList = new ArrayList<TourStop>();
 	private List<CancelPolicy> policyList = new ArrayList<CancelPolicy>();
 	private Tour current = new Tour();
+	private Integer expectedHotelGuestCount;
 	private Integer tourId;
 	private boolean formReady;
 	private boolean formInitialized;
@@ -197,6 +198,9 @@ public class TourController extends BaseController
 	public String actionSave() {
 		if (!formReady) {
 			addError("Không thể lưu khi form tour chưa được tải hợp lệ.");
+			return null;
+		}
+		if (!validateHotelGuestCapacity()) {
 			return null;
 		}
 		String message = isOnSale() ? TourText.get("tour.edit.onSale.saved")
@@ -562,9 +566,91 @@ public class TourController extends BaseController
 		if (place == null) {
 			return "";
 		}
-		return place.getPlaceName() + " - " + place.getProvince()
-				+ (Boolean.TRUE.equals(place.getIsHidden())
+		String label = place.getPlaceName() + " - " + place.getProvince();
+		if (IConstants.PLACE_HOTEL.equals(place.getPlaceType())) {
+			label += " · Sức chứa "
+					+ (place.getCapacity() == null
+							? "chưa cập nhật"
+							: place.getCapacity() + " khách")
+					+ " · Ưu tiên "
+					+ (place.getPriority() == null ? 0 : place.getPriority())
+					+ "/5";
+			if (expectedHotelGuestCount != null
+					&& expectedHotelGuestCount > 0
+					&& (place.getCapacity() == null
+							|| place.getCapacity() < expectedHotelGuestCount)) {
+				label += " (sức chứa không đủ - lựa chọn hiện tại)";
+			}
+		}
+		return label + (Boolean.TRUE.equals(place.getIsHidden())
 				? " (đã ẩn - không thể lưu)" : "");
+	}
+
+	private boolean validateHotelGuestCapacity() {
+		if (expectedHotelGuestCount == null || expectedHotelGuestCount <= 0) {
+			return true;
+		}
+		for (TourStop stop : stopList) {
+			if (stop == null || stop.getPlaceId() == null) {
+				continue;
+			}
+			DmPlace place = placeList.stream()
+					.filter(item -> stop.getPlaceId().equals(item.getPlaceId()))
+					.findFirst()
+					.orElse(null);
+			if (place != null
+					&& IConstants.PLACE_HOTEL.equals(place.getPlaceType())
+					&& (place.getCapacity() == null
+							|| place.getCapacity()
+									< expectedHotelGuestCount)) {
+				addError("Khách sạn " + place.getPlaceName()
+						+ " không đủ sức chứa cho "
+						+ expectedHotelGuestCount
+						+ " khách. Vui lòng chọn khách sạn khác.");
+				return false;
+			}
+		}
+		return true;
+	}
+
+	// [LIÊN KẾT CHỨC NĂNG - LOAN] Dùng sức chứa/ưu tiên từ danh mục khách sạn
+	// qua PlaceService; giữ các loại điểm dừng khác nguyên trạng.
+	public List<DmPlace> placeOptions(TourStop stop) {
+		if (expectedHotelGuestCount == null || expectedHotelGuestCount <= 0) {
+			return placeList;
+		}
+		Integer existingPlaceId = stop == null ? null : stop.getPlaceId();
+		return placeList.stream()
+				.filter(place -> !IConstants.PLACE_HOTEL.equals(
+						place.getPlaceType())
+						|| (existingPlaceId != null
+								&& existingPlaceId.equals(place.getPlaceId()))
+						|| (place.getCapacity() != null
+								&& place.getCapacity()
+										>= expectedHotelGuestCount))
+				.toList();
+	}
+
+	public String getHotelSuggestionHint() {
+		if (expectedHotelGuestCount == null || expectedHotelGuestCount <= 0) {
+			return "Nhập số khách dự kiến để lọc khách sạn đủ sức chứa; "
+					+ "khách sạn được sắp theo ưu tiên. Đánh giá hiện chưa "
+					+ "gắn riêng với từng khách sạn.";
+		}
+		long matches = placeList.stream()
+				.filter(place -> IConstants.PLACE_HOTEL.equals(
+						place.getPlaceType()))
+				.filter(place -> !Boolean.TRUE.equals(place.getIsHidden()))
+				.filter(place -> place.getCapacity() != null
+						&& place.getCapacity() >= expectedHotelGuestCount)
+				.count();
+		String result = matches == 0
+				? "Chưa có khách sạn đang hoạt động đủ sức chứa "
+						+ expectedHotelGuestCount + " khách."
+				: "Có " + matches + " khách sạn đủ sức chứa "
+						+ expectedHotelGuestCount + " khách.";
+		return result + " Danh sách xếp ưu tiên cao trước. Đánh giá hiện "
+				+ "chưa gắn riêng với từng khách sạn nên chưa dùng để xếp hạng.";
 	}
 
 	/**
@@ -800,6 +886,14 @@ public class TourController extends BaseController
 	 */
 	public List<DmPlace> getPlaceList() {
 		return placeList;
+	}
+
+	public Integer getExpectedHotelGuestCount() {
+		return expectedHotelGuestCount;
+	}
+
+	public void setExpectedHotelGuestCount(Integer expectedHotelGuestCount) {
+		this.expectedHotelGuestCount = expectedHotelGuestCount;
 	}
 
 	/**

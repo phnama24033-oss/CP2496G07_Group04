@@ -99,6 +99,10 @@ public class RoleBean extends BaseController implements Serializable {
 		return IConstants.ROLE_CUSTOMER.equals(getCurrentRole());
 	}
 
+	public boolean isGuide() {
+		return IConstants.ROLE_GUIDE.equals(getCurrentRole());
+	}
+
 	public boolean isStaff() {
 		return RoleAccess.isStaff(getCurrentRole());
 	}

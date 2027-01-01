@@ -1,0 +1,401 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="http://primefaces.org/ui">
+    <!-- [LOAN] Quản lý bài cộng đồng: gắn tour bằng ArticleTour,
+         gắn gói sự kiện bằng ArticlePackage. -->
+    <ui:define name="title">Cộng đồng</ui:define>
+    <ui:define name="head">
+        <h:outputStylesheet name="css/public-community.css"/>
+        <h:outputStylesheet name="css/community-management.css"/>
+    </ui:define>
+    <ui:define name="content">
+        <main class="community-page community-management-page">
+            <header class="community-shell-header">
+                <span class="community-shell-icon"><i class="pi pi-users"/></span>
+                <div class="community-shell-copy">
+                    <span class="community-eyebrow">TRAVELVIE · CỘNG ĐỒNG</span>
+                    <h1>Cộng đồng</h1>
+                    <p>Chia sẻ khoảnh khắc du lịch với khách hàng, hướng dẫn viên và điều hành.</p>
+                </div>
+            </header>
+
+            <h:form id="communityManageForm" enctype="multipart/form-data">
+                <p:growl id="manageMessages" showDetail="true" life="4000"/>
+                <div class="community-layout">
+                    <aside class="community-sidebar">
+                        <section class="community-side-card community-welcome-card">
+                            <span class="community-side-icon"><i class="pi pi-compass"/></span>
+                            <h2>Cùng nhau khám phá</h2>
+                            <p>Gợi ý điểm đến, kể chuyện chuyến đi và tìm cảm hứng từ cộng đồng du lịch.</p>
+                        </section>
+                        <nav class="community-side-card community-shortcuts" aria-label="Khám phá TravelVie">
+                            <h2>Khám phá</h2>
+                            <h:link outcome="/index" styleClass="community-shortcut">
+                                <i class="pi pi-home"/> Trang chủ
+                            </h:link>
+                            <h:link outcome="/NT_CamNang" styleClass="community-shortcut">
+                                <i class="pi pi-book"/> Cẩm nang du lịch
+                            </h:link>
+                            <h:link outcome="/NT_CongDong" styleClass="community-shortcut is-current">
+                                <i class="pi pi-users"/> Cộng đồng
+                            </h:link>
+                        </nav>
+                        <section class="community-side-card community-guidelines">
+                            <span class="community-guideline-icon"><i class="pi pi-heart"/></span>
+                            <h2>Chia sẻ tích cực</h2>
+                            <p>Tôn trọng trải nghiệm và ý kiến của mọi thành viên.</p>
+                        </section>
+                    </aside>
+
+                    <section class="community-main-column">
+                        <h:panelGroup layout="block" styleClass="community-composer"
+                                      rendered="#{communityPostController.communityAuthorRole}">
+                            <span class="community-avatar"><i class="pi pi-user"/></span>
+                            <div>
+                                <p:commandLink value="Chia sẻ khoảnh khắc trong chuyến đi của bạn..."
+                                               styleClass="community-composer-trigger"
+                                               rendered="#{not communityPostController.showEditor}"
+                                               action="#{communityPostController.prepareNewPost}"
+                                               process="@this" update="@form"/>
+                                <h:panelGroup id="postEditor" layout="block"
+                                              rendered="#{communityPostController.showEditor}">
+                                    <p:inputTextarea id="postText"
+                                                     value="#{communityPostController.postText}"
+                                                     rows="5" maxlength="20000"
+                                                     placeholder="Bạn đang nghĩ gì về chuyến đi?"
+                                                     styleClass="community-post-editor-input"/>
+                                    <h:panelGroup layout="block"
+                                                  styleClass="community-editor-linking"
+                                                  rendered="#{communityPostController.operatorRole}">
+                                        <div class="community-editor-link-field">
+                                            <h:outputLabel for="communityTours" value="Gắn tour"/>
+                                            <p:selectCheckboxMenu id="communityTours"
+                                                                  value="#{communityPostController.selectedTourIds}"
+                                                                  label="Chọn tour"
+                                                                  multiple="true"
+                                                                  filter="true"
+                                                                  filterMatchMode="contains"
+                                                                  updateLabel="true"
+                                                                  scrollHeight="220">
+                                                <f:selectItems value="#{communityPostController.availableTours}"
+                                                               var="tour"
+                                                               itemLabel="#{tour.tourName}"
+                                                               itemValue="#{tour.tourId}"/>
+                                            </p:selectCheckboxMenu>
+                                        </div>
+                                        <div class="community-editor-link-field">
+                                            <h:outputLabel for="communityPackages" value="Gắn gói sự kiện"/>
+                                            <p:selectCheckboxMenu id="communityPackages"
+                                                                  value="#{communityPostController.selectedPackageIds}"
+                                                                  label="Chọn gói sự kiện"
+                                                                  multiple="true"
+                                                                  filter="true"
+                                                                  filterMatchMode="contains"
+                                                                  updateLabel="true"
+                                                                  scrollHeight="220">
+                                                <f:selectItems value="#{communityPostController.availablePackages}"
+                                                               var="pack"
+                                                               itemLabel="#{pack.packageName}"
+                                                               itemValue="#{pack.packageId}"/>
+                                            </p:selectCheckboxMenu>
+                                        </div>
+                                        <small>Khách hàng sẽ thấy các tour hoặc gói sự kiện được gắn sau khi bài đăng.</small>
+                                        <!-- [LIÊN KẾT CHỨC NĂNG - LOAN] Chỉ lấy ảnh từ Cẩm nang đã duyệt. -->
+                                        <div class="community-guide-image-source">
+                                            <h:outputLabel for="guideImageSource"
+                                                           value="Dùng ảnh từ Cẩm nang đã duyệt"/>
+                                            <div class="community-guide-image-toolbar">
+                                                <p:selectOneMenu id="guideImageSource"
+                                                                 value="#{communityPostController.selectedGuideArticleId}">
+                                                    <f:selectItem itemLabel="Chọn Cẩm nang"
+                                                                  itemValue="#{null}"
+                                                                  noSelectionOption="true"/>
+                                                    <f:selectItems value="#{communityPostController.availableGuideArticles}"
+                                                                   var="guide"
+                                                                   itemLabel="#{guide.title}"
+                                                                   itemValue="#{guide.articleId}"/>
+                                                </p:selectOneMenu>
+                                                <p:commandButton value="Xem ảnh"
+                                                                 icon="pi pi-images"
+                                                                 styleClass="ui-button-secondary"
+                                                                 action="#{communityPostController.loadGuideImages}"
+                                                                 process="@this guideImageSource"
+                                                                 update="guideImagePicker manageMessages"/>
+                                            </div>
+                                            <small>Chọn ảnh đã có trong Cẩm nang để đưa vào bài cộng đồng; nội dung bài đăng vẫn do bạn soạn.</small>
+                                            <h:panelGroup id="guideImagePicker" layout="block"
+                                                          styleClass="community-guide-image-picker">
+                                                <ui:repeat value="#{communityPostController.guideSourceImages}"
+                                                           var="guideImage" varStatus="guideImageLoop">
+                                                    <div class="community-guide-image-choice">
+                                                        <img src="#{guideImage}" alt="Ảnh từ Cẩm nang"/>
+                                                        <p:selectBooleanCheckbox
+                                                            value="#{communityPostController.selectedGuideImageFlags[guideImageLoop.index]}"/>
+                                                        <span>Chọn ảnh #{guideImageLoop.index + 1}</span>
+                                                    </div>
+                                                </ui:repeat>
+                                                <p:commandButton value="Thêm ảnh đã chọn"
+                                                                 icon="pi pi-plus"
+                                                                 rendered="#{not empty communityPostController.guideSourceImages}"
+                                                                 action="#{communityPostController.addSelectedGuideImages}"
+                                                                 process="@this guideImagePicker"
+                                                                 update="postImagePreview guideImagePicker manageMessages"/>
+                                            </h:panelGroup>
+                                        </div>
+                                    </h:panelGroup>
+                                    <h:panelGroup id="postImagePreview" layout="block"
+                                                  styleClass="community-image-preview">
+                                        <ui:repeat value="#{communityPostController.postImages}" var="image">
+                                            <div class="community-preview-item">
+                                                <img src="#{image}" alt="Ảnh xem trước"/>
+                                                <p:commandButton icon="pi pi-times"
+                                                                 title="Gỡ ảnh"
+                                                                 styleClass="ui-button-danger ui-button-sm"
+                                                                 action="#{communityPostController.removeImage(image)}"
+                                                                 process="@this"
+                                                                 update="postImagePreview manageMessages"/>
+                                            </div>
+                                        </ui:repeat>
+                                    </h:panelGroup>
+                                    <p:fileUpload id="postImages"
+                                                  mode="advanced" auto="true" multiple="true"
+                                                  fileLimit="5"
+                                                  accept="image/jpeg,image/png,image/gif,image/webp"
+                                                  label="Thêm ảnh"
+                                                  listener="#{communityPostController.handleImageUpload}"
+                                                  process="@this postText"
+                                                  update="postImagePreview manageMessages">
+                                        <p:validateFile fileLimit="5" sizeLimit="5242880"
+                                                        allowTypes="/(\.|\/)(jpe?g|png|gif|webp)$/"/>
+                                    </p:fileUpload>
+                                    <div class="community-composer-footer">
+                                        <span><i class="pi pi-image"/> Ảnh và câu chuyện của bạn</span>
+                                        <div class="community-editor-actions">
+                                            <p:commandButton value="#{empty communityPostController.editingPostId ? 'Chia sẻ' : 'Lưu thay đổi'}"
+                                                             icon="pi pi-send"
+                                                             action="#{communityPostController.savePost}"
+                                                             process="@form"
+                                                             update="@form"/>
+                                            <p:commandButton value="Hủy"
+                                                             icon="pi pi-times"
+                                                             styleClass="ui-button-secondary"
+                                                             action="#{communityPostController.cancelEditing}"
+                                                             process="@this"
+                                                             update="@form"/>
+                                        </div>
+                                    </div>
+                                </h:panelGroup>
+                            </div>
+                        </h:panelGroup>
+
+                        <div class="community-feed-heading">
+                            <div>
+                                <h2>Bài đăng mới nhất</h2>
+                                <p>Chia sẻ từ khách hàng, hướng dẫn viên và điều hành</p>
+                            </div>
+                            <span class="community-feed-count">
+                                <i class="pi pi-comments"/> #{communityPostController.posts.size()} bài
+                            </span>
+                        </div>
+
+                        <div class="community-feed">
+                            <ui:repeat value="#{communityPostController.posts}" var="post">
+                                <article class="community-post-card">
+                                    <header class="community-post-author">
+                                        <span class="community-avatar"><i class="pi pi-user"/></span>
+                                        <div>
+                                            <strong>#{communityPostController.authorName(post)}</strong>
+                                            <time>#{communityPostController.postDate(post)}</time>
+                                        </div>
+                                    </header>
+                                    <div class="community-management-status">
+                                        <span class="community-status #{post.status eq 'HIDDEN' ? 'is-hidden' : ''}">
+                                            #{post.status eq 'HIDDEN' ? 'Đã ẩn' : 'Đang hiển thị'}
+                                        </span>
+                                    </div>
+                                    <div class="community-post-body community-post-open">
+                                        <p class="community-post-excerpt">
+                                            #{communityPostController.postExcerpt(post)}
+                                        </p>
+                                        <ui:fragment rendered="#{not empty communityPostController.postCover(post)}">
+                                            <img class="community-post-cover"
+                                                 src="#{communityPostController.postCover(post)}"
+                                                 alt="Ảnh bài đăng"/>
+                                        </ui:fragment>
+                                    </div>
+                                    <h:panelGroup layout="block"
+                                                  styleClass="community-tour-list"
+                                                  rendered="#{not empty communityPostController.linkedTours(post)}">
+                                        <ui:repeat value="#{communityPostController.linkedTours(post)}" var="tour">
+                                            <article class="community-tour-card">
+                                                <span class="community-tour-icon"><i class="pi pi-map-marker"/></span>
+                                                <div class="community-tour-copy">
+                                                    <span class="community-tour-eyebrow">TOUR ĐƯỢC GẮN VỚI BÀI VIẾT</span>
+                                                    <h3>
+                                                        <h:link outcome="/TR_ChiTietTour"
+                                                                styleClass="community-tour-title-link"
+                                                                rendered="#{roleBean.customer and post.status ne 'HIDDEN'}">
+                                                            <f:param name="tourId" value="#{tour.tourId}"/>
+                                                            #{tour.tourName}
+                                                        </h:link>
+                                                        <h:outputText value="#{tour.tourName}"
+                                                                      rendered="#{not roleBean.customer or post.status eq 'HIDDEN'}"/>
+                                                    </h3>
+                                                    <div class="community-tour-meta">
+                                                        <span><i class="pi pi-clock"/> #{tour.durationDays} ngày</span>
+                                                        <strong>
+                                                            <h:outputText value="#{tour.basePrice}"
+                                                                          rendered="#{not empty tour.basePrice}">
+                                                                <f:convertNumber locale="vi_VN" maxFractionDigits="0"/>
+                                                            </h:outputText>
+                                                            <h:outputText value="Liên hệ"
+                                                                          rendered="#{empty tour.basePrice}"/>
+                                                            <h:outputText value=" ₫"
+                                                                          rendered="#{not empty tour.basePrice}"/>
+                                                        </strong>
+                                                    </div>
+                                                </div>
+                                                <div class="community-tour-actions">
+                                                    <h:link outcome="/TR_ChiTietTour"
+                                                            styleClass="community-tour-detail-button"
+                                                            rendered="#{roleBean.customer and post.status ne 'HIDDEN'}">
+                                                        <f:param name="tourId" value="#{tour.tourId}"/>
+                                                        <i class="pi pi-eye"/> Xem tour
+                                                    </h:link>
+                                                    <p:commandLink styleClass="community-tour-book-button"
+                                                                   action="#{communityPostController.bookTour(post, tour)}"
+                                                                   process="@this" ajax="false"
+                                                                   rendered="#{roleBean.customer and post.status ne 'HIDDEN'}">
+                                                        <i class="pi pi-calendar-plus"/> Đặt ngay
+                                                    </p:commandLink>
+                                                    <h:panelGroup layout="block"
+                                                                  styleClass="community-tour-member-note"
+                                                                  rendered="#{post.status eq 'HIDDEN'}">
+                                                        Bài viết đang ẩn
+                                                    </h:panelGroup>
+                                                </div>
+                                            </article>
+                                        </ui:repeat>
+                                    </h:panelGroup>
+                                    <h:panelGroup layout="block"
+                                                  styleClass="community-package-list"
+                                                  rendered="#{not empty communityPostController.linkedPackages(post)}">
+                                        <ui:repeat value="#{communityPostController.linkedPackages(post)}" var="pack">
+                                            <article class="community-package-card">
+                                                <span class="community-package-icon"><i class="pi pi-calendar"/></span>
+                                                <div class="community-package-copy">
+                                                    <span class="community-package-eyebrow">GÓI SỰ KIỆN ĐƯỢC GẮN</span>
+                                                    <h3>
+                                                        <h:link outcome="/NT_GoiSuKien"
+                                                                styleClass="community-tour-title-link"
+                                                                rendered="#{post.status ne 'HIDDEN'}">
+                                                            <f:param name="packageId" value="#{pack.packageId}"/>
+                                                            #{pack.packageName}
+                                                        </h:link>
+                                                        <h:outputText value="#{pack.packageName}"
+                                                                      rendered="#{post.status eq 'HIDDEN'}"/>
+                                                    </h3>
+                                                    <div class="community-package-meta">
+                                                        <span><i class="pi pi-users"/> #{pack.minGuests}-#{pack.maxGuests} khách</span>
+                                                        <strong>Giá từ
+                                                            <h:outputText value="#{pack.basePrice}">
+                                                                <f:convertNumber locale="vi_VN" maxFractionDigits="0"/>
+                                                            </h:outputText> ₫
+                                                        </strong>
+                                                    </div>
+                                                </div>
+                                                <div class="community-tour-actions">
+                                                    <h:link outcome="/NT_GoiSuKien"
+                                                            styleClass="community-tour-detail-button"
+                                                            rendered="#{post.status ne 'HIDDEN'}">
+                                                        <f:param name="packageId" value="#{pack.packageId}"/>
+                                                        <i class="pi pi-eye"/> Xem gói
+                                                    </h:link>
+                                                    <h:link outcome="/CUS_DatGoiSuKien"
+                                                            styleClass="community-tour-book-button"
+                                                            rendered="#{roleBean.customer and post.status ne 'HIDDEN'}">
+                                                        <f:param name="packageId" value="#{pack.packageId}"/>
+                                                        <i class="pi pi-calendar-plus"/> Chọn gói
+                                                    </h:link>
+                                                    <h:panelGroup layout="block"
+                                                                  styleClass="community-tour-member-note"
+                                                                  rendered="#{post.status eq 'HIDDEN'}">
+                                                        Bài viết đang ẩn
+                                                    </h:panelGroup>
+                                                </div>
+                                            </article>
+                                        </ui:repeat>
+                                    </h:panelGroup>
+                                    <div class="community-post-stats">
+                                        <span class="community-like-count">
+                                            <i class="pi pi-heart-fill"/> #{communityPostController.likes(post)}
+                                        </span>
+                                        <h:link outcome="/NT_CongDong" styleClass="community-comment-count"
+                                                rendered="#{post.status ne 'HIDDEN'}">
+                                            <f:param name="postId" value="#{post.articleId}"/>
+                                            #{communityPostController.commentCount(post)} bình luận
+                                        </h:link>
+                                        <h:panelGroup styleClass="community-comment-count"
+                                                      rendered="#{post.status eq 'HIDDEN'}">
+                                            #{communityPostController.commentCount(post)} bình luận
+                                        </h:panelGroup>
+                                    </div>
+                                    <div class="community-actions community-management-actions">
+                                        <p:commandLink rendered="#{roleBean.loggedIn}"
+                                                       action="#{communityPostController.toggleLike(post)}"
+                                                       process="@this" update="@form"
+                                                       styleClass="community-action #{communityPostController.isLiked(post) ? 'is-liked' : ''}">
+                                            <i class="pi #{communityPostController.isLiked(post) ? 'pi-heart-fill' : 'pi-heart'}"/>
+                                            <span>#{communityPostController.isLiked(post) ? 'Đã thích' : 'Thích'}</span>
+                                        </p:commandLink>
+                                        <p:commandLink rendered="#{communityPostController.canEdit(post)}"
+                                                       action="#{communityPostController.prepareEdit(post)}"
+                                                       process="@this" update="@form"
+                                                       styleClass="community-action">
+                                            <i class="pi pi-pencil"/>
+                                            <span>Sửa bài</span>
+                                        </p:commandLink>
+                                        <p:commandLink rendered="#{communityPostController.adminRole or communityPostController.isOwnPost(post)}"
+                                                       action="#{communityPostController.setPostHidden(post)}"
+                                                       process="@this" update="@form"
+                                                       styleClass="community-action">
+                                            <i class="pi #{post.status eq 'HIDDEN' ? 'pi-eye' : 'pi-eye-slash'}"/>
+                                            <span>#{post.status eq 'HIDDEN' ? 'Khôi phục' : 'Ẩn bài'}</span>
+                                        </p:commandLink>
+                                    </div>
+                                </article>
+                            </ui:repeat>
+                            <h:panelGroup layout="block" styleClass="community-empty"
+                                          rendered="#{empty communityPostController.posts}">
+                                Chưa có bài đăng cộng đồng. Hãy là người đầu tiên chia sẻ trải nghiệm!
+                            </h:panelGroup>
+                        </div>
+                    </section>
+
+                    <aside class="community-sidebar community-sidebar-right">
+                        <section class="community-side-card community-community-card">
+                            <span class="community-side-icon"><i class="pi pi-globe"/></span>
+                            <h2>Cộng đồng TravelVie</h2>
+                            <p>Nơi những người yêu du lịch chia sẻ hành trình và kinh nghiệm thực tế.</p>
+                            <div class="community-community-stat">
+                                <i class="pi pi-comments"/> #{communityPostController.posts.size()} bài chia sẻ
+                            </div>
+                        </section>
+                        <section class="community-side-card community-guidelines">
+                            <h2>Góc chia sẻ</h2>
+                            <ul>
+                                <li>Chia sẻ điểm đến và trải nghiệm thật.</li>
+                                <li>Giữ bình luận thân thiện, tôn trọng.</li>
+                                <li>Không đăng thông tin riêng tư của người khác.</li>
+                            </ul>
+                        </section>
+                        <p class="community-footer-note">TravelVie · Kết nối những hành trình</p>
+                    </aside>
+                </div>
+            </h:form>
+        </main>
+    </ui:define>
+</ui:composition>

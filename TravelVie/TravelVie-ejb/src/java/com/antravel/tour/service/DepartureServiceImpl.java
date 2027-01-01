@@ -36,6 +36,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Cài đặt DepartureService. Người phụ trách module tour viết code trong file
@@ -68,6 +69,20 @@ public class DepartureServiceImpl extends AbstractService
 
 	@Override
 	public Departure createDeparture(Departure departure, Integer creatorId) {
+		return createDepartureInternal(departure, creatorId, null);
+	}
+
+	@Override
+	public Departure createDeparture(Departure departure, Integer creatorId,
+			Integer expectedGuestCount) {
+		check(expectedGuestCount != null && expectedGuestCount > 0,
+				"Số khách dự kiến phải lớn hơn 0.");
+		return createDepartureInternal(departure, creatorId,
+				expectedGuestCount);
+	}
+
+	private Departure createDepartureInternal(Departure departure,
+			Integer creatorId, Integer expectedGuestCount) {
 		check(departure != null,
 				"Vui lòng nhập thông tin chuyến khởi hành.");
 		UserAccount creator = requireTourCreator(creatorId);
@@ -98,6 +113,9 @@ public class DepartureServiceImpl extends AbstractService
 				"Phương tiện không tồn tại hoặc không còn hoạt động.");
 		check(vehicle.getSeatCount() != null && vehicle.getSeatCount() > 0,
 				"Phương tiện chưa có số chỗ hợp lệ.");
+		check(expectedGuestCount == null
+				|| vehicle.getSeatCount() >= expectedGuestCount,
+				"Xe đã chọn không đủ chỗ cho số khách dự kiến.");
 		check(departure.getAdultPrice() != null
 				&& departure.getAdultPrice().signum() > 0,
 				"Giá người lớn phải lớn hơn 0.");
@@ -135,6 +153,34 @@ public class DepartureServiceImpl extends AbstractService
 				String.valueOf(saved.getDepartureId()), null,
 				departureJson(saved));
 		return saved;
+	}
+
+	// [LIÊN KẾT CHỨC NĂNG - LOAN] VehicleService cung cấp xe hoạt động và
+	// đã sắp theo ưu tiên; dịch vụ tour lọc tiếp theo ghế và lịch khởi hành.
+	@Override
+	public List<DmVehicle> findAvailableVehicles(LocalDateTime startAt,
+			LocalDateTime endAt, Integer requiredSeats) {
+		check(startAt != null && endAt != null && endAt.isAfter(startAt),
+				"Thời gian khởi hành và kết thúc không hợp lệ.");
+		check(requiredSeats == null || requiredSeats > 0,
+				"Số ghế cần tìm phải lớn hơn 0.");
+
+		List<DmVehicle> matchingVehicles = vehicleService.findUsable().stream()
+				.filter(vehicle -> requiredSeats == null
+						|| vehicle.getSeatCount() != null
+						&& vehicle.getSeatCount() >= requiredSeats)
+				.collect(Collectors.toList());
+		if (matchingVehicles.isEmpty()) {
+			return matchingVehicles;
+		}
+		List<Integer> vehicleIds = matchingVehicles.stream()
+				.map(DmVehicle::getVehicleId)
+				.collect(Collectors.toList());
+		List<Integer> conflicts = findConflictingVehicleIds(vehicleIds,
+				startAt, endAt);
+		return matchingVehicles.stream()
+				.filter(vehicle -> !conflicts.contains(vehicle.getVehicleId()))
+				.collect(Collectors.toList());
 	}
 
 	@Override
@@ -336,20 +382,28 @@ public class DepartureServiceImpl extends AbstractService
 	 * @return true nếu không có chuyến bị trùng
 	 */
 	private boolean hasVehicleConflict(Departure departure) {
-		Long conflicts = em.createQuery(
-				"SELECT COUNT(d) FROM Departure d "
-				+ "WHERE d.vehicleId = :vehicleId "
+		return !findConflictingVehicleIds(
+				List.of(departure.getVehicleId()), departure.getStartAt(),
+				departure.getEndAt()).isEmpty();
+	}
+
+	private List<Integer> findConflictingVehicleIds(List<Integer> vehicleIds,
+			LocalDateTime startAt, LocalDateTime endAt) {
+		if (vehicleIds.isEmpty()) {
+			return List.of();
+		}
+		return em.createQuery("SELECT DISTINCT d.vehicleId FROM Departure d "
+				+ "WHERE d.vehicleId IN :vehicleIds "
 				+ "AND d.status IN :statuses "
 				+ "AND d.startAt < :endAt AND d.endAt > :startAt",
-				Long.class)
-				.setParameter("vehicleId", departure.getVehicleId())
+				Integer.class)
+				.setParameter("vehicleIds", vehicleIds)
 				.setParameter("statuses", List.of(
 						IConstants.DEPARTURE_SCHEDULED,
 						IConstants.DEPARTURE_RUNNING))
-				.setParameter("startAt", departure.getStartAt())
-				.setParameter("endAt", departure.getEndAt())
-				.getSingleResult();
-		return conflicts > 0;
+				.setParameter("startAt", startAt)
+				.setParameter("endAt", endAt)
+				.getResultList();
 	}
 
 	/**

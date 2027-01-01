@@ -160,6 +160,15 @@ public class TemplateController extends BaseController
         return current != null && "PARTNER_CONTRACT".equals(current.getTemplateType());
     }
 
+    public boolean isEventTemplate() {
+        return current != null && (TemplateService.EVENT_CUSTOMER_CONTRACT
+                .equals(current.getTemplateType())
+                || TemplateService.EVENT_REQUEST_RECEIVED_MAIL
+                        .equals(current.getTemplateType())
+                || TemplateService.EVENT_REQUEST_STATUS_MAIL
+                        .equals(current.getTemplateType()));
+    }
+
     public String typeLabel(String type) {
         if (type == null) {
             return "";
@@ -181,6 +190,12 @@ public class TemplateController extends BaseController
             case "REFUND_MAIL":
                 return localized("template.type.refundMail",
                         "Email xác nhận hoàn tiền");
+            case TemplateService.EVENT_CUSTOMER_CONTRACT:
+                return "Hợp đồng sự kiện (dự thảo)";
+            case TemplateService.EVENT_REQUEST_RECEIVED_MAIL:
+                return "Email tiếp nhận yêu cầu sự kiện";
+            case TemplateService.EVENT_REQUEST_STATUS_MAIL:
+                return "Email cập nhật trạng thái sự kiện";
             default:
                 return type;
         }

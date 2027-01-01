@@ -82,6 +82,19 @@ public class CommentServiceImpl extends AbstractService
 				"Mỗi bình luận được gửi tối đa 3 ảnh.");
 		check(parentId == null || safeImageNames.isEmpty(),
 				"Không thể đính kèm ảnh khi trả lời bình luận.");
+		Article article = require(Article.class, articleId,
+				"Không tìm thấy bài viết.");
+		check("APPROVED".equals(article.getStatus())
+				|| "PUBLISHED".equals(article.getStatus()),
+				"Bài viết chưa được xuất bản.");
+		boolean communityPost =
+				Article.TYPE_COMMUNITY.equals(article.getArticleType());
+		if (communityPost) {
+			check(userId != null,
+					"Đăng nhập để bình luận bài viết cộng đồng.");
+			check(rating == null,
+					"Bài đăng cộng đồng không hỗ trợ đánh giá sao.");
+		}
 		Set<String> uniqueNames = new HashSet<>();
 		for (String fileName : safeImageNames) {
 			check(CommentImageStorage.isValidFileName(fileName)
@@ -93,11 +106,6 @@ public class CommentServiceImpl extends AbstractService
 		if (userId == null) {
 			check(parentId == null && rating == null,
 					"Khách chưa đăng nhập chỉ có thể gửi bình luận, không thể trả lời hoặc chấm sao.");
-			Article article = require(Article.class, articleId,
-					"Không tìm thấy bài viết.");
-			check("APPROVED".equals(article.getStatus())
-					|| "PUBLISHED".equals(article.getStatus()),
-					"Bài viết chưa được xuất bản.");
 		}
 		check(content != null && content.trim().length() >= 3
 				&& content.trim().length() <= 1000,
@@ -108,11 +116,7 @@ public class CommentServiceImpl extends AbstractService
 		ArticleComment comment;
 		if (parentId == null && rating != null) {
 			List<ArticleComment> existing = em.createQuery(
-					"SELECT c FROM ArticleComment c "
-					+ "WHERE c.articleId = :article "
-					+ "AND c.userId = :user "
-					+ "AND c.parentId IS NULL "
-					+ "AND c.rating IS NOT NULL",
+					"SELECT c FROM ArticleComment c WHERE c.articleId = :article AND c.userId = :user AND c.parentId IS NULL AND c.rating IS NOT NULL",
 					ArticleComment.class)
 					.setParameter("article", articleId)
 					.setParameter("user", userId)
@@ -143,7 +147,8 @@ public class CommentServiceImpl extends AbstractService
 		comment.setStatus("VISIBLE");
 		em.flush();
 
-		Faq faq = parentId == null ? faqService.matchQuestion(content) : null;
+		Faq faq = parentId == null && !communityPost
+				? faqService.matchQuestion(content) : null;
 		if (faq != null && newComment) {
 			ArticleComment reply = new ArticleComment();
 			reply.setArticleId(articleId);
@@ -181,8 +186,7 @@ public class CommentServiceImpl extends AbstractService
 			recipients.add(article.getAuthorId());
 		}
 		List<UserAccount> admins = em.createQuery(
-				"SELECT u FROM UserAccount u "
-				+ "WHERE u.roleName = :role",
+				"SELECT u FROM UserAccount u WHERE u.roleName = :role",
 				UserAccount.class)
 				.setParameter("role", IConstants.ROLE_ADMIN)
 				.getResultList();
@@ -202,9 +206,10 @@ public class CommentServiceImpl extends AbstractService
 					? "Bình luận cần kiểm duyệt"
 					: "Có bình luận mới trong bài viết");
 			notification.setContent(flagged
-					? "Một bình luận dưới bài #" + articleId
-							+ " vừa bị bộ lọc gắn cờ."
-					: "Có bình luận đánh giá mới dưới bài #" + articleId + ".");
+					? "Một bình luận dưới bài #%d vừa bị bộ lọc gắn cờ."
+							.formatted(articleId)
+					: "Có bình luận đánh giá mới dưới bài #%d."
+							.formatted(articleId));
 			notification.setCreatedAt(LocalDateTime.now());
 			em.persist(notification);
 		}
@@ -214,12 +219,8 @@ public class CommentServiceImpl extends AbstractService
 	public List<ArticleComment> findComments(Integer articleId,
 			boolean includeHidden) {
 		String jpql = includeHidden
-				? "SELECT c FROM ArticleComment c WHERE c.articleId = :article "
-				+ "AND (c.content IS NULL OR c.content <> '#') "
-				+ "ORDER BY c.createdAt ASC"
-				: "SELECT c FROM ArticleComment c WHERE c.articleId = :article "
-				+ "AND (c.content IS NULL OR c.content <> '#') "
-				+ "AND c.status = 'VISIBLE' ORDER BY c.createdAt ASC";
+				? "SELECT c FROM ArticleComment c WHERE c.articleId = :article AND (c.content IS NULL OR c.content <> '#') ORDER BY c.createdAt ASC"
+				: "SELECT c FROM ArticleComment c WHERE c.articleId = :article AND (c.content IS NULL OR c.content <> '#') AND c.status = 'VISIBLE' ORDER BY c.createdAt ASC";
 		return em.createQuery(jpql, ArticleComment.class)
 				.setParameter("article", articleId)
 				.getResultList();
@@ -227,8 +228,7 @@ public class CommentServiceImpl extends AbstractService
 
 	@Override
 	public List<ArticleComment> findFlagged() {
-		return em.createQuery("SELECT c FROM ArticleComment c "
-				+ "WHERE c.status = 'FLAGGED' ORDER BY c.createdAt DESC",
+		return em.createQuery("SELECT c FROM ArticleComment c WHERE c.status = 'FLAGGED' ORDER BY c.createdAt DESC",
 				ArticleComment.class).getResultList();
 	}
 
@@ -237,14 +237,7 @@ public class CommentServiceImpl extends AbstractService
 		if (authorId == null) {
 			return List.of();
 		}
-		return em.createQuery("SELECT c FROM ArticleComment c "
-				+ "WHERE c.articleId IN "
-				+ "(SELECT a.articleId FROM Article a WHERE a.authorId = :author) "
-				+ "AND c.parentId IS NULL "
-				+ "AND (c.content IS NULL OR c.content <> '#') "
-				+ "AND c.status = 'VISIBLE' "
-				+ "AND NOT EXISTS (SELECT r FROM ArticleComment r "
-				+ "WHERE r.parentId = c.commentId)",
+		return em.createQuery("SELECT c FROM ArticleComment c WHERE c.articleId IN (SELECT a.articleId FROM Article a WHERE a.authorId = :author) AND c.parentId IS NULL AND (c.content IS NULL OR c.content <> '#') AND c.status = 'VISIBLE' AND NOT EXISTS (SELECT r FROM ArticleComment r WHERE r.parentId = c.commentId)",
 				ArticleComment.class)
 				.setParameter("author", authorId)
 				.getResultList();
@@ -290,10 +283,7 @@ public class CommentServiceImpl extends AbstractService
 	@Override
 	public List<ArticleComment> findAllComments() {
 		// [BỔ SUNG CỦA LOAN] Trang quản trị cần cả bình luận visible/hidden/flagged.
-		return em.createQuery("SELECT c FROM ArticleComment c "
-				+ "WHERE c.content IS NULL OR c.content <> '#' "
-				+ "ORDER BY c.articleId ASC, c.createdAt DESC, "
-				+ "c.commentId DESC",
+		return em.createQuery("SELECT c FROM ArticleComment c WHERE c.content IS NULL OR c.content <> '#' ORDER BY c.articleId ASC, c.createdAt DESC, c.commentId DESC",
 				ArticleComment.class).getResultList();
 	}
 
@@ -306,9 +296,7 @@ public class CommentServiceImpl extends AbstractService
 		ArticleComment comment = require(ArticleComment.class, commentId,
 				"Không tìm thấy bình luận.");
 		List<ArticleCommentImage> images = em.createQuery(
-				"SELECT i FROM ArticleCommentImage i "
-				+ "WHERE i.comment.commentId = :comment "
-				+ "OR i.comment.parentId = :comment",
+				"SELECT i FROM ArticleCommentImage i WHERE i.comment.commentId = :comment OR i.comment.parentId = :comment",
 				ArticleCommentImage.class)
 				.setParameter("comment", commentId)
 				.getResultList();
@@ -316,8 +304,7 @@ public class CommentServiceImpl extends AbstractService
 			CommentImageStorage.delete(image.getFileName());
 			em.remove(image);
 		}
-		em.createQuery("DELETE FROM ArticleComment r "
-				+ "WHERE r.parentId = :comment")
+		em.createQuery("DELETE FROM ArticleComment r WHERE r.parentId = :comment")
 				.setParameter("comment", commentId)
 				.executeUpdate();
 		em.remove(comment);
@@ -329,12 +316,7 @@ public class CommentServiceImpl extends AbstractService
 		if (articleId == null) {
 			return List.of();
 		}
-		return em.createQuery("SELECT i FROM ArticleCommentImage i "
-				+ "JOIN FETCH i.comment c "
-				+ "WHERE c.articleId = :articleId "
-				+ "AND i.visibility = :visibility "
-				+ "AND c.status = 'VISIBLE' "
-				+ "ORDER BY i.createdAt ASC",
+		return em.createQuery("SELECT i FROM ArticleCommentImage i JOIN FETCH i.comment c WHERE c.articleId = :articleId AND i.visibility = :visibility AND c.status = 'VISIBLE' ORDER BY i.createdAt ASC",
 				ArticleCommentImage.class)
 				.setParameter("articleId", articleId)
 				.setParameter("visibility", APPROVED)
@@ -344,10 +326,7 @@ public class CommentServiceImpl extends AbstractService
 	@Override
 	public List<ArticleCommentImage> findImagesForReview(Integer viewerId) {
 		requireImageReviewer(viewerId);
-		return em.createQuery("SELECT i FROM ArticleCommentImage i "
-				+ "JOIN FETCH i.comment c "
-				+ "WHERE i.visibility IN :visibilities "
-				+ "ORDER BY i.createdAt DESC",
+		return em.createQuery("SELECT i FROM ArticleCommentImage i JOIN FETCH i.comment c WHERE i.visibility IN :visibilities ORDER BY i.createdAt DESC",
 				ArticleCommentImage.class)
 				.setParameter("visibilities", List.of(STAFF_ONLY, PENDING_REVIEW))
 				.getResultList();
@@ -356,8 +335,7 @@ public class CommentServiceImpl extends AbstractService
 	@Override
 	public boolean canViewImage(String fileName, Integer viewerId) {
 		List<ArticleCommentImage> matches = em.createQuery(
-				"SELECT i FROM ArticleCommentImage i "
-				+ "JOIN FETCH i.comment c WHERE i.fileName = :fileName",
+				"SELECT i FROM ArticleCommentImage i JOIN FETCH i.comment c WHERE i.fileName = :fileName",
 				ArticleCommentImage.class)
 				.setParameter("fileName", fileName)
 				.setMaxResults(1)

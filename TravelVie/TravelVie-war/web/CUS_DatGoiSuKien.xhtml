@@ -6,6 +6,23 @@
 	xmlns:p="http://primefaces.org/ui">
 	<ui:define name="title">Đặt gói sự kiện</ui:define>
 	<ui:define name="content">
+		<script>
+			function printEventContract() {
+				var source = document.getElementById('form:contractPreviewText');
+				if (!source) return;
+				var printWindow = window.open('', '_blank');
+				if (!printWindow) return;
+				var pre = printWindow.document.createElement('pre');
+				pre.style.whiteSpace = 'pre-wrap';
+				pre.style.fontFamily = 'Arial, sans-serif';
+				pre.style.fontSize = '12pt';
+				pre.textContent = source.innerText || source.textContent;
+				printWindow.document.title = 'Du thao hop dong su kien';
+				printWindow.document.body.appendChild(pre);
+				printWindow.focus();
+				printWindow.print();
+			}
+		</script>
 		<h:form id="form">
 			<p:messages id="alerts" closable="true"/>
 			<h:panelGroup layout="block"
@@ -34,7 +51,30 @@
 				<p:column headerText="Ngày tổ chức"><h:outputText value="#{item.startAt}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText></p:column>
 				<p:column headerText="Số khách">#{item.guestCount}</p:column>
 				<p:column headerText="Trạng thái">#{packageRequestController.statusLabel(item.status)}</p:column>
+				<p:column headerText="Hợp đồng dự thảo">
+					<p:commandButton value="Xem / in"
+						rendered="#{item.status eq 'CONFIRMED'}"
+						process="@this"
+						update=":form:contractPreview :form:alerts"
+						action="#{packageRequestController.actionPreviewContract(item.requestId)}"
+						oncomplete="PF('eventContractDialog').show();"/>
+				</p:column>
 			</p:dataTable>
+			<p:dialog id="contractDialog" widgetVar="eventContractDialog"
+				header="Dự thảo hợp đồng sự kiện" modal="true" responsive="true"
+				width="760">
+				<p>Bản xem trước dùng giá niêm yết tham khảo, chưa có giá thương lượng hoặc điều khoản thanh toán và không được lưu vào hồ sơ.</p>
+				<h:panelGroup id="contractPreview" layout="block">
+					<h:outputText id="contractPreviewText"
+						value="#{packageRequestController.contractPreview}"
+						rendered="#{not empty packageRequestController.contractPreview}"
+						style="display:block; white-space:pre-wrap;"/>
+					<h:outputText value="Không tạo được bản xem trước. Hãy kiểm tra thông báo hoặc mẫu hợp đồng đang bật."
+						rendered="#{empty packageRequestController.contractPreview}"/>
+				</h:panelGroup>
+				<p:commandButton type="button" value="In / Lưu PDF"
+					icon="pi pi-print" onclick="printEventContract();"/>
+			</p:dialog>
 		</h:form>
 	</ui:define>
 </ui:composition>

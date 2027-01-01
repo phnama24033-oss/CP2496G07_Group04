@@ -70,8 +70,10 @@ public class DepartureController extends BaseController
 
 	private List<TripStat> departureRows = new ArrayList<TripStat>();
 	private List<Tour> availableTours = new ArrayList<Tour>();
+	private List<DmVehicle> usableVehicleList = new ArrayList<DmVehicle>();
 	private List<DmVehicle> vehicleList = new ArrayList<DmVehicle>();
 	private Departure current = new Departure();
+	private Integer expectedGuestCount;
 	private Departure selectedDeparture;
 	private String cancelReason;
 	private boolean listInitialized;
@@ -114,7 +116,8 @@ public class DepartureController extends BaseController
 		formInitialized = true;
 		runAction(() -> {
 			loadAvailableTours();
-			vehicleList = vehicleService.findUsable();
+			usableVehicleList = vehicleService.findUsable();
+			vehicleList = new ArrayList<DmVehicle>(usableVehicleList);
 			current = new Departure();
 			if (!availableTours.isEmpty()) {
 				current.setTourId(availableTours.get(0).getTourId());
@@ -131,6 +134,45 @@ public class DepartureController extends BaseController
 		if (tour != null) {
 			current.setAdultPrice(tour.getBasePrice());
 			suggestEndAt();
+		}
+		refreshVehicleSuggestions();
+	}
+
+	// [LIÊN KẾT CHỨC NĂNG - LOAN] VehicleService lấy xe hoạt động;
+	// DepartureService lọc trùng lịch và số ghế cho màn hình tạo chuyến.
+	public void onStartAtChange() {
+		suggestEndAt();
+		refreshVehicleSuggestions();
+	}
+
+	public void refreshVehicleSuggestions() {
+		runAction(this::applyVehicleSuggestions, null);
+	}
+
+	private void applyVehicleSuggestions() {
+		usableVehicleList = vehicleService.findUsable();
+		if (expectedGuestCount == null || expectedGuestCount <= 0) {
+			vehicleList = new ArrayList<DmVehicle>(usableVehicleList);
+		} else if (current.getStartAt() != null
+				&& current.getEndAt() != null
+				&& current.getEndAt().isAfter(current.getStartAt())) {
+			vehicleList = departureService.findAvailableVehicles(
+					current.getStartAt(), current.getEndAt(),
+					expectedGuestCount);
+		} else {
+			vehicleList = usableVehicleList.stream()
+					.filter(vehicle -> vehicle.getSeatCount() != null
+							&& vehicle.getSeatCount() >= expectedGuestCount)
+					.toList();
+		}
+
+		if (current.getVehicleId() != null
+				&& vehicleList.stream().noneMatch(vehicle ->
+						Objects.equals(vehicle.getVehicleId(),
+								current.getVehicleId()))) {
+			current.setVehicleId(null);
+			addInfo("Xe đã chọn không còn phù hợp với số khách hoặc lịch. "
+					+ "Vui lòng chọn lại.");
 		}
 	}
 
@@ -179,7 +221,8 @@ public class DepartureController extends BaseController
 	 */
 	public String actionSave() {
 		if (runAction(() -> departureService.createDeparture(current,
-				getCurrentUserId()), "Đã tạo chuyến khởi hành.")) {
+				getCurrentUserId(), expectedGuestCount),
+				"Đã tạo chuyến khởi hành.")) {
 			FacesContext.getCurrentInstance().getExternalContext()
 					.getFlash().setKeepMessages(true);
 			return "TR_DSChuyen?faces-redirect=true";
@@ -316,7 +359,29 @@ public class DepartureController extends BaseController
 			return "";
 		}
 		return vehicle.getVehicleName() + " - " + vehicle.getPlateNumber()
-				+ " (" + vehicle.getSeatCount() + " chỗ)";
+				+ " (" + vehicle.getSeatCount() + " chỗ · Ưu tiên "
+				+ (vehicle.getPriority() == null ? 0 : vehicle.getPriority())
+				+ "/5)";
+	}
+
+	public String getVehicleSuggestionHint() {
+		if (expectedGuestCount == null || expectedGuestCount <= 0) {
+			return "Nhập số khách dự kiến để lọc xe đủ chỗ. Xe được sắp theo "
+					+ "mức ưu tiên từ cao xuống thấp.";
+		}
+		if (current.getStartAt() == null || current.getEndAt() == null) {
+			return "Danh sách đã lọc theo số khách; nhập đủ thời gian để kiểm "
+					+ "tra trùng lịch.";
+		}
+		if (!current.getEndAt().isAfter(current.getStartAt())) {
+			return "Thời gian kết thúc phải sau thời gian khởi hành.";
+		}
+		if (vehicleList.isEmpty()) {
+			return "Không có xe vừa đủ chỗ vừa trống lịch trong khoảng thời "
+					+ "gian này. Hãy đổi thời gian hoặc số khách dự kiến.";
+		}
+		return "Đã lọc xe đủ " + expectedGuestCount
+				+ " chỗ và không trùng lịch; xe ưu tiên cao được xếp trước.";
 	}
 
 	// Getters and Setters ----------------------------------------
@@ -340,6 +405,18 @@ public class DepartureController extends BaseController
 	 */
 	public List<DmVehicle> getVehicleList() {
 		return vehicleList;
+	}
+
+	public List<DmVehicle> getUsableVehicleList() {
+		return usableVehicleList;
+	}
+
+	public Integer getExpectedGuestCount() {
+		return expectedGuestCount;
+	}
+
+	public void setExpectedGuestCount(Integer expectedGuestCount) {
+		this.expectedGuestCount = expectedGuestCount;
 	}
 
 	/**

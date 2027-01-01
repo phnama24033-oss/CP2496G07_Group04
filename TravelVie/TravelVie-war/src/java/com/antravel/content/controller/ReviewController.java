@@ -26,7 +26,9 @@ import jakarta.faces.view.ViewScoped;
 import jakarta.inject.Named;
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -61,6 +63,9 @@ public class ReviewController extends BaseController
 	private String content = "";
 	private Boolean reviewEnabled;
 	private List<TourReview> flaggedReviews = new ArrayList<>();
+	// [LIÊN KẾT CHỨC NĂNG - LOAN] Nháp phản hồi chỉ sống trong view, không lưu/gửi.
+	private List<TourReview> lowScoreReviews = new ArrayList<>();
+	private Map<Integer, String> replyDrafts = new HashMap<>();
 
 
 	// Constructors -------------------------------------------------
@@ -72,6 +77,10 @@ public class ReviewController extends BaseController
 	public void init() {
 		if (IConstants.ROLE_ADMIN.equals(getCurrentRole())) {
 			refreshFlaggedReviews();
+		}
+		if (IConstants.ROLE_ADMIN.equals(getCurrentRole())
+				|| IConstants.ROLE_OPERATOR.equals(getCurrentRole())) {
+			refreshLowScoreReviews();
 		}
 	}
 
@@ -98,14 +107,8 @@ public class ReviewController extends BaseController
 			addError("Hãy chọn đơn đặt tour cần đánh giá.");
 			return;
 		}
-		TourReview review = new TourReview();
+		TourReview review = createReview();
 		review.setBookingId(bookingId);
-		review.setVehicleRating(toShort(vehicleRating));
-		review.setHotelRating(toShort(hotelRating));
-		review.setProgramRating(toShort(programRating));
-		review.setGuideRating(toShort(guideRating));
-		review.setPriceRating(toShort(priceRating));
-		review.setContent(content);
 		TourReview[] submitted = new TourReview[1];
 		if (runAction(() -> submitted[0] = reviewService.submitReview(
 				review, getCurrentUserId()), null)) {
@@ -117,6 +120,53 @@ public class ReviewController extends BaseController
 					: "Cảm ơn bạn, đánh giá đã được gửi.");
 			bookingId = null;
 		}
+	}
+
+	// [LIÊN KẾT CHỨC NĂNG - LOAN] Cùng biểu mẫu đánh giá, liên kết theo sự kiện.
+	public boolean isEventReviewAvailable(Integer eventId) {
+		return isReviewEnabled()
+				&& IConstants.ROLE_CUSTOMER.equals(getCurrentRole())
+				&& reviewService.canReviewEvent(eventId, getCurrentUserId());
+	}
+
+	public boolean hasEventReview(Integer eventId) {
+		return IConstants.ROLE_CUSTOMER.equals(getCurrentRole())
+				&& reviewService.hasEventReview(eventId, getCurrentUserId());
+	}
+
+	public void submitEventReview(Integer eventId) {
+		if (!isReviewEnabled()) {
+			addError("Chức năng đánh giá sau sự kiện hiện chưa được bật.");
+			return;
+		}
+		TourReview review = createReview();
+		TourReview[] submitted = new TourReview[1];
+		if (runAction(() -> submitted[0] = reviewService.submitEventReview(
+				review, eventId, getCurrentUserId()), null)) {
+			boolean flagged = submitted[0] != null
+					&& IConstants.REVIEW_FLAGGED.equals(
+							submitted[0].getStatus());
+			addInfo(flagged
+					? "Đánh giá đã được ghi nhận và chuyển Admin rà soát."
+					: "Cảm ơn bạn, đánh giá sự kiện đã được gửi.");
+			content = "";
+			vehicleRating = 5;
+			hotelRating = 5;
+			programRating = 5;
+			guideRating = 5;
+			priceRating = 5;
+		}
+	}
+
+	private TourReview createReview() {
+		TourReview review = new TourReview();
+		review.setVehicleRating(toShort(vehicleRating));
+		review.setHotelRating(toShort(hotelRating));
+		review.setProgramRating(toShort(programRating));
+		review.setGuideRating(toShort(guideRating));
+		review.setPriceRating(toShort(priceRating));
+		review.setContent(content);
+		return review;
 	}
 
 	public void refreshFlaggedReviews() {
@@ -135,17 +185,73 @@ public class ReviewController extends BaseController
 		}
 	}
 
-	public void approveFlagged(Integer bookingId) {
-		resolveFlagged(bookingId, IConstants.REVIEW_VISIBLE,
+	// [LIÊN KẾT CHỨC NĂNG - LOAN] Nạp đánh giá thấp cho Admin/người tạo tour.
+	public void refreshLowScoreReviews() {
+		if (!IConstants.ROLE_ADMIN.equals(getCurrentRole())
+				&& !IConstants.ROLE_OPERATOR.equals(getCurrentRole())) {
+			lowScoreReviews = new ArrayList<>();
+			replyDrafts.clear();
+			return;
+		}
+		Integer managerId = getCurrentUserId();
+		if (managerId == null) {
+			addError("Không xác định được tài khoản quản lý đánh giá.");
+			return;
+		}
+		if (runAction(() -> lowScoreReviews =
+				reviewService.findLowScoreReviews(managerId), null)) {
+			for (TourReview review : lowScoreReviews) {
+				replyDrafts.putIfAbsent(review.getReviewId(),
+						createReplyDraft(review));
+			}
+		} else {
+			lowScoreReviews = new ArrayList<>();
+		}
+	}
+
+	private String createReplyDraft(TourReview review) {
+		List<String> areas = new ArrayList<>();
+		boolean eventReview = TourReview.TYPE_EVENT.equals(
+				review.getReviewType());
+		if (review.getVehicleRating() <= 2) {
+			areas.add(eventReview ? "địa điểm" : "phương tiện");
+		}
+		if (review.getHotelRating() <= 2) {
+			areas.add(eventReview ? "tổ chức chương trình" : "khách sạn");
+		}
+		if (review.getProgramRating() <= 2) {
+			areas.add(eventReview ? "chất lượng dịch vụ" : "chương trình tour");
+		}
+		if (review.getGuideRating() <= 2) {
+			areas.add(eventReview ? "nhân sự điều phối" : "hướng dẫn viên");
+		}
+		if (review.getPriceRating() <= 2) {
+			areas.add(eventReview ? "chi phí" : "giá cả");
+		}
+		String draft = "Chào anh/chị, chúng tôi rất tiếc vì trải nghiệm của anh/chị "
+				+ "chưa đáp ứng kỳ vọng. Cảm ơn anh/chị đã góp ý về "
+				+ String.join(", ", areas)
+				+ (review.getContent() == null || review.getContent().isBlank()
+						? ". Chúng tôi xin ghi nhận phản hồi này và sẽ rà soát "
+								+ "để cải thiện chất lượng dịch vụ."
+						: ", đồng thời chia sẻ cụ thể: \"" + review.getContent()
+								+ "\". Chúng tôi xin ghi nhận phản hồi này và "
+								+ "sẽ rà soát để cải thiện chất lượng dịch vụ.")
+				+ " Mong anh/chị cho chúng tôi cơ hội phục vụ tốt hơn.";
+		return draft.length() <= 1000 ? draft : draft.substring(0, 1000);
+	}
+
+	public void approveFlagged(Integer reviewId) {
+		resolveFlagged(reviewId, IConstants.REVIEW_VISIBLE,
 				"Đánh giá đã được duyệt và công khai.");
 	}
 
-	public void hideFlagged(Integer bookingId) {
-		resolveFlagged(bookingId, IConstants.REVIEW_HIDDEN,
+	public void hideFlagged(Integer reviewId) {
+		resolveFlagged(reviewId, IConstants.REVIEW_HIDDEN,
 				"Đánh giá đã được ẩn.");
 	}
 
-	private void resolveFlagged(Integer bookingId, String status,
+	private void resolveFlagged(Integer reviewId, String status,
 			String successMessage) {
 		if (!IConstants.ROLE_ADMIN.equals(getCurrentRole())) {
 			addError("Chỉ quản trị viên được xử lý đánh giá.");
@@ -157,7 +263,7 @@ public class ReviewController extends BaseController
 			return;
 		}
 		if (runAction(() -> reviewService.resolveFlaggedReview(
-				bookingId, adminId, status), successMessage)) {
+				reviewId, adminId, status), successMessage)) {
 			refreshFlaggedReviews();
 		}
 	}
@@ -184,7 +290,8 @@ public class ReviewController extends BaseController
 			reviewEnabled = false;
 		} else {
 			LOGGER.log(Level.WARNING,
-					"Invalid {0} value; post-tour review remains enabled.",
+					"Invalid {0} value; post-tour and post-event "
+							+ "reviews remain enabled.",
 					REVIEW_ENABLED_PROPERTY);
 			reviewEnabled = true;
 		}
@@ -206,6 +313,8 @@ public class ReviewController extends BaseController
 	public String getContent() { return content; }
 	public void setContent(String content) { this.content = content; }
 	public List<TourReview> getFlaggedReviews() { return flaggedReviews; }
+	public List<TourReview> getLowScoreReviews() { return lowScoreReviews; }
+	public Map<Integer, String> getReplyDrafts() { return replyDrafts; }
 
 
 	// Listeners -------------------------------------------------

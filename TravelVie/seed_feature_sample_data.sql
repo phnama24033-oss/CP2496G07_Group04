@@ -142,7 +142,27 @@ FROM (VALUES
 	('CANCEL_MAIL', N'[SAMPLE] Thông báo hủy tour', N'Thông báo hủy tour {{tourName}}',
 		N'Xin chào {{customerName}}, đơn tour {{tourName}} khởi hành ngày {{startDate}} đã được cập nhật trạng thái hủy. Giá trị đơn: {{amount}}.'),
 	('REFUND_MAIL', N'[SAMPLE] Xác nhận hoàn tiền', N'Xác nhận hoàn tiền - {{tourName}}',
-		N'Xin chào {{customerName}}, yêu cầu hoàn tiền cho tour {{tourName}} ngày {{startDate}} đã được ghi nhận. Số tiền: {{amount}}.')
+		N'Xin chào {{customerName}}, yêu cầu hoàn tiền cho tour {{tourName}} ngày {{startDate}} đã được ghi nhận. Số tiền: {{amount}}.'),
+	('EVENT_CONTRACT', N'[SAMPLE] Dự thảo hợp đồng gói sự kiện', NULL,
+		N'BẢN DỰ THẢO XÁC NHẬN DỊCH VỤ SỰ KIỆN'
+		+ NCHAR(13) + NCHAR(10) + N'Mã yêu cầu: {{requestCode}}'
+		+ NCHAR(13) + NCHAR(10) + N'Khách hàng: {{customerName}}'
+		+ NCHAR(13) + NCHAR(10) + N'Email: {{customerEmail}}'
+		+ NCHAR(13) + NCHAR(10) + N'Điện thoại: {{customerPhone}}'
+		+ NCHAR(13) + NCHAR(10) + N'Gói: {{packageName}} ({{eventType}})'
+		+ NCHAR(13) + NCHAR(10) + N'Thời gian: {{eventDate}}'
+		+ NCHAR(13) + NCHAR(10) + N'Số khách: {{guestCount}}'
+		+ NCHAR(13) + NCHAR(10) + N'Địa điểm: {{locationName}}'
+		+ NCHAR(13) + NCHAR(10) + N'Giá niêm yết tham khảo: {{basePrice}}'
+		+ NCHAR(13) + NCHAR(10) + N'{{priceDisclaimer}}'
+		+ NCHAR(13) + NCHAR(10) + N'Ghi chú khách: {{customerNote}}'
+		+ NCHAR(13) + NCHAR(10) + N'Ngày tạo bản xem trước: {{generatedAt}}'),
+	('EVENT_RECEIVED_MAIL', N'[SAMPLE] Tiếp nhận yêu cầu sự kiện',
+		N'Đã tiếp nhận yêu cầu {{requestCode}} - {{packageName}}',
+		N'Xin chào {{customerName}}, TravelVie đã tiếp nhận yêu cầu {{requestCode}} cho gói {{packageName}} vào {{eventDate}} với {{guestCount}} khách. Trạng thái: {{statusLabel}}. Giá niêm yết tham khảo: {{basePrice}}. {{priceDisclaimer}}'),
+	('EVENT_STATUS_MAIL', N'[SAMPLE] Cập nhật yêu cầu sự kiện',
+		N'Cập nhật yêu cầu {{requestCode}} - {{statusLabel}}',
+		N'Xin chào {{customerName}}, yêu cầu {{requestCode}} cho gói {{packageName}} đã chuyển sang trạng thái: {{statusLabel}}. Ngày tổ chức: {{eventDate}}; số khách: {{guestCount}}. Đây là thông báo trạng thái, không xác nhận giá thương lượng hoặc điều khoản thanh toán.')
 ) v (templateType, templateName, subject, content)
 WHERE NOT EXISTS (
 	SELECT 1 FROM dbo.FormTemplate t
@@ -188,8 +208,9 @@ WHERE NOT EXISTS (
 );
 
 INSERT INTO dbo.Article
-	(authorId, title, content, status, reviewerId, reviewNote, viewCount, createdAt)
-SELECT @operatorId, v.title, v.content, v.status,
+	(articleType, authorId, title, content, status, reviewerId, reviewNote,
+		viewCount, createdAt)
+SELECT 'GUIDE', @operatorId, v.title, v.content, v.status,
 	CASE WHEN v.status IN ('APPROVED', 'REJECTED') THEN @adminId END,
 	v.reviewNote, v.viewCount, SYSDATETIME()
 FROM (VALUES

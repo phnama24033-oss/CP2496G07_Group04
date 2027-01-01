@@ -15,8 +15,8 @@
 				styleClass="#{view.viewId eq '/index.xhtml' ? 'is-active' : ''}"/>
 			<h:link outcome="/NT_CamNang" value="#{msg['topnav.articles']}"
 				styleClass="#{view.viewId eq '/NT_CamNang.xhtml' ? 'is-active' : ''}"/>
-			<h:link outcome="/NT_GoiSuKien" value="#{msg['topnav.packages']}"
-				styleClass="#{view.viewId eq '/NT_GoiSuKien.xhtml' ? 'is-active' : ''}"/>
+			<h:link outcome="/NT_CongDong" value="Cộng đồng"
+				styleClass="#{view.viewId eq '/NT_CongDong.xhtml' ? 'is-active' : ''}"/>
 		</nav>
 		<div class="topnav-account">
 			<h:panelGroup rendered="#{not roleBean.loggedIn}">
@@ -25,6 +25,9 @@
 			</h:panelGroup>
 			<h:panelGroup rendered="#{roleBean.loggedIn}">
 				<span class="topnav-user"><i class="pi pi-user" aria-hidden="true"></i> #{roleBean.fullName}</span>
+				<h:link outcome="/NT_QLBaiCongDong" value="Đăng bài"
+					rendered="#{roleBean.canAccess('/NT_QLBaiCongDong.xhtml') and not roleBean.hasRole('ADMIN')}"
+					styleClass="topnav-btn"/>
 				<h:link outcome="#{roleBean.homeOutcome}" value="#{msg['topnav.myPage']}" styleClass="topnav-btn primary"/>
 				<h:commandLink action="#{accountController.actionLogout}" value="#{msg['nav.logout']}" styleClass="topnav-btn"/>
 			</h:panelGroup>

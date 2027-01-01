@@ -1,4 +1,8 @@
 /* Menu ngang, thẻ bài viết / gói sự kiện, thả tim */
+html {
+	scrollbar-gutter: stable;
+}
+
 .topnav {
 	position: sticky;
 	top: 0;

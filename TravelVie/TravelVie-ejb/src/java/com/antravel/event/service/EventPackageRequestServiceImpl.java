@@ -7,6 +7,10 @@
 //  ChangedSign	:	
 package com.antravel.event.service;
 
+// [LIÊN KẾT CHỨC NĂNG - LOAN]
+// Đăng gói tạo/cập nhật bài COMMUNITY và liên kết qua ArticlePackage.
+// Cộng đồng tìm lại gói công khai theo packagesOf(articleId).
+
 import com.antravel.common.AbstractService;
 import com.antravel.entity.Article;
 import com.antravel.entity.EventPackage;
@@ -88,9 +92,13 @@ public class EventPackageRequestServiceImpl extends AbstractService
 		if (created) {
 			article = new Article();
 			article.setAuthorId(actorId);
+			article.setArticleType(Article.TYPE_COMMUNITY);
+			article.setViewCount(0);
+			article.setCreatedAt(LocalDateTime.now());
 		}
 		article.setTitle(item.getPackageName());
 		article.setContent(articleContent(item));
+		article.setArticleType(Article.TYPE_COMMUNITY);
 		article.setStatus("APPROVED");
 		article.setReviewerId(actorId);
 		if (created) {
@@ -139,6 +147,49 @@ public class EventPackageRequestServiceImpl extends AbstractService
 		Integer id = findLink("SELECT packageId FROM ArticlePackage "
 				+ "WHERE articleId = ?1", articleId);
 		return isPublished(id) ? id : null;
+	}
+
+	@Override
+	public List<EventPackage> packagesOf(Integer articleId) {
+		if (articleId == null) {
+			return java.util.Collections.emptyList();
+		}
+		List<?> ids = em.createNativeQuery(
+				"SELECT ap.packageId FROM ArticlePackage ap "
+				+ "JOIN EventPackage ep ON ep.packageId = ap.packageId "
+				+ "WHERE ap.articleId = ?1 AND ep.status = 'APPROVED' "
+				+ "AND ep.publishedAt IS NOT NULL "
+				+ "ORDER BY ep.packageId DESC")
+				.setParameter(1, articleId)
+				.getResultList();
+		List<EventPackage> packages = new ArrayList<EventPackage>();
+		for (Object id : ids) {
+			EventPackage item = em.find(EventPackage.class,
+					((Number) id).intValue());
+			if (item != null) packages.add(item);
+		}
+		return packages;
+	}
+
+	@Override
+	public List<EventPackage> packagesOfForArticleReview(Integer articleId,
+			Integer adminId) {
+		requireRole(adminId, "ADMIN");
+		if (articleId == null) {
+			return java.util.Collections.emptyList();
+		}
+		List<?> ids = em.createNativeQuery(
+				"SELECT ap.packageId FROM ArticlePackage ap "
+				+ "WHERE ap.articleId = ?1 ORDER BY ap.packageId DESC")
+				.setParameter(1, articleId)
+				.getResultList();
+		List<EventPackage> packages = new ArrayList<EventPackage>();
+		for (Object id : ids) {
+			EventPackage item = em.find(EventPackage.class,
+					((Number) id).intValue());
+			if (item != null) packages.add(item);
+		}
+		return packages;
 	}
 
 	private Integer findLink(String sql, Integer key) {

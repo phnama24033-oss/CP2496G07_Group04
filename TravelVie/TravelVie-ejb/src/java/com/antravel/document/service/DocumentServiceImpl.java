@@ -27,6 +27,8 @@ import com.antravel.entity.Tour;
 import com.antravel.entity.Passenger;
 import com.antravel.entity.DmInsurance;
 import com.antravel.entity.CancelPolicy;
+import com.antravel.entity.EventPackage;
+import com.antravel.entity.EventPackageRequest;
 import com.antravel.entity.TaxDeclaration;
 import com.antravel.entity.UserAccount;
 import jakarta.ejb.EJB;
@@ -666,6 +668,123 @@ public class DocumentServiceImpl extends AbstractService
 		return trySendMail(IConstants.TEMPLATE_REFUND_MAIL, bookingId,
 				Map.of("amount",
 						DocumentTextUtils.formatMoney(refundAmount)));
+	}
+
+	@Override
+	public boolean trySendEventPackageRequestMail(Integer requestId) {
+		try {
+			sendEventPackageRequestMail(requestId);
+			return true;
+		} catch (RuntimeException e) {
+			java.util.logging.Logger.getLogger(
+					DocumentServiceImpl.class.getName()).log(
+					java.util.logging.Level.WARNING,
+					"Không gửi được email cho yêu cầu sự kiện #" + requestId,
+					e);
+			return false;
+		}
+	}
+
+	private void sendEventPackageRequestMail(Integer requestId) {
+		EventPackageRequest request = requestId == null ? null
+				: em.find(EventPackageRequest.class, requestId);
+		check(request != null, "Không tìm thấy yêu cầu đặt gói sự kiện.");
+		UserAccount customer = requireCustomer(request.getCustomerId());
+		check(customer.getEmail() != null
+				&& !customer.getEmail().trim().isEmpty(),
+				"Tài khoản khách hàng chưa có email.");
+		String status = request.getStatus();
+		check("NEW".equals(status) || "CONSULTING".equals(status)
+				|| "CONFIRMED".equals(status) || "CANCELLED".equals(status),
+				"Trạng thái yêu cầu sự kiện không hợp lệ để gửi email.");
+		String templateType = "NEW".equals(status)
+				? TemplateService.EVENT_REQUEST_RECEIVED_MAIL
+				: TemplateService.EVENT_REQUEST_STATUS_MAIL;
+		FormTemplate template = templateService
+				.getActiveTemplateByType(templateType);
+		check(template != null,
+				"Chưa có mẫu email sự kiện đang bật cho loại "
+				+ templateType + ".");
+		Map<String, String> fields = buildEventPackageFields(request,
+				customer);
+		String subject = render(template.getSubject(), fields)
+				.replace('\r', ' ').replace('\n', ' ').trim();
+		String body = render(template.getContent(), fields);
+		check(smtpMailSender.send(customer.getEmail().trim(), subject, body),
+				"Gửi email sự kiện thất bại. Vui lòng kiểm tra cấu hình SMTP.");
+	}
+
+	@Override
+	public String previewEventPackageContract(Integer requestId,
+			Integer customerId) {
+		requireCustomer(customerId);
+		EventPackageRequest request = requestId == null ? null
+				: em.find(EventPackageRequest.class, requestId);
+		check(request != null
+				&& java.util.Objects.equals(request.getCustomerId(),
+						customerId),
+				"Không tìm thấy yêu cầu hoặc bạn không có quyền xem.");
+		check("CONFIRMED".equals(request.getStatus()),
+				"Chỉ xem dự thảo hợp đồng khi yêu cầu đã được xác nhận.");
+		FormTemplate template = templateService.getActiveTemplateByType(
+				TemplateService.EVENT_CUSTOMER_CONTRACT);
+		check(template != null,
+				"Chưa có mẫu hợp đồng sự kiện đang bật.");
+		UserAccount customer = requireCustomer(customerId);
+		String content = render(template.getContent(),
+				buildEventPackageFields(request, customer));
+		return "BẢN DỰ THẢO - KHÔNG LƯU VÀ CHƯA XÁC NHẬN KÝ KẾT\n"
+				+ "Giá gói là giá niêm yết hiện tại, không phải giá đã thương lượng hoặc chốt.\n\n"
+				+ content;
+	}
+
+	private Map<String, String> buildEventPackageFields(
+			EventPackageRequest request, UserAccount customer) {
+		EventPackage eventPackage = request.getPackageId() == null ? null
+				: em.find(EventPackage.class, request.getPackageId());
+		check(eventPackage != null, "Không tìm thấy gói sự kiện.");
+		Map<String, String> fields = new HashMap<>();
+		fields.put("customerName", nullToEmpty(customer.getFullName()));
+		fields.put("customerEmail", nullToEmpty(customer.getEmail()));
+		fields.put("customerPhone", nullToEmpty(customer.getPhone()));
+		fields.put("requestCode", "YCG-" + request.getRequestId());
+		fields.put("packageName", nullToEmpty(eventPackage.getPackageName()));
+		fields.put("eventType", nullToEmpty(eventPackage.getEventType()));
+		fields.put("eventDate", request.getStartAt() == null ? ""
+				: request.getStartAt().format(
+						DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
+		fields.put("guestCount", request.getGuestCount() == null ? ""
+				: String.valueOf(request.getGuestCount()));
+		fields.put("locationName",
+				nullToEmpty(eventPackage.getLocationName()));
+		fields.put("packageDescription",
+				nullToEmpty(eventPackage.getDescription()));
+		fields.put("basePrice", eventPackage.getBasePrice() == null ? ""
+				: DocumentTextUtils.formatMoney(eventPackage.getBasePrice()));
+		fields.put("priceDisclaimer",
+				"Giá niêm yết hiện tại của gói, không phải giá đã thương lượng hoặc chốt.");
+		fields.put("customerNote", nullToEmpty(request.getNote()));
+		fields.put("statusLabel", eventRequestStatusLabel(
+				request.getStatus()));
+		fields.put("generatedAt", LocalDateTime.now(
+				ZoneId.of("Asia/Ho_Chi_Minh")).format(
+						DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
+		return fields;
+	}
+
+	private String eventRequestStatusLabel(String status) {
+		switch (status == null ? "" : status) {
+			case "NEW":
+				return "Đã tiếp nhận";
+			case "CONSULTING":
+				return "Đang tư vấn";
+			case "CONFIRMED":
+				return "Đã xác nhận";
+			case "CANCELLED":
+				return "Đã hủy";
+			default:
+				return status;
+		}
 	}
 
 	private boolean trySendMail(String templateType, Integer bookingId,

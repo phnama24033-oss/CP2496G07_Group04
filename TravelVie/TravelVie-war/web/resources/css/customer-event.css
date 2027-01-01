@@ -346,6 +346,65 @@ a.customer-event-card:hover {
     font-size: 13px;
 }
 
+.customer-event-review {
+    margin-top: 15px;
+    padding: 23px;
+    border: 1px solid #e5e9e3;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: var(--shadow-soft);
+}
+
+.customer-event-review-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.customer-event-review-heading h2 {
+    margin: 0;
+    color: var(--brand-950);
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.customer-event-review-heading p:last-child {
+    margin: 7px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.customer-event-review-icon {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    place-items: center;
+    border-radius: 15px;
+    color: #287767;
+    background: #edf6f1;
+}
+
+.customer-event-review-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px;
+    margin-bottom: 16px;
+}
+
+.customer-event-review-rating {
+    display: grid;
+    gap: 7px;
+    padding: 13px;
+    border: 1px solid #eef0ec;
+    border-radius: 14px;
+    color: var(--brand-950);
+    font-size: 12px;
+    font-weight: 700;
+}
+
 .customer-event-detail-actions {
     display: flex;
     margin-top: 22px;
@@ -384,7 +443,8 @@ a.customer-event-card:hover {
     }
 
     .customer-event-grid,
-    .customer-event-detail-grid {
+    .customer-event-detail-grid,
+    .customer-event-review-grid {
         grid-template-columns: 1fr;
     }
 

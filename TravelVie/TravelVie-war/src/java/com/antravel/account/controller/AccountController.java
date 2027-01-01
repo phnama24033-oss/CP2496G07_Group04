@@ -117,7 +117,7 @@ public class AccountController extends BaseController
 			return target;
 		}
 		// Chuyển tới trang chủ đúng vai trò
-		return RoleAccess.homePage(user.getRoleName())
+		return RoleAccess.loginLandingPage(user.getRoleName())
 				+ "?faces-redirect=true";
 	}
 

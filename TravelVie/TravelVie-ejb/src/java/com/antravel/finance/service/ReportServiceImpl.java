@@ -15,6 +15,7 @@ package com.antravel.finance.service;
 
 import com.antravel.common.AbstractService;
 import com.antravel.common.IConstants;
+import com.antravel.content.service.ReviewService;
 import com.antravel.entity.UserAccount;
 import com.antravel.entity.Booking;
 import com.antravel.entity.Departure;
@@ -25,6 +26,7 @@ import com.antravel.entity.TripAssignment;
 import com.antravel.entity.TourReview;
 import com.antravel.entity.StopCheckin;
 import com.antravel.entity.DmCategory;
+import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -43,6 +45,10 @@ import java.util.Map;
 @Stateless
 public class ReportServiceImpl extends AbstractService
 		implements ReportService {
+
+	// [LIÊN KẾT CHỨC NĂNG - LOAN] Duy trì tra cứu đánh giá tour theo booking.
+	@EJB
+	private ReviewService reviewService;
 
 	// Methods ---------------------------------------------------
 
@@ -1001,8 +1007,8 @@ public class ReportServiceImpl extends AbstractService
 							booking.getStatus())) cancelledCount++;
 					revenue = revenue.add(calculatePaidNet(
 							booking.getBookingId()));
-					TourReview review = em.find(
-							TourReview.class, booking.getBookingId());
+					TourReview review = reviewService.findByBookingId(
+							booking.getBookingId());
 					if (review != null
 							&& IConstants.REVIEW_VISIBLE.equals(
 									review.getStatus())
@@ -1100,8 +1106,8 @@ public class ReportServiceImpl extends AbstractService
 									: booking.getAdultCount())
 							+ (booking.getChildCount() == null ? 0
 									: booking.getChildCount());
-					TourReview review = em.find(
-							TourReview.class, booking.getBookingId());
+					TourReview review = reviewService.findByBookingId(
+							booking.getBookingId());
 					if (review != null
 							&& entry.getKey().equals(review.getGuideId())
 							&& IConstants.REVIEW_VISIBLE.equals(
@@ -1400,8 +1406,8 @@ public class ReportServiceImpl extends AbstractService
 					departureRevenue = departureRevenue.add(net);
 					tourRevenue = tourRevenue.add(net);
 					totalRevenue = totalRevenue.add(net);
-					TourReview review = em.find(
-							TourReview.class, booking.getBookingId());
+					TourReview review = reviewService.findByBookingId(
+							booking.getBookingId());
 					if (review != null
 							&& IConstants.REVIEW_VISIBLE.equals(
 									review.getStatus())

@@ -30,6 +30,7 @@ import com.antravel.account.service.AccountService;
 import com.antravel.catalog.service.PlaceService;
 import com.antravel.common.BusinessException;
 import com.antravel.common.IConstants;
+import com.antravel.content.service.ReviewService;
 import com.antravel.entity.DmPartner;
 import com.antravel.entity.DmPlace;
 import com.antravel.entity.EventCost;
@@ -84,6 +85,10 @@ public class EventServiceImpl extends AbstractEventService
 
 	@EJB
 	private IncidentService incidentService;
+
+	// [LIÊN KẾT CHỨC NĂNG - LOAN] Nhắc khách đại diện đánh giá sau sự kiện.
+	@EJB
+	private ReviewService reviewService;
 
 	// @webpush
 	@EJB
@@ -490,6 +495,9 @@ public class EventServiceImpl extends AbstractEventService
 		plan.setStatus(IConstants.EVENT_COMPLETED);
 		logEvent(actorId, eventId, IConstants.ACTION_UPDATE, "COMPLETE", "",
 				null);
+		if (plan.getCustomerPublishedAt() != null) {
+			reviewService.remindEventReview(eventId, actorId);
+		}
 	}
 
 	@Override
@@ -623,9 +631,9 @@ public class EventServiceImpl extends AbstractEventService
 				? null : accountService.findUser(actorId);
 		check(actor != null
 				&& (IConstants.ROLE_ADMIN.equals(actor.getRoleName())
-						|| IConstants.ROLE_OPERATOR.equals(
-								actor.getRoleName())),
-				"Chỉ điều hành hoặc quản trị viên được gắn sự kiện vào bài viết.");
+						|| IConstants.ROLE_OPERATOR.equals(actor.getRoleName())
+						|| IConstants.ROLE_GUIDE.equals(actor.getRoleName())),
+				"Chỉ điều hành, hướng dẫn viên hoặc quản trị viên được gắn sự kiện vào bài viết.");
 	}
 
 

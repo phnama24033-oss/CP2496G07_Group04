@@ -86,6 +86,9 @@ public class PlaceServiceImpl extends AbstractCatalogImpl<DmPlace>
 				: em.find(DmPlace.class, p.getPlaceId());
 		check(p.getPlaceId() == null || old != null,
 				"Không tìm thấy địa điểm.");
+		if (IConstants.PLACE_HOTEL.equals(p.getPlaceType())) {
+			validateHotelPartner(p, old);
+		}
 		// Lấy dữ liệu cũ trước khi merge vì merge ghi đè lên cùng đối tượng
 		String oldData = old == null ? null : placeAudit(old);
 		Long duplicate = em.createQuery("SELECT COUNT(x) FROM DmPlace x "
@@ -202,6 +205,21 @@ public class PlaceServiceImpl extends AbstractCatalogImpl<DmPlace>
 		return em.createQuery(jpql.toString(), DmPlace.class)
 				.setParameter("placeType", placeType)
 				.getResultList();
+	}
+
+	private void validateHotelPartner(DmPlace hotel, DmPlace old) {
+		check(hotel.getPartnerId() != null,
+				"Vui lòng chọn đối tác khách sạn.");
+		DmPartner partner = em.find(DmPartner.class, hotel.getPartnerId());
+		check(partner != null
+				&& IConstants.PARTNER_HOTEL.equals(partner.getPartnerType()),
+				"Đối tác được chọn không thuộc lĩnh vực khách sạn.");
+		if (Boolean.TRUE.equals(partner.getIsHidden())) {
+			check(old != null
+					&& IConstants.PLACE_HOTEL.equals(old.getPlaceType())
+					&& hotel.getPartnerId().equals(old.getPartnerId()),
+					"Đối tác đã ngừng hợp tác, không thể gán cho khách sạn mới.");
+		}
 	}
 
 	private boolean blank(String text) {

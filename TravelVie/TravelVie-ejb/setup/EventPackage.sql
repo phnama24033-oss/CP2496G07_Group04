@@ -17,6 +17,7 @@ CREATE TABLE EventPackage (
 	createdAt		DATETIME2(0) NOT NULL DEFAULT SYSDATETIME(),
 	reviewerId		INT REFERENCES UserAccount(userId),
 	reviewNote		NVARCHAR(500),
+	publishedAt		DATETIME2(0) NULL,
 	CHECK (maxGuests >= minGuests)
 );
 

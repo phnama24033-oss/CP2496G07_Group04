@@ -67,11 +67,6 @@
                 icon="pi pi-home"
                 outcome="#{roleBean.homeOutcome}"/>
 
-                    <p:menuitem value="#{msg['topnav.articles']}" icon="pi pi-book"
-                                outcome="/NT_CamNang" rendered="#{roleBean.customer}"/>
-                    <p:menuitem value="#{msg['topnav.packages']}" icon="pi pi-gift"
-                                outcome="/NT_GoiSuKien" rendered="#{roleBean.customer}"/>
-
                     <ui:include src="/WEB-INF/templates/UI_MenuSupport.xhtml"/>
 
                     <ui:include src="/WEB-INF/templates/UI_MenuCatalog.xhtml"/>

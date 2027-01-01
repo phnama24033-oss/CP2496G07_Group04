@@ -2,6 +2,7 @@ package com.antravel.tour.service;
 
 import com.antravel.common.AbstractService;
 import com.antravel.common.IConstants;
+import com.antravel.content.service.ReviewService;
 import com.antravel.entity.Booking;
 import com.antravel.entity.CashEntry;
 import com.antravel.entity.Departure;
@@ -11,6 +12,7 @@ import com.antravel.entity.Tour;
 import com.antravel.entity.TourReview;
 import com.antravel.entity.TripAssignment;
 import com.antravel.entity.UserAccount;
+import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -22,6 +24,10 @@ import java.util.List;
 @Stateless
 public class GuideQueryServiceImpl extends AbstractService
 		implements GuideQueryService {
+
+	// [LIÊN KẾT CHỨC NĂNG - LOAN] Tìm đánh giá tour theo booking sau khi bảng có khóa riêng.
+	@EJB
+	private ReviewService reviewService;
 
 	private static final ZoneId BUSINESS_ZONE =
 			ZoneId.of("Asia/Ho_Chi_Minh");
@@ -314,8 +320,8 @@ public class GuideQueryServiceImpl extends AbstractService
 		BigDecimal sum = BigDecimal.ZERO;
 		int count = 0;
 		for (Booking booking : bookings) {
-			TourReview review = em.find(
-					TourReview.class, booking.getBookingId());
+			TourReview review = reviewService.findByBookingId(
+					booking.getBookingId());
 			if (review != null
 					&& guideId.equals(review.getGuideId())
 					&& IConstants.REVIEW_VISIBLE.equals(review.getStatus())

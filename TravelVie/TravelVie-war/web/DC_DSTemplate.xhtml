@@ -48,6 +48,9 @@
                             <f:selectItem itemLabel="#{msg['template.filter.all']}" itemValue=""/>
                             <f:selectItem itemLabel="#{msg['template.type.contract']}" itemValue="CONTRACT"/>
                             <f:selectItem itemLabel="#{msg['template.type.partnerContract']}" itemValue="PARTNER_CONTRACT"/>
+                            <f:selectItem itemLabel="#{templateController.typeLabel('EVENT_CONTRACT')}" itemValue="EVENT_CONTRACT"/>
+                            <f:selectItem itemLabel="#{templateController.typeLabel('EVENT_RECEIVED_MAIL')}" itemValue="EVENT_RECEIVED_MAIL"/>
+                            <f:selectItem itemLabel="#{templateController.typeLabel('EVENT_STATUS_MAIL')}" itemValue="EVENT_STATUS_MAIL"/>
                             <f:selectItem itemLabel="#{msg['template.type.confirmMail']}" itemValue="CONFIRM_MAIL"/>
                             <f:selectItem itemLabel="#{msg['template.type.remindMail']}" itemValue="REMIND_MAIL"/>
                             <f:selectItem itemLabel="#{msg['template.type.cancelMail']}" itemValue="CANCEL_MAIL"/>
@@ -74,7 +77,7 @@
                         <h:panelGroup id="fieldButtons" layout="block" styleClass="tpl-fields-bar">
                             <h:outputText value="#{msg['template.insertField']}"
                                           styleClass="tpl-fields-title"/>
-                            <h:panelGroup rendered="#{!templateController.partnerContract}">
+                            <h:panelGroup rendered="#{!templateController.partnerContract and not templateController.eventTemplate}">
                                 <p:commandButton type="button" value="#{msg['template.field.customerName']}"
                                                  styleClass="tpl-chip-btn"
                                                  onclick="insertField('customerName'); return false;"/>
@@ -90,6 +93,53 @@
                                 <p:commandButton type="button" value="#{msg['template.field.amount']}"
                                                  styleClass="tpl-chip-btn"
                                                  onclick="insertField('amount'); return false;"/>
+                            </h:panelGroup>
+                            <h:panelGroup rendered="#{templateController.eventTemplate}">
+                                <p:commandButton type="button" value="Tên khách"
+                                                 styleClass="tpl-chip-btn"
+                                                 onclick="insertField('customerName'); return false;"/>
+                                <p:commandButton type="button" value="Email khách"
+                                                 styleClass="tpl-chip-btn"
+                                                 onclick="insertField('customerEmail'); return false;"/>
+                                <p:commandButton type="button" value="Điện thoại khách"
+                                                 styleClass="tpl-chip-btn"
+                                                 onclick="insertField('customerPhone'); return false;"/>
+                                <p:commandButton type="button" value="Mã yêu cầu"
+                                                 styleClass="tpl-chip-btn"
+                                                 onclick="insertField('requestCode'); return false;"/>
+                                <p:commandButton type="button" value="Tên gói"
+                                                 styleClass="tpl-chip-btn"
+                                                 onclick="insertField('packageName'); return false;"/>
+                                <p:commandButton type="button" value="Loại sự kiện"
+                                                 styleClass="tpl-chip-btn"
+                                                 onclick="insertField('eventType'); return false;"/>
+                                <p:commandButton type="button" value="Ngày tổ chức"
+                                                 styleClass="tpl-chip-btn"
+                                                 onclick="insertField('eventDate'); return false;"/>
+                                <p:commandButton type="button" value="Số khách"
+                                                 styleClass="tpl-chip-btn"
+                                                 onclick="insertField('guestCount'); return false;"/>
+                                <p:commandButton type="button" value="Địa điểm"
+                                                 styleClass="tpl-chip-btn"
+                                                 onclick="insertField('locationName'); return false;"/>
+                                <p:commandButton type="button" value="Mô tả gói"
+                                                 styleClass="tpl-chip-btn"
+                                                 onclick="insertField('packageDescription'); return false;"/>
+                                <p:commandButton type="button" value="Giá niêm yết"
+                                                 styleClass="tpl-chip-btn"
+                                                 onclick="insertField('basePrice'); return false;"/>
+                                <p:commandButton type="button" value="Lưu ý giá"
+                                                 styleClass="tpl-chip-btn"
+                                                 onclick="insertField('priceDisclaimer'); return false;"/>
+                                <p:commandButton type="button" value="Trạng thái"
+                                                 styleClass="tpl-chip-btn"
+                                                 onclick="insertField('statusLabel'); return false;"/>
+                                <p:commandButton type="button" value="Ghi chú khách"
+                                                 styleClass="tpl-chip-btn"
+                                                 onclick="insertField('customerNote'); return false;"/>
+                                <p:commandButton type="button" value="Ngày tạo"
+                                                 styleClass="tpl-chip-btn"
+                                                 onclick="insertField('generatedAt'); return false;"/>
                             </h:panelGroup>
                             <h:panelGroup rendered="#{templateController.partnerContract}">
                                 <p:commandButton type="button" value="#{msg['template.field.partnerName']}"
@@ -123,6 +173,9 @@
                                 <f:selectItem itemLabel="#{msg['common.select']}" itemValue="#{null}"/>
                                 <f:selectItem itemLabel="#{msg['template.type.contract']}" itemValue="CONTRACT"/>
                                 <f:selectItem itemLabel="#{msg['template.type.partnerContract']}" itemValue="PARTNER_CONTRACT"/>
+                                <f:selectItem itemLabel="#{templateController.typeLabel('EVENT_CONTRACT')}" itemValue="EVENT_CONTRACT"/>
+                                <f:selectItem itemLabel="#{templateController.typeLabel('EVENT_RECEIVED_MAIL')}" itemValue="EVENT_RECEIVED_MAIL"/>
+                                <f:selectItem itemLabel="#{templateController.typeLabel('EVENT_STATUS_MAIL')}" itemValue="EVENT_STATUS_MAIL"/>
                                 <f:selectItem itemLabel="#{msg['template.type.confirmMail']}" itemValue="CONFIRM_MAIL"/>
                                 <f:selectItem itemLabel="#{msg['template.type.remindMail']}" itemValue="REMIND_MAIL"/>
                                 <f:selectItem itemLabel="#{msg['template.type.cancelMail']}" itemValue="CANCEL_MAIL"/>

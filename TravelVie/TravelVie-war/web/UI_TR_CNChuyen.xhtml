@@ -37,7 +37,7 @@
                               outcome="/TR_DSTour"
                               styleClass="tour-notice-button"/>
                 </h:panelGroup>
-                <p:outputPanel rendered="#{empty departureController.vehicleList}">
+                <p:outputPanel rendered="#{empty departureController.usableVehicleList}">
                     <p class="ui-message ui-message-warn tour-inline-message">
                         Hiện không có phương tiện đang hoạt động để chọn.
                     </p>
@@ -65,8 +65,28 @@
                                                    itemLabel="#{tour.tourName}"
                                                    itemValue="#{tour.tourId}"/>
                                     <p:ajax listener="#{departureController.onTourChange}"
-                                            update="adultPrice endAt durationHint"/>
+                                            update="adultPrice endAt durationHint vehicle vehicleHint"/>
                                 </p:selectOneMenu>
+                            </div>
+                            <!-- [LIÊN KẾT CHỨC NĂNG - LOAN] Số khách lọc xe từ danh mục
+                                 phương tiện; danh sách còn kiểm tra lịch trong DepartureService. -->
+                            <div class="tour-field">
+                                <p:outputLabel for="expectedGuests"
+                                               value="Số khách dự kiến (để gợi ý xe)"/>
+                                <p:inputNumber id="expectedGuests"
+                                               value="#{departureController.expectedGuestCount}"
+                                               decimalPlaces="0"
+                                               minValue="1"
+                                               maxValue="999"
+                                               required="true"
+                                               requiredMessage="Vui lòng nhập số khách dự kiến để chọn xe đủ chỗ.">
+                                    <p:ajax event="change"
+                                            listener="#{departureController.refreshVehicleSuggestions}"
+                                            update="vehicle vehicleHint growl"/>
+                                </p:inputNumber>
+                                <span class="tour-row-sub">
+                                    Dùng để lọc xe phù hợp; số vé tối đa vẫn bằng toàn bộ sức chứa của xe.
+                                </span>
                             </div>
                             <div class="tour-field">
                                 <p:outputLabel for="vehicle" value="Phương tiện"/>
@@ -82,6 +102,10 @@
                                                    itemLabel="#{departureController.vehicleLabel(vehicle)}"
                                                    itemValue="#{vehicle.vehicleId}"/>
                                 </p:selectOneMenu>
+                                <h:panelGroup id="vehicleHint" layout="block"
+                                              styleClass="tour-row-sub">
+                                    #{departureController.vehicleSuggestionHint}
+                                </h:panelGroup>
                             </div>
                         </div>
                     </section>
@@ -106,8 +130,8 @@
                                               requiredMessage="Vui lòng chọn thời gian khởi hành."
                                               converterMessage="Thời gian khởi hành phải theo dạng dd/MM/yyyy HH:mm.">
                                     <p:ajax event="dateSelect"
-                                            listener="#{departureController.suggestEndAt}"
-                                            update="endAt"/>
+                                            listener="#{departureController.onStartAtChange}"
+                                            update="endAt vehicle vehicleHint growl"/>
                                 </p:datePicker>
                             </div>
                             <div class="tour-field">
@@ -120,7 +144,9 @@
                                               required="true"
                                               requiredMessage="Vui lòng chọn thời gian kết thúc."
                                               converterMessage="Thời gian kết thúc phải theo dạng dd/MM/yyyy HH:mm.">
-                                    <p:ajax event="dateSelect"/>
+                                    <p:ajax event="dateSelect"
+                                            listener="#{departureController.refreshVehicleSuggestions}"
+                                            update="vehicle vehicleHint growl"/>
                                 </p:datePicker>
                             </div>
                         </div>

@@ -1,6 +1,7 @@
 <!--
   [LOAN] Màn hình bài viết cẩm nang
-  Gồm: soạn bài, gửi duyệt, duyệt/từ chối, xem bài và gắn tour.
+  Gồm: soạn bài, gửi duyệt, duyệt/từ chối, gắn tour/gói sự kiện công khai,
+  tạo nội dung gợi ý và slideshow quảng bá.
   [BỔ SUNG CỦA LOAN - BÀI VIẾT CẨM NANG] CTA tour công khai, tối đa 3 tour,
   breadcrumb/back, trạng thái mở bán và cho khách cập nhật đánh giá của mình.
   Các nút Đặt ngay trong chi tiết dùng ajax=false để JSF thực hiện điều hướng
@@ -32,7 +33,8 @@
                     <p:commandButton value="#{msg['guide.create']}" icon="pi pi-plus"
                                      rendered="#{articleController.creator or articleController.admin}"
                                      action="#{articleController.preAdd}"
-                                     process="@this" update="@form"/>
+                                     process="@this" update=":articleForm:articleEditorDialog :articleForm:approveGrowl"
+                                     oncomplete="if (args &amp;&amp; args.editorOpened) PF('articleEditorDialogWidget').show();"/>
                 </header>
 
                 <h:panelGroup id="articleTabs"
@@ -45,6 +47,12 @@
                     </p:selectOneButton>
                 </h:panelGroup>
 
+                <p:dialog id="articleEditorDialog" widgetVar="articleEditorDialogWidget"
+                          header="Soạn thảo bài viết Cẩm nang"
+                          modal="true" responsive="true" width="1080"
+                          fitViewport="true"
+                          styleClass="article-editor-dialog"
+                          closable="false" closeOnEscape="false">
                 <!-- Soạn / Sửa bài viết -->
                 <h:panelGroup rendered="#{articleController.showEdit}" layout="block"
                               styleClass="article-editor">
@@ -76,16 +84,39 @@
                         <h:panelGroup layout="block"
                                       rendered="#{not empty articleController.articleImages}"
                                       styleClass="article-upload-note article-gallery-grid">
-                            <ui:repeat value="#{articleController.articleImages}" var="imgUrl">
+                            <ui:repeat value="#{articleController.articleImages}"
+                                       var="imgUrl" varStatus="imageLoop">
                                 <div class="article-thumb-card">
                                     <img src="#{imgUrl}"
                                          alt="#{msg['guide.images.alt']}"
-                                         class="article-thumb-img"/>
+                                         class="article-thumb-img"
+                                         data-article-image="true"/>
+                                    <div class="article-thumb-order">
+                                        <p:commandButton icon="pi pi-arrow-left"
+                                                         title="Đưa ảnh lên trước"
+                                                         process="@this articleImageMessage"
+                                                         action="#{articleController.moveArticleImage(imageLoop.index, -1)}"
+                                                         update=":articleForm:articleImageMessage :articleForm:approveGrowl"
+                                                         styleClass="ui-button-secondary ui-button-sm"/>
+                                        <p:commandButton icon="pi pi-arrow-right"
+                                                         title="Đưa ảnh xuống sau"
+                                                         process="@this articleImageMessage"
+                                                         action="#{articleController.moveArticleImage(imageLoop.index, 1)}"
+                                                         update=":articleForm:articleImageMessage :articleForm:approveGrowl"
+                                                         styleClass="ui-button-secondary ui-button-sm"/>
+                                    </div>
+                                    <div class="article-thumb-caption">
+                                        <p:outputLabel value="Chú thích ảnh (dùng trong bài và video)"/>
+                                        <p:inputText value="#{articleController.promoImageCaptions[imageLoop.index]}"
+                                                     maxlength="200"
+                                                     placeholder="Mô tả ngắn, có thể chỉnh sửa"
+                                                     styleClass="article-promo-image-caption"/>
+                                    </div>
                                     <p:commandButton icon="pi pi-times"
                                                      styleClass="ui-button-danger ui-button-sm article-thumb-remove"
                                                      title="#{msg['guide.images.remove']}"
                                                      action="#{articleController.removeArticleImage(imgUrl)}"
-                                                     process="@this"
+                                                     process="@this articleImageMessage"
                                                      update=":articleForm:articleImageMessage :articleForm:approveGrowl"/>
                                 </div>
                             </ui:repeat>
@@ -113,15 +144,10 @@
                                       listener="#{articleController.handleImageUpload}"
                                       process="@this"
                                       update=":articleForm:content :articleForm:articleImageMessage :articleForm:approveGrowl"/>
-                    </div>
-
-                    <div class="article-editor-actions">
-                        <p:commandButton value="#{articleController.current.articleId == null ? msg['guide.action.saveDraft'] : msg['guide.action.saveChanges']}" icon="pi pi-save"
-                                         action="#{articleController.actionSave}"
-                                         process="@form" update="@form"/>
-                        <p:commandButton value="#{msg['common.cancel']}" styleClass="ui-button-secondary"
-                                         action="#{articleController.actionCancel}"
-                                         process="@this" update="@form"/>
+                        <small class="article-upload-help">
+                            Có thể tải lần lượt tối đa 12 ảnh; mỗi ảnh tối đa 5 MB.
+                            AI nhận JPG, PNG và WebP, tổng tối đa 20 MB cho một lần tạo.
+                        </small>
                     </div>
 
                     <h:panelGroup rendered="#{articleController.showEdit}" layout="block"
@@ -145,7 +171,7 @@
                                 <p:commandButton value="#{msg['guide.tours.attach']}" icon="pi pi-link"
                                                  action="#{articleController.actionTagTour}"
                                                  process="@this selectedTour"
-                                                 update="selectedTour tagList eventTagList approveGrowl"/>
+                                                 update="selectedTour tagList approveGrowl"/>
                             </div>
                             <h:panelGroup rendered="#{empty articleController.availableTours}"
                                           layout="block" styleClass="article-link-availability">
@@ -171,59 +197,147 @@
                             </h:panelGroup>
                         </section>
 
-                        <section class="article-link-section">
-                            <div class="article-link-heading">
-                                <span class="article-link-icon is-event"><i class="pi pi-calendar"/></span>
-                                <div>
-                                    <h3>#{msg['guide.events.title']}</h3>
-                                    <p>Chọn sự kiện liên quan trực tiếp đến nội dung cẩm nang.</p>
+                        <h:panelGroup rendered="#{articleController.operator or articleController.admin}"
+                                      layout="block">
+                            <section class="article-link-section">
+                                <div class="article-link-heading">
+                                    <span class="article-link-icon is-event"><i class="pi pi-ticket"/></span>
+                                    <div>
+                                        <h3>Gói sự kiện công khai</h3>
+                                        <p>Chỉ gắn gói đã được duyệt và đang hiển thị cho khách; không đưa dữ liệu sự kiện nội bộ vào bài quảng bá.</p>
+                                    </div>
                                 </div>
-                            </div>
-                            <div class="article-tag-add article-link-controls">
-                                <p:selectOneMenu id="selectedEvent"
-                                                 value="#{articleController.selectedEventId}">
-                                    <f:selectItem itemLabel="#{msg['guide.events.choose']}"
-                                                  itemValue="#{null}"/>
-                                    <f:selectItems value="#{articleController.availableEvents}"
-                                                   var="event"
-                                                   itemLabel="#{event.eventName} — #{event.eventType} — #{articleController.eventStatusLabel(event.status)}"
-                                                   itemValue="#{event.eventId}"
-                                                   itemDisabled="#{not event.linkable}"/>
-                                </p:selectOneMenu>
-                                <p:commandButton value="#{msg['guide.events.attach']}"
-                                                 icon="pi pi-calendar-plus"
-                                                 action="#{articleController.actionTagEvent}"
-                                                 process="@this selectedEvent"
-                                                 update="selectedEvent eventTagList approveGrowl"/>
-                            </div>
-                            <h:panelGroup rendered="#{empty articleController.availableEvents}"
-                                          layout="block" styleClass="article-link-availability">
-                                #{msg['guide.events.empty']}
-                            </h:panelGroup>
-                            <h:panelGroup id="eventTagList" layout="block"
-                                          styleClass="article-linked-list">
-                                <h:panelGroup rendered="#{empty articleController.linkedEvents}"
-                                              layout="block" styleClass="article-linked-empty">
-                                    <i class="pi pi-info-circle"/>
-                                    <span>Chưa có sự kiện nào được gắn với bài viết.</span>
+                                <div class="article-tag-add article-link-controls">
+                                    <p:selectOneMenu id="selectedPackage"
+                                                     value="#{articleController.selectedPackageId}">
+                                        <f:selectItem itemLabel="Chọn gói sự kiện công khai"
+                                                      itemValue="#{null}"/>
+                                        <f:selectItems value="#{articleController.availableEventPackages}"
+                                                       var="eventPackage"
+                                                       itemLabel="#{eventPackage.packageName} — #{eventPackage.eventType}"
+                                                       itemValue="#{eventPackage.packageId}"/>
+                                    </p:selectOneMenu>
+                                    <p:commandButton value="Gắn gói sự kiện"
+                                                     icon="pi pi-link"
+                                                     action="#{articleController.actionTagEventPackage}"
+                                                     process="@this selectedPackage"
+                                                     update="selectedPackage packageTagList approveGrowl"/>
+                                </div>
+                                <h:panelGroup rendered="#{empty articleController.availableEventPackages}"
+                                              layout="block" styleClass="article-link-availability">
+                                    Chưa có gói sự kiện nào được duyệt và công khai để gắn.
                                 </h:panelGroup>
-                                <ui:repeat value="#{articleController.linkedEvents}"
-                                           var="event">
-                                    <span class="article-tag is-event">
-                                        <span class="article-tag-name">
-                                            #{event.eventName} — #{articleController.eventStatusLabel(event.status)}
+                                <h:panelGroup id="packageTagList" layout="block"
+                                              styleClass="article-linked-list">
+                                    <h:panelGroup rendered="#{empty articleController.linkedEventPackages}"
+                                                  layout="block" styleClass="article-linked-empty">
+                                        <i class="pi pi-info-circle"/>
+                                        <span>Chưa có gói sự kiện công khai nào được gắn.</span>
+                                    </h:panelGroup>
+                                    <ui:repeat value="#{articleController.linkedEventPackages}"
+                                               var="eventPackage">
+                                        <span class="article-tag is-event">
+                                            <span class="article-tag-name">
+                                                #{eventPackage.packageName} — #{eventPackage.eventType}
+                                            </span>
+                                            <p:commandLink value="×" styleClass="article-tag-remove"
+                                                           action="#{articleController.actionUntagEventPackage(eventPackage.packageId)}"
+                                                           process="@this"
+                                                           update=":articleForm:packageTagList :articleForm:approveGrowl"
+                                                           title="Gỡ gói sự kiện"/>
                                         </span>
-                                        <p:commandLink value="×" styleClass="article-tag-remove"
-                                                       action="#{articleController.actionUntagEvent(event.eventId)}"
-                                                       process="@this"
-                                                       update=":articleForm:eventTagList :articleForm:approveGrowl"
-                                                       title="#{msg['guide.events.remove']}"/>
-                                    </span>
-                                </ui:repeat>
-                            </h:panelGroup>
-                        </section>
+                                    </ui:repeat>
+                                </h:panelGroup>
+                            </section>
+                        </h:panelGroup>
                     </h:panelGroup>
+
+                    <h:panelGroup rendered="#{articleController.operator or articleController.admin}"
+                                  layout="block">
+                    <section class="article-promo-tool"
+                             data-article-promo="true"
+                             data-context-path="#{request.contextPath}">
+                        <div>
+                            <span class="article-promo-kicker">CÔNG CỤ ĐIỀU HÀNH</span>
+                            <h3>Tạo Cẩm nang bằng AI</h3>
+                            <p>AI tạo tiêu đề và nội dung bài từ dữ kiện tour/gói sự kiện đã gắn cùng ghi chú đã xác minh. Bạn xem lại và chỉnh sửa toàn bộ bài trước khi lưu hoặc gửi duyệt; phần này không gửi ảnh và không tạo video.</p>
+                        </div>
+                        <div class="article-field">
+                            <p:outputLabel for="promoHighlights"
+                                           value="Thông tin đã xác minh muốn đưa vào bài (không bắt buộc)"/>
+                            <p:inputTextarea id="promoHighlights"
+                                             value="#{articleController.promoHighlights}"
+                                             rows="3" maxlength="1000"
+                                             placeholder="Nhập hoạt động chính, lưu ý lịch trình hoặc trải nghiệm nổi bật đã xác minh."/>
+                        </div>
+                        <div class="article-promo-options">
+                            <div class="article-field">
+                                <p:outputLabel for="promoAudience"
+                                               value="Độc giả mục tiêu"/>
+                                <p:selectOneMenu id="promoAudience"
+                                                 value="#{articleController.promoAudience}">
+                                    <f:selectItem itemLabel="Gia đình đi cùng trẻ nhỏ"
+                                                  itemValue="Gia đình đi cùng trẻ nhỏ"/>
+                                    <f:selectItem itemLabel="Khách lớn tuổi"
+                                                  itemValue="Khách lớn tuổi"/>
+                                    <f:selectItem itemLabel="Cặp đôi"
+                                                  itemValue="Cặp đôi"/>
+                                    <f:selectItem itemLabel="Nhóm bạn"
+                                                  itemValue="Nhóm bạn"/>
+                                    <f:selectItem itemLabel="Doanh nghiệp"
+                                                  itemValue="Doanh nghiệp"/>
+                                    <f:selectItem itemLabel="Độc giả nói chung"
+                                                  itemValue="Độc giả nói chung"/>
+                                </p:selectOneMenu>
+                            </div>
+                            <div class="article-field">
+                                <p:outputLabel for="promoTone"
+                                               value="Giọng văn"/>
+                                <p:selectOneMenu id="promoTone"
+                                                 value="#{articleController.promoTone}">
+                                    <f:selectItem itemLabel="Gần gũi, giàu trải nghiệm"
+                                                  itemValue="Gần gũi, giàu trải nghiệm"/>
+                                    <f:selectItem itemLabel="Năng động, trẻ trung"
+                                                  itemValue="Năng động, trẻ trung"/>
+                                    <f:selectItem itemLabel="Tinh tế, sang trọng"
+                                                  itemValue="Tinh tế, sang trọng"/>
+                                    <f:selectItem itemLabel="Thực tế, giàu mẹo"
+                                                  itemValue="Thực tế, giàu mẹo"/>
+                                </p:selectOneMenu>
+                            </div>
+                        </div>
+                        <h:panelGroup rendered="#{not articleController.guideTextAiConfigured}"
+                                      layout="block" styleClass="article-ai-warning">
+                            Chưa cấu hình Gemini API trên máy chủ. Liên hệ quản trị viên để bật tạo bài bằng AI.
+                        </h:panelGroup>
+                        <p:commandButton value="Tạo bài viết bằng AI"
+                                         icon="pi pi-sparkles"
+                                         action="#{articleController.generateTextDraft}"
+                                         process="@this promoAudience promoTone promoHighlights"
+                                         update="title content approveGrowl"
+                                         disabled="#{not articleController.guideTextAiConfigured}"
+                                         styleClass="article-promo-generate"/>
+                        <p:commandButton value="Tạo bản nháp theo mẫu (không dùng AI)"
+                                         icon="pi pi-file-edit"
+                                         action="#{articleController.generatePromoDraft}"
+                                         process="@this promoAudience promoTone promoHighlights"
+                                         update="title content approveGrowl"
+                                         styleClass="ui-button-outlined"/>
+                    </section>
+                    </h:panelGroup>
+
+                    <div class="article-editor-actions">
+                        <p:commandButton value="#{articleController.current.articleId == null ? msg['guide.action.saveDraft'] : msg['guide.action.saveChanges']}" icon="pi pi-save"
+                                         action="#{articleController.actionSave}"
+                                         process="@form" update="@form"
+                                         oncomplete="if (args &amp;&amp; args.editorSaved) PF('articleEditorDialogWidget').hide();"/>
+                        <p:commandButton value="#{msg['common.cancel']}" styleClass="ui-button-secondary"
+                                         action="#{articleController.actionCancel}"
+                                         process="@this" update="@form"
+                                         oncomplete="PF('articleEditorDialogWidget').hide();"/>
+                    </div>
                 </h:panelGroup>
+                </p:dialog>
 
                 <!-- Giao diện card/feed cho khách hàng hoặc tab Đã xuất bản khi không phải Admin/Creator quản trị -->
                 <h:panelGroup id="articleFeedWrap" layout="block"
@@ -326,7 +440,8 @@
                         <p:commandButton value="#{msg['common.edit']}" icon="pi pi-pencil"
                                          rendered="#{articleController.canEditArticle(item)}"
                                          action="#{articleController.preEdit(item)}"
-                                         process="@this" update="@form"/>
+                                         process="@this" update=":articleForm:articleEditorDialog :articleForm:approveGrowl"
+                                         oncomplete="if (args &amp;&amp; args.editorOpened) PF('articleEditorDialogWidget').show();"/>
                         <p:commandButton value="#{msg['guide.action.review']}" icon="pi pi-search"
                                          rendered="#{articleController.admin and item.status eq 'PENDING'}"
                                          action="#{articleController.openForReview(item)}"
@@ -400,6 +515,52 @@
                                              oncomplete="PF('rejectArticleDialog').show();"/>
                         </h:panelGroup>
 
+                        <!-- [LIÊN KẾT CHỨC NĂNG - LOAN] Admin rà soát tour, sự kiện và gói sự kiện gắn với Cẩm nang. -->
+                        <h:panelGroup rendered="#{articleController.admin}"
+                                      layout="block" styleClass="article-review-links">
+                            <h2>Tour và sự kiện liên kết</h2>
+                            <section>
+                                <h3>Tour đã gắn</h3>
+                                <h:panelGroup rendered="#{empty articleController.reviewTours}"
+                                              layout="block" styleClass="article-linked-empty">
+                                    Chưa gắn tour với bài viết.
+                                </h:panelGroup>
+                                <ui:repeat value="#{articleController.reviewTours}"
+                                           var="reviewTour">
+                                    <span class="article-tag">
+                                        #{reviewTour.tourName}
+                                    </span>
+                                </ui:repeat>
+                            </section>
+                            <section>
+                                <h3>Sự kiện đã gắn</h3>
+                                <h:panelGroup rendered="#{empty articleController.linkedEvents}"
+                                              layout="block" styleClass="article-linked-empty">
+                                    Chưa gắn sự kiện với bài viết.
+                                </h:panelGroup>
+                                <ui:repeat value="#{articleController.linkedEvents}"
+                                           var="reviewEvent">
+                                    <span class="article-tag is-event">
+                                        #{reviewEvent.eventName} — #{articleController.eventStatusLabel(reviewEvent.status)}
+                                    </span>
+                                </ui:repeat>
+                            </section>
+                            <section>
+                                <h3>Gói sự kiện đã gắn</h3>
+                                <h:panelGroup rendered="#{empty articleController.reviewEventPackages}"
+                                              layout="block" styleClass="article-linked-empty">
+                                    Chưa gắn gói sự kiện với bài viết.
+                                </h:panelGroup>
+                                <ui:repeat value="#{articleController.reviewEventPackages}"
+                                           var="reviewPackage">
+                                    <span class="article-tag is-event">
+                                        #{reviewPackage.packageName} — #{reviewPackage.eventType}
+                                        (#{reviewPackage.status})
+                                    </span>
+                                </ui:repeat>
+                            </section>
+                        </h:panelGroup>
+
                         <nav class="article-breadcrumb">
                             <h:link outcome="HM_Customer" value="#{msg['nav.home']}"/>
                             <i class="pi pi-angle-right"/>
@@ -422,10 +583,27 @@
                                     </div>
                                 </header>
 
-                                <ui:fragment rendered="#{not empty articleController.detailImages}">
-                                    <img src="#{articleController.detailImages[0]}"
-                                         alt="#{articleController.selected.title}"
-                                         class="article-detail-cover"/>
+                                <h:panelGroup rendered="#{not empty articleController.detailImages}"
+                                              layout="block" styleClass="article-detail-gallery">
+                                    <ui:repeat value="#{articleController.detailImages}"
+                                               var="detailImage" varStatus="detailImageLoop">
+                                        <figure class="article-detail-figure">
+                                            <img src="#{detailImage}"
+                                                 alt="#{articleController.selected.title}"
+                                                 class="article-detail-cover"/>
+                                            <ui:fragment rendered="#{not empty articleController.detailImageCaptions[detailImageLoop.index]}">
+                                                <figcaption>#{articleController.detailImageCaptions[detailImageLoop.index]}</figcaption>
+                                            </ui:fragment>
+                                        </figure>
+                                    </ui:repeat>
+                                </h:panelGroup>
+                                <ui:fragment rendered="#{not empty articleController.articleVideoUrl(articleController.selected)}">
+                                    <video class="article-detail-video"
+                                           controls="controls"
+                                           preload="metadata"
+                                           src="#{articleController.articleVideoUrl(articleController.selected)}">
+                                        Trình duyệt không hỗ trợ phát video.
+                                    </video>
                                 </ui:fragment>
 
                                 <h:panelGroup layout="block" styleClass="article-detail-content">
@@ -459,6 +637,37 @@
                                                                  action="#{articleController.actionCountClick(tag.tourId)}"
                                                                  ajax="false"
                                                                  process="@this"/>
+                                            </article>
+                                        </ui:repeat>
+                                    </div>
+                                </h:panelGroup>
+
+                                <h:panelGroup rendered="#{not empty articleController.linkedEventPackages}"
+                                              layout="block" styleClass="article-booking-cta">
+                                    <div class="article-booking-copy">
+                                        <span class="article-booking-kicker">GÓI SỰ KIỆN LIÊN QUAN</span>
+                                        <h2>Khám phá và gửi yêu cầu tư vấn</h2>
+                                    </div>
+                                    <div class="article-tour-card-grid">
+                                        <ui:repeat value="#{articleController.linkedEventPackages}"
+                                                   var="eventPackage">
+                                            <article class="article-tour-card">
+                                                <div>
+                                                    <span class="article-tour-status">#{eventPackage.eventType}</span>
+                                                    <h3>#{eventPackage.packageName}</h3>
+                                                    <span>#{eventPackage.locationName}</span>
+                                                    <strong>
+                                                        <h:outputText value="#{eventPackage.basePrice}">
+                                                            <f:convertNumber pattern="#,##0"/>
+                                                        </h:outputText> VND
+                                                    </strong>
+                                                </div>
+                                                <h:link value="Xem gói / Đặt tư vấn"
+                                                        outcome="/NT_GoiSuKien"
+                                                        styleClass="ui-button ui-widget ui-state-default ui-corner-all">
+                                                    <f:param name="packageId"
+                                                             value="#{eventPackage.packageId}"/>
+                                                </h:link>
                                             </article>
                                         </ui:repeat>
                                     </div>
@@ -596,6 +805,21 @@
                           header="#{msg['guide.approve.title']}" modal="true" width="400"
                           resizable="false" dynamic="true" appendTo="@(body)">
                     <p>#{msg['guide.approve.confirm']} <strong>#{articleController.selected.title}</strong>?</p>
+                    <!-- [LIÊN KẾT CHỨC NĂNG - LOAN] Cho Admin rà soát gói sự kiện ngay cả khi duyệt nhanh từ bảng. -->
+                    <h:panelGroup layout="block" styleClass="article-review-links">
+                        <strong>Gói sự kiện liên kết</strong>
+                        <h:panelGroup rendered="#{empty articleController.reviewEventPackages}"
+                                      layout="block" styleClass="article-linked-empty">
+                            Bài viết chưa gắn gói sự kiện.
+                        </h:panelGroup>
+                        <ui:repeat value="#{articleController.reviewEventPackages}"
+                                   var="approvePackage">
+                            <p>
+                                #{approvePackage.packageName} — #{approvePackage.eventType}
+                                (#{approvePackage.status})
+                            </p>
+                        </ui:repeat>
+                    </h:panelGroup>
                     <div class="article-editor-actions">
                         <p:commandButton value="#{msg['guide.action.approve']}" icon="pi pi-check"
                                          styleClass="ui-button-success"

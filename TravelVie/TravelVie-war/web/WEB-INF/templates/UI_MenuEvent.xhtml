@@ -8,12 +8,6 @@
 		<p:menuitem value="#{msg['nav.manageEvents']}" outcome="/EV_DSEvent"
 				icon="pi pi-list"
 				rendered="#{roleBean.hasRole('ADMIN,OPERATOR,GUIDE,ACCOUNTANT')}"/>
-		<p:menuitem value="Gói sự kiện mẫu" outcome="/EV_DSEventPackage"
-				icon="pi pi-box"
-				rendered="#{roleBean.hasRole('ADMIN,OPERATOR')}"/>
-		<p:menuitem value="Yêu cầu đặt gói" outcome="/EV_DSYeuCauGoi"
-				icon="pi pi-inbox"
-				rendered="#{roleBean.hasRole('ADMIN,OPERATOR')}"/>
 		<!-- Kế toán không có menu Tour nên mở thời khóa biểu từ đây -->
 		<p:menuitem value="#{msg['nav.workSchedule']}" outcome="/TR_ThoiKhoaBieu"
 				icon="pi pi-calendar-clock"

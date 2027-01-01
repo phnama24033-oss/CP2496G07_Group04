@@ -1,4 +1,5 @@
-<ui:composition template="/WEB-INF/templates/public_layout.xhtml"
+<!-- [LIÊN KẾT CHỨC NĂNG - LOAN] Bài đã duyệt hiển thị video và thẻ gói sự kiện từ ArticlePackage. -->
+<ui:composition template="#{roleBean.loggedIn ? '/WEB-INF/templates/layout.xhtml' : '/WEB-INF/templates/public_layout.xhtml'}"
     xmlns="http://www.w3.org/1999/xhtml"
     xmlns:h="jakarta.faces.html"
     xmlns:f="jakarta.faces.core"
@@ -24,13 +25,25 @@
             <h:form id="publicArticleForm" enctype="multipart/form-data">
                 <p:growl id="messages" showDetail="true" life="5000"/>
 
+                <h:panelGroup layout="block" styleClass="public-guide-list-heading"
+                              rendered="#{empty publicArticleController.selected}">
+                    <div>
+                        <h2>Cẩm nang mới nhất</h2>
+                        <p>Kinh nghiệm và gợi ý cho chuyến đi tiếp theo</p>
+                    </div>
+                    <span class="public-guide-list-count">
+                        <i class="pi pi-book"/> #{publicArticleController.publishedArticles.size()} cẩm nang
+                    </span>
+                </h:panelGroup>
+
                 <h:panelGroup layout="block" styleClass="public-guide-grid"
                               rendered="#{empty publicArticleController.selected}">
                     <ui:repeat value="#{publicArticleController.publishedArticles}" var="guide">
                         <article class="public-guide-card">
                             <h:link outcome="/NT_CamNang" styleClass="public-guide-card-link">
                                 <f:param name="articleId" value="#{guide.articleId}"/>
-                                <h:panelGroup layout="block" styleClass="public-guide-card-cover"
+                                <h:panelGroup layout="block"
+                                              styleClass="public-guide-card-cover"
                                               rendered="#{not empty publicArticleController.getArticleCover(guide)}">
                                     <img src="#{publicArticleController.getArticleCover(guide)}"
                                          alt="#{publicArticleController.articleTitle(guide)}"/>
@@ -41,15 +54,16 @@
                                     <i class="pi pi-map"/>
                                 </h:panelGroup>
                                 <div class="public-guide-card-copy">
-                                    <span class="public-guide-date">#{publicArticleController.articleDate(guide)}</span>
+                                    <span class="public-guide-date">
+                                        #{publicArticleController.articleDate(guide)}
+                                    </span>
                                     <h2>#{publicArticleController.articleTitle(guide)}</h2>
                                     <p>#{publicArticleController.getArticleExcerpt(guide)}</p>
-                                    <span class="public-guide-read">Đọc bài viết <i class="pi pi-arrow-right"/></span>
+                                    <span class="public-guide-read">
+                                        Đọc cẩm nang <i class="pi pi-arrow-right"/>
+                                    </span>
                                 </div>
                             </h:link>
-<ui:include src="/WEB-INF/templates/UI_Reaction.xhtml">
-    <ui:param name="itemId" value="#{guide.articleId}"/>
-</ui:include>
                         </article>
                     </ui:repeat>
                     <h:panelGroup layout="block" styleClass="public-guide-empty"
@@ -77,24 +91,27 @@
                             </div>
                         </header>
 
-                        <h:panelGroup layout="block"
-                                      rendered="#{not empty reactionController.packageOfArticle(publicArticleController.selected.articleId)}">
-                            <h:link value="Xem và đặt gói sự kiện này" outcome="/NT_GoiSuKien"
-                                    styleClass="pkg-book-link">
-                                <f:param name="packageId" value="#{reactionController.packageOfArticle(publicArticleController.selected.articleId)}"/>
-                            </h:link>
+                        <h:panelGroup rendered="#{not empty publicArticleController.detailImages}"
+                                      layout="block" styleClass="public-guide-gallery">
+                            <ui:repeat value="#{publicArticleController.detailImages}"
+                                       var="detailImage" varStatus="detailImageLoop">
+                                <figure class="public-guide-figure">
+                                    <img src="#{detailImage}"
+                                         alt="#{publicArticleController.articleTitle(publicArticleController.selected)}"
+                                         class="public-guide-story-cover"/>
+                                    <ui:fragment rendered="#{not empty publicArticleController.detailImageCaptions[detailImageLoop.index]}">
+                                        <figcaption>#{publicArticleController.detailImageCaptions[detailImageLoop.index]}</figcaption>
+                                    </ui:fragment>
+                                </figure>
+                            </ui:repeat>
                         </h:panelGroup>
-
-                        <div class="react-inline">
-<ui:include src="/WEB-INF/templates/UI_Reaction.xhtml">
-    <ui:param name="itemId" value="#{publicArticleController.selected.articleId}"/>
-</ui:include>
-                        </div>
-
-                        <ui:fragment rendered="#{not empty publicArticleController.detailImages}">
-                            <img src="#{publicArticleController.detailImages[0]}"
-                                 alt="#{publicArticleController.articleTitle(publicArticleController.selected)}"
-                                 class="public-guide-story-cover"/>
+                        <ui:fragment rendered="#{not empty publicArticleController.articleVideoUrl()}">
+                            <video class="public-guide-video"
+                                   controls="controls"
+                                   preload="metadata"
+                                   src="#{publicArticleController.articleVideoUrl()}">
+                                Trình duyệt không hỗ trợ phát video.
+                            </video>
                         </ui:fragment>
                         <div class="public-guide-story-content">
                             <ui:repeat value="#{publicArticleController.detailSections}" var="section">
@@ -131,6 +148,40 @@
                                                      type="button"
                                                      onclick="PF('publicBookingAuthDialog').show();"/>
                                 </article>
+                            </ui:repeat>
+                        </div>
+                    </h:panelGroup>
+
+                    <h:panelGroup layout="block"
+                                  styleClass="public-guide-related-packages"
+                                  rendered="#{not empty publicArticleController.articleEventPackages}">
+                        <div class="public-guide-section-heading">
+                            <span class="public-guide-eyebrow">TRẢI NGHIỆM SỰ KIỆN</span>
+                            <h2>Gói sự kiện liên quan</h2>
+                        </div>
+                        <div class="public-guide-package-grid">
+                            <ui:repeat value="#{publicArticleController.articleEventPackages}"
+                                       var="eventPackage">
+                                <h:link outcome="/NT_GoiSuKien"
+                                        styleClass="public-guide-package-card-link">
+                                    <f:param name="packageId"
+                                             value="#{eventPackage.packageId}"/>
+                                    <article class="public-guide-package-card">
+                                        <span>#{eventPackage.eventType}</span>
+                                        <h3>#{eventPackage.packageName}</h3>
+                                        <p>#{eventPackage.locationName}</p>
+                                        <p>#{eventPackage.minGuests}–#{eventPackage.maxGuests} khách</p>
+                                        <strong>
+                                            <h:outputText value="#{eventPackage.basePrice}">
+                                                <f:convertNumber pattern="#,##0"/>
+                                            </h:outputText> VND
+                                        </strong>
+                                        <span class="public-guide-package-link">
+                                            <i class="pi pi-calendar-plus" aria-hidden="true"/>
+                                            Xem gói / Gửi yêu cầu
+                                        </span>
+                                    </article>
+                                </h:link>
                             </ui:repeat>
                         </div>
                     </h:panelGroup>

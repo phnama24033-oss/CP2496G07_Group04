@@ -13,25 +13,21 @@ public class ReactionServiceImpl extends AbstractService
 
 	@Override
 	public long countLikes(Integer articleId) {
-		return em.createQuery("SELECT COUNT(c) FROM ArticleComment c "
-				+ "WHERE c.articleId = :id AND c.content = :heart", Long.class)
+		return em.createQuery("SELECT COUNT(c) FROM ArticleComment c WHERE c.articleId = :id AND c.content = :heart", Long.class)
 				.setParameter("id", articleId)
 				.setParameter("heart", HEART).getSingleResult();
 	}
 
 	@Override
 	public long countComments(Integer articleId) {
-		return em.createQuery("SELECT COUNT(c) FROM ArticleComment c "
-				+ "WHERE c.articleId = :id AND c.status = 'VISIBLE' "
-				+ "AND (c.content IS NULL OR c.content <> :heart)", Long.class)
+		return em.createQuery("SELECT COUNT(c) FROM ArticleComment c WHERE c.articleId = :id AND c.status = 'VISIBLE' AND (c.content IS NULL OR c.content <> :heart)", Long.class)
 				.setParameter("id", articleId)
 				.setParameter("heart", HEART).getSingleResult();
 	}
 
 	@Override
 	public List<Integer> findLiked(Integer userId) {
-		return em.createQuery("SELECT c.articleId FROM ArticleComment c "
-				+ "WHERE c.userId = :user AND c.content = :heart", Integer.class)
+		return em.createQuery("SELECT c.articleId FROM ArticleComment c WHERE c.userId = :user AND c.content = :heart", Integer.class)
 				.setParameter("user", userId)
 				.setParameter("heart", HEART).getResultList();
 	}
@@ -47,8 +43,7 @@ public class ReactionServiceImpl extends AbstractService
 				"Bài viết chưa được xuất bản.");
 
 		List<ArticleComment> hearts = em.createQuery(
-				"SELECT c FROM ArticleComment c WHERE c.articleId = :id "
-				+ "AND c.userId = :user AND c.content = :heart",
+				"SELECT c FROM ArticleComment c WHERE c.articleId = :id AND c.userId = :user AND c.content = :heart",
 				ArticleComment.class)
 				.setParameter("id", articleId)
 				.setParameter("user", userId)

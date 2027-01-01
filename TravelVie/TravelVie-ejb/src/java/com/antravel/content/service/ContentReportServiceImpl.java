@@ -5,6 +5,7 @@ import com.antravel.common.IConstants;
 import com.antravel.entity.Article;
 import com.antravel.entity.ArticleComment;
 import com.antravel.entity.FormTemplate;
+import com.antravel.entity.TourReview;
 import jakarta.ejb.Stateless;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -17,14 +18,38 @@ import java.util.Map;
 public class ContentReportServiceImpl extends AbstractService
         implements ContentReportService {
 
+    private static final List<String> GUIDE_AUTHOR_ROLES = List.of(
+            IConstants.ROLE_OPERATOR, IConstants.ROLE_GUIDE,
+            IConstants.ROLE_ADMIN);
+    private static final List<String> COMMUNITY_AUTHOR_ROLES = List.of(
+            IConstants.ROLE_CUSTOMER, IConstants.ROLE_GUIDE,
+            IConstants.ROLE_OPERATOR);
+
     @Override
     public ContentReportView getReport() {
         ContentReportView report = new ContentReportView();
-        report.setDraftCount(countArticleStatus("DRAFT"));
-        report.setPendingCount(countArticleStatus("PENDING"));
-        report.setApprovedCount(countArticleStatus("APPROVED"));
-        report.setRejectedCount(countArticleStatus("REJECTED"));
-        report.setPublishedCount(countArticleStatus("PUBLISHED"));
+        report.setDraftCount(countArticleStatus("DRAFT",
+                Article.TYPE_GUIDE, GUIDE_AUTHOR_ROLES));
+        report.setPendingCount(countArticleStatus("PENDING",
+                Article.TYPE_GUIDE, GUIDE_AUTHOR_ROLES));
+        report.setApprovedCount(countArticleStatus("APPROVED",
+                Article.TYPE_GUIDE, GUIDE_AUTHOR_ROLES));
+        report.setRejectedCount(countArticleStatus("REJECTED",
+                Article.TYPE_GUIDE, GUIDE_AUTHOR_ROLES));
+        report.setPublishedCount(countArticleStatus("PUBLISHED",
+                Article.TYPE_GUIDE, GUIDE_AUTHOR_ROLES));
+        report.setCommunityDraftCount(countArticleStatus("DRAFT",
+                Article.TYPE_COMMUNITY, COMMUNITY_AUTHOR_ROLES));
+        report.setCommunityPendingCount(countArticleStatus("PENDING",
+                Article.TYPE_COMMUNITY, COMMUNITY_AUTHOR_ROLES));
+        report.setCommunityApprovedCount(countArticleStatus("APPROVED",
+                Article.TYPE_COMMUNITY, COMMUNITY_AUTHOR_ROLES));
+        report.setCommunityRejectedCount(countArticleStatus("REJECTED",
+                Article.TYPE_COMMUNITY, COMMUNITY_AUTHOR_ROLES));
+        report.setCommunityPublishedCount(countArticleStatus("PUBLISHED",
+                Article.TYPE_COMMUNITY, COMMUNITY_AUTHOR_ROLES));
+        report.setCommunityHiddenCount(countArticleStatus("HIDDEN",
+                Article.TYPE_COMMUNITY, COMMUNITY_AUTHOR_ROLES));
 
         report.setVisibleComments(countCommentStatus("VISIBLE"));
         report.setHiddenComments(countCommentStatus("HIDDEN"));
@@ -35,15 +60,24 @@ public class ContentReportServiceImpl extends AbstractService
         report.setRejectedImageCount(countImageVisibility("REJECTED"));
 
         report.setRootQuestions(count(
-                "SELECT COUNT(c) FROM ArticleComment c "
-                + "WHERE c.parentId IS NULL "
-                + "AND (c.content IS NULL OR c.content <> '#')"));
+                "SELECT COUNT(c) FROM ArticleComment c, Article a, UserAccount u "
+                + "WHERE c.articleId = a.articleId AND u.userId = a.authorId "
+                + "AND " + contentArticlePredicate() + " "
+                + "AND c.parentId IS NULL "
+                + "AND (c.content IS NULL OR c.content <> :heart)",
+                contentArticleParametersWithHeart()));
         report.setAutoReplies(count(
-                "SELECT COUNT(c) FROM ArticleComment c "
-                + "WHERE c.parentId IS NOT NULL AND c.userId IS NULL"));
+                "SELECT COUNT(c) FROM ArticleComment c, Article a, UserAccount u "
+                + "WHERE c.articleId = a.articleId AND u.userId = a.authorId "
+                + "AND " + contentArticlePredicate() + " "
+                + "AND c.parentId IS NOT NULL AND c.userId IS NULL",
+                contentArticleParameters()));
         report.setManualReplies(count(
-                "SELECT COUNT(c) FROM ArticleComment c "
-                + "WHERE c.parentId IS NOT NULL AND c.userId IS NOT NULL"));
+                "SELECT COUNT(c) FROM ArticleComment c, Article a, UserAccount u "
+                + "WHERE c.articleId = a.articleId AND u.userId = a.authorId "
+                + "AND " + contentArticlePredicate() + " "
+                + "AND c.parentId IS NOT NULL AND c.userId IS NOT NULL",
+                contentArticleParameters()));
 
         report.setActiveFaqCount(count(
                 "SELECT COUNT(f) FROM Faq f WHERE f.isActive = TRUE"));
@@ -53,10 +87,26 @@ public class ContentReportServiceImpl extends AbstractService
                 "SELECT COUNT(t) FROM FormTemplate t"));
         report.setActiveTemplates(count(
                 "SELECT COUNT(t) FROM FormTemplate t WHERE t.isActive = TRUE"));
-        report.setTotalArticleViews(sum(
-                "SELECT SUM(COALESCE(a.viewCount, 0)) FROM Article a"));
-        report.setTotalTourClicks(sum(
-                "SELECT SUM(COALESCE(t.clickCount, 0)) FROM ArticleTour t"));
+        report.setGuideArticleViews(sumArticleViews(
+                Article.TYPE_GUIDE, GUIDE_AUTHOR_ROLES));
+        report.setCommunityArticleViews(sumArticleViews(
+                Article.TYPE_COMMUNITY, COMMUNITY_AUTHOR_ROLES));
+        report.setTotalArticleViews(report.getGuideArticleViews()
+                + report.getCommunityArticleViews());
+        report.setGuideTourClicks(sumTourClicks(
+                Article.TYPE_GUIDE, GUIDE_AUTHOR_ROLES));
+        report.setCommunityTourClicks(sumTourClicks(
+                Article.TYPE_COMMUNITY, List.of(IConstants.ROLE_OPERATOR)));
+        report.setTotalTourClicks(report.getGuideTourClicks()
+                + report.getCommunityTourClicks());
+        report.setGuideLikes(countLikes(
+                Article.TYPE_GUIDE, GUIDE_AUTHOR_ROLES));
+        report.setCommunityLikes(countLikes(
+                Article.TYPE_COMMUNITY, COMMUNITY_AUTHOR_ROLES));
+        report.setGuideComments(countContentComments(
+                Article.TYPE_GUIDE, GUIDE_AUTHOR_ROLES));
+        report.setCommunityComments(countContentComments(
+                Article.TYPE_COMMUNITY, COMMUNITY_AUTHOR_ROLES));
 
         report.setCompletedBookingCount(count(
                 "SELECT COUNT(b) FROM Booking b, Departure d "
@@ -65,31 +115,67 @@ public class ContentReportServiceImpl extends AbstractService
                 + "AND d.status = :departureStatus",
                 Map.of("bookingStatus", IConstants.BOOKING_CONFIRMED,
                         "departureStatus", IConstants.DEPARTURE_FINISHED)));
+        // [LIÊN KẾT CHỨC NĂNG - LOAN] Các chỉ số này chỉ thuộc đánh giá tour.
         report.setSubmittedReviewCount(count(
                 "SELECT COUNT(r) FROM TourReview r, Booking b, Departure d "
                 + "WHERE r.bookingId = b.bookingId "
                 + "AND b.departureId = d.departureId "
+                + "AND r.reviewType = 'TOUR' "
                 + "AND b.status = :bookingStatus "
                 + "AND d.status = :departureStatus",
                 Map.of("bookingStatus", IConstants.BOOKING_CONFIRMED,
                         "departureStatus", IConstants.DEPARTURE_FINISHED)));
-        report.setReviewResponseRate(
+        report.setReviewSubmissionRate(
                 report.getCompletedBookingCount() == 0 ? 0.0
                 : (double) report.getSubmittedReviewCount() * 100.0
                         / report.getCompletedBookingCount());
         report.setReviewRatings(loadReviewRatings());
+
+        report.setVisibleTourReviewCount(countReviewStatus(
+                TourReview.TYPE_TOUR, IConstants.REVIEW_VISIBLE));
+        report.setHiddenTourReviewCount(countReviewStatus(
+                TourReview.TYPE_TOUR, IConstants.REVIEW_HIDDEN));
+        report.setFlaggedTourReviewCount(countReviewStatus(
+                TourReview.TYPE_TOUR, IConstants.REVIEW_FLAGGED));
+        report.setCompletedEventCount(count(
+                "SELECT COUNT(e) FROM EventPlan e "
+                + "WHERE e.status = :status",
+                Map.of("status", IConstants.EVENT_COMPLETED)));
+        report.setSubmittedEventReviewCount(count(
+                "SELECT COUNT(r) FROM TourReview r "
+                + "WHERE r.reviewType = :type",
+                Map.of("type", TourReview.TYPE_EVENT)));
+        report.setEventReviewSubmissionRate(
+                report.getCompletedEventCount() == 0 ? 0.0
+                : (double) report.getSubmittedEventReviewCount() * 100.0
+                        / report.getCompletedEventCount());
+        report.setVisibleEventReviewCount(countReviewStatus(
+                TourReview.TYPE_EVENT, IConstants.REVIEW_VISIBLE));
+        report.setHiddenEventReviewCount(countReviewStatus(
+                TourReview.TYPE_EVENT, IConstants.REVIEW_HIDDEN));
+        report.setFlaggedEventReviewCount(countReviewStatus(
+                TourReview.TYPE_EVENT, IConstants.REVIEW_FLAGGED));
+        report.setEventReviewRatings(loadEventReviewRatings());
         report.setResourceSummaries(loadResourceSummaries());
         report.setResourcePriorities(loadResourcePriorities());
         report.setContractTemplateCounts(loadContractTemplateCounts());
 
         List<Article> articles = em.createQuery(
-                "SELECT a FROM Article a ORDER BY a.createdAt DESC, a.articleId DESC",
-                Article.class).setMaxResults(10).getResultList();
+                "SELECT a FROM Article a, UserAccount u "
+                + "WHERE u.userId = a.authorId AND "
+                + contentArticlePredicate() + " "
+                + "ORDER BY a.createdAt DESC, a.articleId DESC",
+                Article.class).setParameter("guideType", Article.TYPE_GUIDE)
+                .setParameter("communityType", Article.TYPE_COMMUNITY)
+                .setParameter("guideRoles", GUIDE_AUTHOR_ROLES)
+                .setParameter("communityRoles", COMMUNITY_AUTHOR_ROLES)
+                .setMaxResults(10).getResultList();
         List<ContentReportView.ArticleRow> rows = new ArrayList<>();
         for (Article article : articles) {
             ContentReportView.ArticleRow row =
                     new ContentReportView.ArticleRow();
             row.setArticleId(article.getArticleId());
+            row.setArticleType(article.getArticleType());
             row.setTitle(article.getTitle());
             row.setStatus(article.getStatus());
             row.setCreatedAt(article.getCreatedAt());
@@ -109,6 +195,48 @@ public class ContentReportServiceImpl extends AbstractService
         return rows;
     }
 
+    private List<ContentReportView.ReviewRatingRow> loadEventReviewRatings() {
+        List<ContentReportView.ReviewRatingRow> rows = new ArrayList<>();
+        rows.add(loadEventReviewRating("report.eventReview.venue",
+                "vehicleRating"));
+        rows.add(loadEventReviewRating("report.eventReview.organization",
+                "hotelRating"));
+        rows.add(loadEventReviewRating("report.eventReview.service",
+                "programRating"));
+        rows.add(loadEventReviewRating("report.eventReview.staff",
+                "guideRating"));
+        rows.add(loadEventReviewRating("report.eventReview.cost",
+                "priceRating"));
+        return rows;
+    }
+
+    private ContentReportView.ReviewRatingRow loadEventReviewRating(
+            String labelKey, String ratingField) {
+        String jpql = "SELECT AVG(r." + ratingField + "), "
+                + "COUNT(r." + ratingField + ") "
+                + "FROM TourReview r "
+                + "WHERE r.reviewType = :reviewType "
+                + "AND r.status = :reviewStatus";
+        Object[] values = (Object[]) query(jpql, Map.of(
+                "reviewType", TourReview.TYPE_EVENT,
+                "reviewStatus", IConstants.REVIEW_VISIBLE));
+        Number average = (Number) values[0];
+        Number sampleCount = (Number) values[1];
+        ContentReportView.ReviewRatingRow row =
+                new ContentReportView.ReviewRatingRow();
+        row.setLabelKey(labelKey);
+        row.setAverage(average == null ? 0.0 : average.doubleValue());
+        row.setSampleCount(sampleCount == null ? 0 : sampleCount.longValue());
+        return row;
+    }
+
+    private long countReviewStatus(String reviewType, String status) {
+        return count(
+                "SELECT COUNT(r) FROM TourReview r "
+                + "WHERE r.reviewType = :reviewType AND r.status = :status",
+                Map.of("reviewType", reviewType, "status", status));
+    }
+
     private ContentReportView.ReviewRatingRow loadReviewRating(
             String labelKey, String ratingField) {
         String jpql = "SELECT AVG(r." + ratingField + "), "
@@ -116,6 +244,7 @@ public class ContentReportServiceImpl extends AbstractService
                 + "FROM TourReview r, Booking b, Departure d "
                 + "WHERE r.bookingId = b.bookingId "
                 + "AND b.departureId = d.departureId "
+                + "AND r.reviewType = 'TOUR' "
                 + "AND b.status = :bookingStatus "
                 + "AND d.status = :departureStatus "
                 + "AND r.status = :reviewStatus";
@@ -285,27 +414,111 @@ public class ContentReportServiceImpl extends AbstractService
         return rows;
     }
 
-    private long countArticleStatus(String status) {
+    private long countArticleStatus(String status, String articleType,
+            List<String> authorRoles) {
         Number n = (Number) em.createQuery(
-                "SELECT COUNT(a) FROM Article a WHERE a.status = :status")
+                "SELECT COUNT(a) FROM Article a, UserAccount u "
+                + "WHERE u.userId = a.authorId AND u.roleName IN :roles "
+                + "AND a.articleType = :articleType "
+                + "AND a.status = :status")
+                .setParameter("roles", authorRoles)
+                .setParameter("articleType", articleType)
                 .setParameter("status", status).getSingleResult();
         return n == null ? 0 : n.longValue();
     }
 
     private long countCommentStatus(String status) {
         Number n = (Number) em.createQuery(
-                "SELECT COUNT(c) FROM ArticleComment c WHERE c.status = :status "
-                + "AND (c.content IS NULL OR c.content <> '#')")
+                "SELECT COUNT(c) FROM ArticleComment c, Article a, UserAccount u "
+                + "WHERE c.articleId = a.articleId AND u.userId = a.authorId "
+                + "AND " + contentArticlePredicate() + " "
+                + "AND c.status = :status "
+                + "AND (c.content IS NULL OR c.content <> :heart)")
+                .setParameter("guideType", Article.TYPE_GUIDE)
+                .setParameter("communityType", Article.TYPE_COMMUNITY)
+                .setParameter("guideRoles", GUIDE_AUTHOR_ROLES)
+                .setParameter("communityRoles", COMMUNITY_AUTHOR_ROLES)
+                .setParameter("heart", ReactionService.HEART)
                 .setParameter("status", status).getSingleResult();
         return n == null ? 0 : n.longValue();
     }
 
     private long countImageVisibility(String visibility) {
         Number n = (Number) em.createQuery(
-                "SELECT COUNT(i) FROM ArticleCommentImage i "
-                + "WHERE i.visibility = :visibility")
+                "SELECT COUNT(i) FROM ArticleCommentImage i, ArticleComment c, "
+                + "Article a, UserAccount u "
+                + "WHERE i.comment = c AND c.articleId = a.articleId "
+                + "AND u.userId = a.authorId AND "
+                + contentArticlePredicate() + " "
+                + "AND i.visibility = :visibility")
+                .setParameter("guideType", Article.TYPE_GUIDE)
+                .setParameter("communityType", Article.TYPE_COMMUNITY)
+                .setParameter("guideRoles", GUIDE_AUTHOR_ROLES)
+                .setParameter("communityRoles", COMMUNITY_AUTHOR_ROLES)
                 .setParameter("visibility", visibility).getSingleResult();
         return n == null ? 0 : n.longValue();
+    }
+
+    private long sumArticleViews(String articleType, List<String> authorRoles) {
+        return sum(
+                "SELECT SUM(COALESCE(a.viewCount, 0)) "
+                + "FROM Article a, UserAccount u "
+                + "WHERE u.userId = a.authorId AND u.roleName IN :roles "
+                + "AND a.articleType = :articleType",
+                Map.of("roles", authorRoles, "articleType", articleType));
+    }
+
+    private long sumTourClicks(String articleType, List<String> authorRoles) {
+        return sum(
+                "SELECT SUM(COALESCE(t.clickCount, 0)) "
+                + "FROM ArticleTour t, Article a, UserAccount u "
+                + "WHERE t.articleId = a.articleId "
+                + "AND u.userId = a.authorId AND u.roleName IN :roles "
+                + "AND a.articleType = :articleType",
+                Map.of("roles", authorRoles, "articleType", articleType));
+    }
+
+    private long countLikes(String articleType, List<String> authorRoles) {
+        return count(
+                "SELECT COUNT(c) FROM ArticleComment c, Article a, "
+                + "UserAccount u WHERE c.articleId = a.articleId "
+                + "AND u.userId = a.authorId AND u.roleName IN :roles "
+                + "AND a.articleType = :articleType AND c.content = :heart",
+                Map.of("roles", authorRoles, "articleType", articleType,
+                        "heart", ReactionService.HEART));
+    }
+
+    private long countContentComments(String articleType,
+            List<String> authorRoles) {
+        return count(
+                "SELECT COUNT(c) FROM ArticleComment c, Article a, "
+                + "UserAccount u WHERE c.articleId = a.articleId "
+                + "AND u.userId = a.authorId AND u.roleName IN :roles "
+                + "AND a.articleType = :articleType "
+                + "AND (c.content IS NULL OR c.content <> :heart)",
+                Map.of("roles", authorRoles, "articleType", articleType,
+                        "heart", ReactionService.HEART));
+    }
+
+    private Map<String, Object> contentArticleParameters() {
+        return Map.of("guideType", Article.TYPE_GUIDE,
+                "communityType", Article.TYPE_COMMUNITY,
+                "guideRoles", GUIDE_AUTHOR_ROLES,
+                "communityRoles", COMMUNITY_AUTHOR_ROLES);
+    }
+
+    private Map<String, Object> contentArticleParametersWithHeart() {
+        Map<String, Object> parameters = new LinkedHashMap<>(
+                contentArticleParameters());
+        parameters.put("heart", ReactionService.HEART);
+        return parameters;
+    }
+
+    private String contentArticlePredicate() {
+        return "((a.articleType = :guideType "
+                + "AND u.roleName IN :guideRoles) "
+                + "OR (a.articleType = :communityType "
+                + "AND u.roleName IN :communityRoles))";
     }
 
     private long count(String jpql) {
@@ -319,6 +532,11 @@ public class ContentReportServiceImpl extends AbstractService
 
     private long sum(String jpql) {
         Number n = (Number) query(jpql, Map.of());
+        return n == null ? 0 : n.longValue();
+    }
+
+    private long sum(String jpql, Map<String, Object> parameters) {
+        Number n = (Number) query(jpql, parameters);
         return n == null ? 0 : n.longValue();
     }
 

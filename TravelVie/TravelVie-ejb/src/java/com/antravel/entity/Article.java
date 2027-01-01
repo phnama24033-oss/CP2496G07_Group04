@@ -31,6 +31,8 @@ import java.time.LocalDateTime;
 public class Article implements Serializable {
 
 	private static final long serialVersionUID = 1L;
+	public static final String TYPE_GUIDE = "GUIDE";
+	public static final String TYPE_COMMUNITY = "COMMUNITY";
 
 	// Private variables ---------------------------------------------
 
@@ -47,6 +49,9 @@ public class Article implements Serializable {
 
 	@Column(name = "content")
 	private String content;
+
+	@Column(name = "articleType", nullable = false, length = 20)
+	private String articleType = TYPE_GUIDE;
 
 	@Column(name = "status")
 	private String status = "DRAFT";
@@ -102,6 +107,14 @@ public class Article implements Serializable {
 
 	public void setContent(String content) {
 		this.content = content;
+	}
+
+	public String getArticleType() {
+		return articleType;
+	}
+
+	public void setArticleType(String articleType) {
+		this.articleType = articleType;
 	}
 
 	public String getStatus() {

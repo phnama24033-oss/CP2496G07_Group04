@@ -16,6 +16,7 @@ package com.antravel.content.service;
 import com.antravel.entity.Article;
 import com.antravel.entity.ArticleEvent;
 import com.antravel.entity.ArticleTour;
+import com.antravel.entity.EventPackage;
 import com.antravel.entity.Tour;
 import jakarta.ejb.Local;
 import java.util.List;
@@ -118,6 +119,10 @@ public interface ArticleService {
 	 */
 	List<ArticleTour> findTags(Integer articleId);
 
+	// [LIÊN KẾT CHỨC NĂNG - LOAN] Admin dùng danh sách đầy đủ để duyệt liên kết, kể cả tour hiện không còn mở bán.
+	List<ArticleTour> findAllTagsForReview(Integer articleId,
+			Integer adminId);
+
 	List<Tour> findBookableToursForArticles();
 
 	void tagEvent(Integer articleId, Integer eventId, Integer actorId);
@@ -125,6 +130,21 @@ public interface ArticleService {
 	void untagEvent(Integer articleId, Integer eventId);
 
 	List<ArticleEvent> findEventTags(Integer articleId);
+
+	// [LIÊN KẾT CHỨC NĂNG - LOAN] Gói đã công khai được tái sử dụng từ ArticlePackage.
+	List<EventPackage> findPublishedEventPackages();
+
+	List<EventPackage> findEventPackageTags(Integer articleId);
+
+	// [LIÊN KẾT CHỨC NĂNG - LOAN] Chỉ Admin dùng khi rà soát các gói gắn với bài.
+	List<EventPackage> findEventPackageTagsForReview(Integer articleId,
+			Integer adminId);
+
+	void tagEventPackage(Integer articleId, Integer packageId,
+			Integer actorId);
+
+	void untagEventPackage(Integer articleId, Integer packageId,
+			Integer actorId);
 
 	/**
 	 * Ghi một lượt bấm Đặt ngay từ bài
